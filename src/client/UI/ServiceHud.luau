@@ -11,6 +11,11 @@ local TweenService = game:GetService("TweenService")
 
 local ServiceHud = {}
 
+-- La barre du service est en bas de l'écran, au-dessus des messages : le haut est pris par le
+-- HUD principal (pièces, niveau, annonces). Un seul endroit à changer si le Hud est réorganisé.
+local BAR_POSITION = UDim2.new(0.5, 0, 1, -220)
+local BAR_HIDDEN_POSITION = UDim2.new(0.5, 0, 1, 100)
+
 local WOOD = Color3.fromRGB(38, 28, 22)
 local ORANGE = Color3.fromRGB(255, 160, 70)
 local CREAM = Color3.fromRGB(255, 240, 215)
@@ -78,8 +83,8 @@ function ServiceHud.create(parentGui: ScreenGui)
 
 	bar = panel(gui, {
 		Name = "ServiceBar",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 12),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = BAR_POSITION,
 		Size = UDim2.new(0, 400, 0, 70),
 		Visible = false,
 	})
@@ -107,8 +112,8 @@ end
 function ServiceHud.showBar(duration: number)
 	barDuration = duration
 	bar.Visible = true
-	bar.Position = UDim2.new(0.5, 0, 0, -90)
-	TweenService:Create(bar, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 12) }):Play()
+	bar.Position = BAR_HIDDEN_POSITION
+	TweenService:Create(bar, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = BAR_POSITION }):Play()
 end
 
 function ServiceHud.updateBar(timeLeft: number, served: number, earned: number, repText: string)

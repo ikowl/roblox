@@ -4,14 +4,14 @@ Chiffres : `src/shared/Data/RestaurantConfig.luau` et `Customers.luau`. Cette no
 
 ## Déroulé
 
-1. Cuisiner des plats (voir [[Recettes]]), puis aller à l'enseigne « SUSHI » de la terrasse et appuyer sur E : le service dure 2 minutes. Sans plat prêt, il ne s'ouvre pas.
+1. Cuisiner des plats (voir [[Recettes]]), puis aller à l'enseigne « SUSHI » de la terrasse et appuyer sur **F** : le service dure 2 minutes. Sans plat prêt, il ne s'ouvre pas.
 2. Les clients arrivent par le ponton, s'assoient et commandent une recette. Leur bulle montre le plat, la patience et si on en a en stock.
 3. Appuyer sur E sur le client pour le servir. Le serveur prend le meilleur plat de la bonne recette.
 4. À la fin (ou en refermant avec l'enseigne), un bilan affiche clients servis, perdus, recettes, pourboires et réputation.
 
 ## Paiement
 
-Prix du plat x 1,4 (le restaurant paye mieux que le comptoir) x type de client, plus un pourboire jusqu'à 50 % du prix si le client est servi vite.
+Prix du plat x 1,25 (le restaurant paye mieux que le comptoir) x type de client, plus un pourboire jusqu'à 30 % du prix si le client est servi vite.
 
 ## Clients
 

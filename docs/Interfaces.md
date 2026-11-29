@@ -40,7 +40,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 
 ## RestaurantService (serveur)
 
-- Service du soir par joueur ; tag `RestaurantSign` (prompt « Ouvrir / fermer »). Voir `docs/Restaurant.md`.
+- Service du soir par joueur ; tag `RestaurantSign` (prompt « Ouvrir / fermer », touche F). Voir `docs/Restaurant.md`.
 
 ## Mondes (`src/server/Worlds`)
 

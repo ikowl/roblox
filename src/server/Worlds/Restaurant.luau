@@ -18,7 +18,33 @@ local Restaurant = {}
 -- (26, -6) et le début du ponton (x = 30). Ne pas le déplacer sans vérifier le décor de StarterBay.
 local ORIGIN = Vector3.new(19.5, 0, 2.5)
 
+-- Hauteur du sol de l'île sous le restaurant, mesurée sur le Terrain (le décor de l'île peut
+-- changer sans que le restaurant ne s'enterre). Les hauteurs ci-dessous supposent un sol à y = 1 :
+-- tout est donc décalé de (sol - 1), pour que le plancher soit à ras du sol.
+local groundOffset = 0
+
+local function measureGround(): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Workspace.Terrain }
+	params.IgnoreWater = true
+	-- Le point le plus haut de l'emprise (x 12 à 27, z -12 à 9) : le plancher ne s'enterre nulle part.
+	local highest = 1
+	for _, x in { 12, 19.5, 27 } do
+		for _, z in { -12, -8, -4, 2.5, 9 } do
+			local hit = Workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -120, 0), params)
+			if hit and hit.Position.Y > highest then
+				highest = hit.Position.Y
+			end
+		end
+	end
+	return highest
+end
+
 local function part(parent: Instance, props: { [string]: any }): Part
+	if props.Position then
+		props.Position += Vector3.new(0, groundOffset, 0)
+	end
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.TopSurface = Enum.SurfaceType.Smooth
@@ -30,8 +56,14 @@ local function part(parent: Instance, props: { [string]: any }): Part
 	return p
 end
 
-local function station(p: BasePart, tag: string, action: string, object: string)
+local function station(p: BasePart, tag: string, action: string, object: string, key: Enum.KeyCode?)
 	local pp = Instance.new("ProximityPrompt")
+	if key then
+		-- Deux prompts sur la même touche se cachent : le plus proche du joueur gagne. L'enseigne a
+		-- sa propre touche pour ne pas être masquée par le comptoir ou le plan de travail voisins.
+		pp.KeyboardKeyCode = key
+		pp.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+	end
 	pp.ActionText = action
 	pp.ObjectText = object
 	pp.HoldDuration = 0
@@ -45,6 +77,7 @@ function Restaurant.start()
 	if Workspace:FindFirstChild("Restaurant") then
 		return
 	end
+	groundOffset = measureGround() - 1
 	local model = Instance.new("Model")
 	model.Name = "Restaurant"
 
@@ -89,7 +122,7 @@ function Restaurant.start()
 			-- Repère de chaise (invisible) : position d'assise, orienté vers la table.
 			seatIndex += 1
 			local seat = part(model, { Name = `Seat{seatIndex}`, Size = Vector3.new(1, 0.2, 1), Position = Vector3.new(x, 2.05, z), Transparency = 1, CanCollide = false, CanQuery = false })
-			seat.CFrame = CFrame.lookAt(seat.Position, Vector3.new(x, 2.05, terraceZ))
+			seat.CFrame = CFrame.lookAt(seat.Position, Vector3.new(x, seat.Position.Y, terraceZ))
 			seat:SetAttribute("Index", seatIndex)
 			CollectionService:AddTag(seat, "RestaurantSeat")
 		end
@@ -118,7 +151,7 @@ function Restaurant.start()
 	local signBack = gui:Clone()
 	signBack.Face = Enum.NormalId.Back
 	signBack.Parent = sign
-	station(sign, "RestaurantSign", "Ouvrir / fermer", "Restaurant")
+	station(sign, "RestaurantSign", "Ouvrir / fermer", "Restaurant", Enum.KeyCode.F)
 
 	model.Parent = Workspace
 end

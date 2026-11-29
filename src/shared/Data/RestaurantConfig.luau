@@ -20,8 +20,9 @@ return {
 
 	-- Un client paye le prix du plat x serviceMultiplier (le restaurant paye mieux que le comptoir),
 	-- plus un pourboire jusqu'à maxTipRate du prix s'il est servi tout de suite.
-	serviceMultiplier = 1.4,
-	maxTipRate = 0.5,
+-- Garder ces deux nombres bas : les recettes (Recipes.luau) donnent déjà un gros bonus de cuisine.
+	serviceMultiplier = 1.25,
+	maxTipRate = 0.3,
 	-- Chance qu'un client commande un plat que le joueur a en stock (sinon, une recette au hasard).
 	stockedOrderChance = 0.75,
 
