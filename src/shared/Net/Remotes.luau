@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local EVENTS = {
+	"NpcTalk", -- serveur -> client : (npcId: string) le joueur a parlé à un PNJ
 	"DataChanged", -- serveur -> client : (key: string, value: any)
 	"Announce", -- serveur -> clients : (message: string, color: Color3?)
 	"FishingState", -- serveur -> client : (state: "Waiting" | "Bite" | "Result" | "Escaped" | "Message", payload: any?)
@@ -17,6 +18,12 @@ local EVENTS = {
 }
 
 local FUNCTIONS = {
+	"ShopBuy", -- client -> serveur : (kind: "Rod" | "Bait", id, amount?) -> (ok: boolean, message: string)
+	"EquipRod", -- client -> serveur : (rodId) -> (ok: boolean, message: string)
+	"ChooseClass", -- client -> serveur : (classId) -> (ok: boolean, message: string)
+	"OpenCrate", -- client -> serveur : (crateId) -> (reward | nil, message: string)
+	"TutorialAdvance", -- client -> serveur : (stepId) -> boolean ; seulement les étapes "talk" et "ui"
+	"TutorialSkip", -- client -> serveur : () -> boolean
 	"GetData", -- client -> serveur : () -> PlayerData
 	"BuyIngredient", -- client -> serveur : (ingredientId) -> (ok: boolean, message: string)
 	"StartCooking", -- client -> serveur : (recipeId) -> (params | nil, message: string?)

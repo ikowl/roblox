@@ -1,6 +1,7 @@
 --!strict
--- HUD provisoire : pièces, niveau, aquarium, messages, fenêtre de prise et liste de l'aquarium.
--- Construit en code pour le prototype ; sera remplacé par les maquettes Figma.
+-- HUD : pièces et niveau (en haut au centre, pour ne pas gêner le chat), boutons de menu (à droite, le chat reste libre),
+-- messages, annonces, notifications et fenêtre de prise.
+-- Les fenêtres (sac, boutique, ...) sont dans Menus.luau ; le tutoriel dans TutorialController.luau.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,40 +13,40 @@ local Mutations = require(Shared.Data.Mutations)
 local FishingConfig = require(Shared.Data.FishingConfig)
 local Lookup = require(Shared.Data.Lookup)
 local Pricing = require(Shared.Util.Pricing)
-local Aquarium = require(Shared.Util.Aquarium)
+
+local Kit = require(script.Parent.Kit)
+local Thumb = require(script.Parent.Thumb)
+local Icons = require(script.Parent.Icons)
+local Fx = require(script.Parent.Fx)
 
 local Hud = {}
 
+local c = Kit.colors
+
 local gui: ScreenGui
-local statsLabel: TextLabel
+local coinsLabel: TextLabel
+local levelLabel: TextLabel
+local classLabel: TextLabel
+local xpText: TextLabel
+local setXpBar: (number) -> ()
 local statusLabel: TextLabel
 local announceLabel: TextLabel
+local toastHolder: Frame
+local menuHolder: Frame
 local catchFrame: Frame
-local bagButton: TextButton
-local bagFrame: ScrollingFrame
+local menuButtons: { [string]: TextButton } = {}
+local badges: { [string]: TextLabel } = {}
+local highlightStroke: UIStroke?
+
 local statusToken = 0
 local announceToken = 0
 local catchToken = 0
-
-local function corner(parent: Instance, radius: number?)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius or 8)
-	c.Parent = parent
-end
-
-local function label(parent: Instance, props: { [string]: any }): TextLabel
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.GothamBold
-	l.TextColor3 = Color3.new(1, 1, 1)
-	l.TextStrokeTransparency = 0.6
-	l.TextScaled = true
-	for key, value in props do
-		(l :: any)[key] = value
-	end
-	l.Parent = parent
-	return l
-end
+local shownCoins = -1
+local coinTween: Tween?
+local coinValue: NumberValue
+local coinIcon: Frame
+local shownLevel = 0
+local pill: Frame
 
 local function mutationName(id: string?): string?
 	if not id then
@@ -59,144 +60,387 @@ local function mutationName(id: string?): string?
 	return id
 end
 
-function Hud.create(): ScreenGui
-	gui = Instance.new("ScreenGui")
-	gui.Name = "AbyssesHud"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = false
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-
-	statsLabel = label(gui, {
+local function buildStats()
+	pill = Kit.panel(gui, {
 		Name = "Stats",
-		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.new(0, 12, 0, 12),
-		Size = UDim2.new(0, 480, 0, 28),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 70, 0, 8),
+		Size = UDim2.fromOffset(430, 70),
+		BackgroundColor3 = c.deep,
+	}, c.gold)
+	Kit.corner(pill, 20)
+	local stroke = pill:FindFirstChildOfClass("UIStroke") :: UIStroke
+	stroke.Thickness = 3
+	stroke.Transparency = 0.2
+
+	-- Badge de niveau : disque dégradé avec le numéro.
+	local badge = Kit.frame(pill, {
+		Name = "LevelBadge",
+		Position = UDim2.fromOffset(8, 8),
+		Size = UDim2.fromOffset(54, 54),
+		BackgroundColor3 = c.foam,
+	})
+	Kit.corner(badge, 27)
+	Kit.gradient(badge, Color3.fromRGB(150, 225, 255), Color3.fromRGB(40, 110, 210))
+	Kit.stroke(badge, c.sand, 3, 0)
+	Kit.text(badge, {
+		Position = UDim2.fromOffset(0, 5),
+		Size = UDim2.new(1, 0, 0, 12),
+		Text = "NIV",
+		TextSize = 11,
+		Font = Kit.fonts.bold,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = Color3.fromRGB(10, 40, 90),
+	})
+	levelLabel = Kit.text(badge, {
+		Position = UDim2.fromOffset(0, 15),
+		Size = UDim2.new(1, 0, 0, 34),
+		Text = "1",
+		TextSize = 30,
+		Font = Kit.fonts.title,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextStrokeColor3 = Color3.fromRGB(10, 40, 90),
+		TextStrokeTransparency = 0.2,
 	})
 
-	statusLabel = label(gui, {
+	coinIcon = Icons.create(pill, "coin", 30)
+	coinIcon.Position = UDim2.fromOffset(72, 8)
+	coinsLabel = Kit.text(pill, {
+		Name = "Coins",
+		Position = UDim2.fromOffset(108, 6),
+		Size = UDim2.fromOffset(160, 34),
+		Text = "0",
+		TextSize = 30,
+		Font = Kit.fonts.title,
+		TextColor3 = c.gold,
+		TextWrapped = false,
+		TextStrokeColor3 = Color3.fromRGB(70, 40, 0),
+		TextStrokeTransparency = 0.15,
+	})
+	classLabel = Kit.text(pill, {
+		Position = UDim2.new(1, -150, 0, 12),
+		Size = UDim2.fromOffset(138, 20),
+		Text = "",
+		TextSize = 15,
+		Font = Kit.fonts.bold,
+		TextColor3 = c.teal,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextWrapped = false,
+	})
+
+	local track, set = Kit.bar(pill, { Position = UDim2.fromOffset(72, 44), Size = UDim2.new(1, -86, 0, 16) }, c.foam)
+	setXpBar = set
+	local fill = track:FindFirstChild("Fill") :: Frame
+	Kit.gradient(fill, Color3.fromRGB(140, 230, 255), Color3.fromRGB(40, 130, 230))
+	Kit.stroke(track, Color3.fromRGB(8, 14, 28), 2, 0.3)
+	xpText = Kit.text(track, {
+		Size = UDim2.fromScale(1, 1),
+		Text = "",
+		TextSize = 12,
+		Font = Kit.fonts.bold,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = false,
+		ZIndex = 3,
+		TextStrokeTransparency = 0.3,
+	})
+end
+
+local function buildMessages()
+	statusLabel = Kit.text(gui, {
 		Name = "Status",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -170),
 		Size = UDim2.new(0.8, 0, 0, 30),
 		Text = "",
+		TextSize = 22,
+		Font = Kit.fonts.title,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextStrokeTransparency = 0.35,
 	})
-
-	announceLabel = label(gui, {
+	announceLabel = Kit.text(gui, {
 		Name = "Announce",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 56),
-		Size = UDim2.new(0.8, 0, 0, 32),
+		Position = UDim2.new(0.5, 0, 0, 90),
+		Size = UDim2.new(0.7, 0, 0, 34),
 		Text = "",
+		TextSize = 26,
+		Font = Kit.fonts.title,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextStrokeTransparency = 0.2,
 	})
+	toastHolder = Kit.frame(gui, {
+		Name = "Toasts",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -215),
+		Size = UDim2.fromOffset(360, 200),
+		BackgroundTransparency = 1,
+	})
+	local layout = Kit.list(toastHolder, Enum.FillDirection.Vertical, 6, Enum.HorizontalAlignment.Center)
+	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+end
 
-	-- Fenêtre « prise ».
-	catchFrame = Instance.new("Frame")
-	catchFrame.Name = "Catch"
-	catchFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-	catchFrame.Position = UDim2.new(0.5, 0, 0.35, 0)
-	catchFrame.Size = UDim2.new(0, 320, 0, 130)
-	catchFrame.BackgroundColor3 = Color3.fromRGB(20, 30, 45)
-	catchFrame.BackgroundTransparency = 0.15
-	catchFrame.Visible = false
-	catchFrame.Parent = gui
-	corner(catchFrame, 12)
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Parent = catchFrame
-	label(catchFrame, { Name = "Title", Position = UDim2.new(0, 10, 0, 8), Size = UDim2.new(1, -20, 0, 34) })
-	label(catchFrame, { Name = "Rarity", Position = UDim2.new(0, 10, 0, 44), Size = UDim2.new(1, -20, 0, 24), Font = Enum.Font.Gotham })
-	label(catchFrame, { Name = "Details", Position = UDim2.new(0, 10, 0, 72), Size = UDim2.new(1, -20, 0, 22), Font = Enum.Font.Gotham })
-	label(catchFrame, { Name = "Extra", Position = UDim2.new(0, 10, 0, 98), Size = UDim2.new(1, -20, 0, 20), Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(255, 220, 120) })
+local function buildCatch()
+	catchFrame = Kit.frame(gui, {
+		Name = "Catch",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 100),
+		Size = UDim2.fromOffset(460, 176),
+		BackgroundColor3 = c.night,
+		BackgroundTransparency = 0,
+		Visible = false,
+		ZIndex = 5,
+	})
+	Kit.corner(catchFrame, 18)
+	local stroke = Kit.stroke(catchFrame, c.foam, 4, 0)
+	stroke.Name = "Stroke"
+end
 
-	-- Bouton et liste du sac.
-	bagButton = Instance.new("TextButton")
-	bagButton.Name = "BagButton"
-	bagButton.AnchorPoint = Vector2.new(1, 0)
-	bagButton.Position = UDim2.new(1, -12, 0, 12)
-	bagButton.Size = UDim2.new(0, 180, 0, 40)
-	bagButton.BackgroundColor3 = Color3.fromRGB(40, 90, 140)
-	bagButton.Font = Enum.Font.GothamBold
-	bagButton.TextColor3 = Color3.new(1, 1, 1)
-	bagButton.TextScaled = true
-	bagButton.Text = "Aquarium"
-	bagButton.Parent = gui
-	corner(bagButton)
+local function buildMenuHolder()
+	menuHolder = Kit.frame(gui, {
+		Name = "MenuButtons",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 250),
+		Size = UDim2.fromOffset(74, 380),
+		BackgroundTransparency = 1,
+	})
+	Kit.list(menuHolder, Enum.FillDirection.Vertical, 8)
+end
 
-	bagFrame = Instance.new("ScrollingFrame")
-	bagFrame.Name = "Bag"
-	bagFrame.AnchorPoint = Vector2.new(1, 0)
-	bagFrame.Position = UDim2.new(1, -12, 0, 60)
-	bagFrame.Size = UDim2.new(0, 300, 0.6, 0)
-	bagFrame.BackgroundColor3 = Color3.fromRGB(20, 30, 45)
-	bagFrame.BackgroundTransparency = 0.15
-	bagFrame.ScrollBarThickness = 6
-	bagFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	bagFrame.CanvasSize = UDim2.new()
-	bagFrame.Visible = false
-	bagFrame.Parent = gui
-	corner(bagFrame, 10)
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 4)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = bagFrame
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 6)
-	padding.PaddingLeft = UDim.new(0, 6)
-	padding.PaddingRight = UDim.new(0, 10)
-	padding.Parent = bagFrame
+function Hud.create(): ScreenGui
+	gui = Kit.new("ScreenGui", {
+		Name = "AbyssesHud",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
+	}) :: ScreenGui
+	Kit.autoScale(gui)
 
-	bagButton.Activated:Connect(function()
-		bagFrame.Visible = not bagFrame.Visible
+	coinValue = Kit.new("NumberValue", { Value = 0, Parent = gui })
+	coinValue.Changed:Connect(function(v)
+		coinsLabel.Text = Kit.number(v)
 	end)
 
+	buildStats()
+	buildMessages()
+	buildCatch()
+	buildMenuHolder()
+	Fx.init(gui)
 	return gui
+end
+
+function Hud.getGui(): ScreenGui
+	return gui
+end
+
+-- Ajoute un bouton de menu à droite de l'écran. `icon` est un nom d'Icons.luau.
+function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: string?, accent: Color3, onClick: () -> ()): TextButton
+	local base = accent:Lerp(c.night, 0.55)
+	local b = Kit.button(menuHolder, {
+		Name = id,
+		Size = UDim2.fromOffset(74, 66),
+		BackgroundColor3 = base,
+		Text = "",
+		LayoutOrder = #menuHolder:GetChildren(),
+	}, onClick)
+	local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
+	stroke.Color = accent
+	stroke.Transparency = 0.1
+	stroke.Thickness = 3
+	b.TextScaled = false
+	local ico = Icons.create(b, icon, 34)
+	ico.Position = UDim2.new(0.5, -17, 0, 5)
+	Kit.text(b, {
+		Position = UDim2.fromOffset(0, 43),
+		Size = UDim2.new(1, 0, 0, 16),
+		Text = label,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Font = Kit.fonts.bold,
+		TextColor3 = c.text,
+		TextWrapped = false,
+		TextStrokeTransparency = 0.3,
+	})
+	if hotkey then
+		local chip = Kit.frame(b, {
+			Position = UDim2.new(0, 3, 0, 3),
+			Size = UDim2.fromOffset(16, 16),
+			BackgroundColor3 = c.night,
+			BackgroundTransparency = 0.2,
+		})
+		Kit.corner(chip, 5)
+		Kit.text(chip, {
+			Size = UDim2.fromScale(1, 1),
+			Text = hotkey,
+			TextSize = 11,
+			Font = Kit.fonts.bold,
+			TextColor3 = c.sand,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextWrapped = false,
+		})
+	end
+	local badge = Kit.text(b, {
+		Name = "Badge",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 6, 0, -6),
+		Size = UDim2.fromOffset(30, 20),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = c.bad,
+		Text = "",
+		TextSize = 12,
+		Font = Kit.fonts.title,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = false,
+		Visible = false,
+		ZIndex = 4,
+	})
+	Kit.corner(badge, 10)
+	Kit.stroke(badge, Color3.new(1, 1, 1), 2, 0.1)
+	menuButtons[id] = b
+	badges[id] = badge
+	return b
+end
+
+-- Petite pastille sur un bouton de menu (ex. sac plein). Texte vide ou nil : cachée.
+function Hud.setBadge(id: string, text: string?, color: Color3?)
+	local badge = badges[id]
+	if not badge then
+		return
+	end
+	badge.Visible = text ~= nil and text ~= ""
+	badge.Text = text or ""
+	badge.BackgroundColor3 = color or c.bad
+end
+
+-- Fait clignoter le contour d'un bouton de menu (tutoriel). nil : arrête.
+function Hud.setHighlight(id: string?)
+	if highlightStroke then
+		highlightStroke.Color = Color3.new(0, 0, 0)
+		highlightStroke.Transparency = 0.55
+		highlightStroke.Thickness = 2
+		highlightStroke = nil
+	end
+	local b = id and menuButtons[id]
+	if not b then
+		return
+	end
+	local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
+	highlightStroke = stroke
+	stroke.Color = c.gold
+	stroke.Thickness = 4
+	stroke.Transparency = 0
+	local token = stroke
+	task.spawn(function()
+		while highlightStroke == token and token.Parent do
+			TweenService:Create(token, TweenInfo.new(0.5), { Transparency = 0.6 }):Play()
+			task.wait(0.5)
+			if highlightStroke ~= token then
+				break
+			end
+			TweenService:Create(token, TweenInfo.new(0.5), { Transparency = 0 }):Play()
+			task.wait(0.5)
+		end
+	end)
+end
+
+function Hud.getMenuButton(id: string): TextButton?
+	return menuButtons[id]
 end
 
 function Hud.setStats(data: any)
 	if not data then
 		return
 	end
-	statsLabel.Text = `{data.coins} pièces   Niv. {data.level} ({data.xp}/{FishingConfig.xpToNextLevel(data.level)} XP)`
-	bagButton.Text = `Aquarium {#data.inventory}/{Aquarium.capacity(data.aquariumLevel)}`
-	if #data.dishes > 0 then
-		statsLabel.Text ..= `   Sushis prêts : {#data.dishes}`
-	end
-end
-
-function Hud.setInventory(items: { any })
-	for _, child in bagFrame:GetChildren() do
-		if child:IsA("TextLabel") then
-			child:Destroy()
+	local coins: number = data.coins
+	if shownCoins < 0 then
+		coinValue.Value = coins
+		coinsLabel.Text = Kit.number(coins)
+	else
+		if coinTween then
+			coinTween:Cancel()
+		end
+		coinTween = TweenService:Create(coinValue, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = coins })
+		;(coinTween :: Tween):Play()
+		if coins > shownCoins then
+			local gained = coins - shownCoins
+			Hud.floatText(`+{Kit.number(gained)}`, c.gold)
+			-- Pluie de pièces du centre de l'écran vers le compteur.
+			local screen = gui.AbsoluteSize
+			Fx.coinBurst(gui.AbsolutePosition + Vector2.new(screen.X / 2, screen.Y * 0.62), Fx.centerOf(coinIcon), math.clamp(math.floor(gained / 15) + 3, 3, 12), function()
+				TweenService:Create(coinIcon, TweenInfo.new(0.08), { Size = UDim2.fromOffset(36, 36) }):Play()
+				task.delay(0.08, function()
+					TweenService:Create(coinIcon, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(30, 30) }):Play()
+				end)
+			end)
 		end
 	end
-	if #items == 0 then
-		label(bagFrame, { Size = UDim2.new(1, 0, 0, 24), Font = Enum.Font.Gotham, Text = "Aquarium vide" })
-		return
+	shownCoins = coins
+
+	if shownLevel > 0 and data.level > shownLevel then
+		Hud.levelUp(data.level)
 	end
-	-- Plus récentes en haut.
-	for i = #items, 1, -1 do
-		local item = items[i]
-		local catch = Lookup.Catches[item.catchId]
-		local rarity = catch and Rarities[catch.rarity]
-		local mutation = mutationName(item.mutation)
-		local name = if catch then catch.name else item.catchId
-		if mutation then
-			name = `{name} ({mutation})`
-		end
-		label(bagFrame, {
-			Size = UDim2.new(1, 0, 0, 24),
-			LayoutOrder = #items - i,
-			Font = Enum.Font.Gotham,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = if rarity then rarity.color else Color3.new(1, 1, 1),
-			Text = `{name}  {item.weightKg} kg  {Pricing.catchValue(item)} p`,
-		})
-	end
+	shownLevel = data.level
+
+	levelLabel.Text = tostring(data.level)
+	local need = FishingConfig.xpToNextLevel(data.level)
+	setXpBar(data.xp / need)
+	xpText.Text = `{Kit.number(data.xp)} / {Kit.number(need)} XP`
+	local class = Lookup.Classes[data.classId]
+	classLabel.Text = if class then class.name else ""
 end
 
--- Affiche un message en bas de l'écran. Sans durée, il reste jusqu'au message suivant.
+-- Bandeau « NIVEAU N » avec rayons et confettis.
+function Hud.levelUp(level: number)
+	local banner = Kit.frame(gui, {
+		Name = "LevelUp",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.32),
+		Size = UDim2.fromOffset(360, 110),
+		BackgroundTransparency = 1,
+		ZIndex = 45,
+	})
+	Fx.rays(banner, c.gold, 420)
+	local plate = Kit.panel(banner, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(320, 90), BackgroundColor3 = c.deep }, c.gold)
+	Kit.corner(plate, 22)
+	Kit.text(plate, { Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 20), Text = "NIVEAU SUPÉRIEUR !", TextSize = 16, Font = Kit.fonts.bold, TextColor3 = c.teal, TextXAlignment = Enum.TextXAlignment.Center })
+	Kit.text(plate, { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 56), Text = `Niveau {level}`, TextSize = 46, Font = Kit.fonts.title, TextColor3 = c.gold, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeColor3 = Color3.fromRGB(70, 40, 0), TextStrokeTransparency = 0.1 })
+	Kit.pop(plate)
+	Kit.sound("success")
+	Fx.confetti(banner.AbsolutePosition + banner.AbsoluteSize / 2, { c.gold, c.foam, c.coral, c.good }, 30)
+	task.delay(3, function()
+		TweenService:Create(plate, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+		banner:Destroy()
+	end)
+end
+
+-- Texte qui monte et s'efface sous le compteur de pièces (gain, perte...).
+function Hud.floatText(text: string, color: Color3)
+	local label = Kit.text(gui, {
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.new(0.5, 160, 0, 78),
+		Size = UDim2.fromOffset(140, 26),
+		Text = text,
+		TextSize = 22,
+		Font = Kit.fonts.title,
+		TextColor3 = color,
+		TextWrapped = false,
+		TextStrokeTransparency = 0.3,
+		ZIndex = 8,
+	})
+	TweenService:Create(label, TweenInfo.new(1.1, Enum.EasingStyle.Quad), {
+		Position = UDim2.new(0.5, 160, 0, 54),
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	}):Play()
+	task.delay(1.2, function()
+		label:Destroy()
+	end)
+end
+
+-- Compatibilité : le sac vit maintenant dans le menu « Sac » (voir Menus/InventoryMenu.luau).
+function Hud.setInventory(_items: { any }) end
+
+-- Message en bas de l'écran. Sans durée, il reste jusqu'au message suivant.
 function Hud.setStatus(text: string, duration: number?)
 	statusToken += 1
 	local token = statusToken
@@ -210,11 +454,42 @@ function Hud.setStatus(text: string, duration: number?)
 	end
 end
 
+-- Petite notification qui s'empile au-dessus du message d'état. kind : "good", "bad" ou nil.
+function Hud.toast(text: string, kind: string?)
+	local color = if kind == "good" then c.good elseif kind == "bad" then c.bad else c.foam
+	local toast = Kit.frame(toastHolder, {
+		Size = UDim2.new(0, 0, 0, 34),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = c.night,
+		BackgroundTransparency = 0.1,
+		LayoutOrder = math.floor(os.clock() * 1000),
+	})
+	Kit.corner(toast, 17)
+	Kit.gradient(toast, Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 190))
+	Kit.stroke(toast, color, 3, 0.1)
+	Kit.padding(toast, 0, 16)
+	Kit.text(toast, {
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Text = text,
+		TextSize = 17,
+		Font = Kit.fonts.bold,
+		TextWrapped = false,
+	})
+	Kit.sound(if kind == "bad" then "error" else "success")
+	Kit.pop(toast)
+	task.delay(3.5, function()
+		TweenService:Create(toast, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+		task.wait(0.4)
+		toast:Destroy()
+	end)
+end
+
 function Hud.announce(text: string, color: Color3?)
 	announceToken += 1
 	local token = announceToken
 	announceLabel.Text = text
-	announceLabel.TextColor3 = color or Color3.new(1, 1, 1)
+	announceLabel.TextColor3 = color or c.text
 	task.delay(6, function()
 		if announceToken == token then
 			announceLabel.Text = ""
@@ -233,32 +508,135 @@ function Hud.showCatch(result: any)
 
 	catchToken += 1
 	local token = catchToken
-	local title = catchFrame:FindFirstChild("Title") :: TextLabel
-	local rarityLabel = catchFrame:FindFirstChild("Rarity") :: TextLabel
-	local details = catchFrame:FindFirstChild("Details") :: TextLabel
-	local extra = catchFrame:FindFirstChild("Extra") :: TextLabel
-	local stroke = catchFrame:FindFirstChildWhichIsA("UIStroke") :: UIStroke
-
-	title.Text = if mutation then `{catch.name} ({mutation})` else catch.name
-	rarityLabel.Text = rarity.name
-	rarityLabel.TextColor3 = rarity.color
+	for _, child in catchFrame:GetChildren() do
+		if not child:IsA("UICorner") and not child:IsA("UIStroke") then
+			child:Destroy()
+		end
+	end
+	local stroke = catchFrame:FindFirstChild("Stroke") :: UIStroke
 	stroke.Color = rarity.color
-	details.Text = `{item.weightKg} kg   {Pricing.catchValue(item)} pièces   +{result.xp} XP`
-	local notes = {}
-	if result.isNew then
-		table.insert(notes, "Nouvelle prise dans le codex !")
+	catchFrame.ClipsDescendants = false
+
+	-- Fond teinté par la rareté.
+	local bg = Kit.frame(catchFrame, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rarity.color:Lerp(c.night, 0.6), ClipsDescendants = true })
+	Kit.corner(bg, 18)
+	Kit.gradient(bg, Color3.new(1, 1, 1), Color3.fromRGB(120, 125, 150))
+	if rarity.order >= 3 then
+		Fx.rays(bg, rarity.color, 260).Position = UDim2.fromOffset(86, 85)
+		Kit.shine(bg, Color3.new(1, 1, 1), 2.2)
 	end
-	if result.isRecord and not result.isNew then
-		table.insert(notes, "Nouveau record de poids !")
+
+	-- Vignette sur un disque lumineux.
+	local disc = Kit.frame(catchFrame, { Position = UDim2.fromOffset(12, 14), Size = UDim2.fromOffset(148, 148), BackgroundColor3 = rarity.color })
+	Kit.corner(disc, 74)
+	Kit.gradient(disc, rarity.color:Lerp(Color3.new(1, 1, 1), 0.5), rarity.color:Lerp(c.night, 0.5))
+	Kit.stroke(disc, Color3.new(1, 1, 1), 3, 0.2)
+	local thumb = Thumb.create(catchFrame, catch.id, true)
+	thumb.BackgroundTransparency = 1
+	thumb.Position = UDim2.fromOffset(22, 24)
+	thumb.Size = UDim2.fromOffset(128, 128)
+	for _, d in thumb:GetChildren() do
+		if d:IsA("Frame") then
+			d:Destroy()
+		end
 	end
-	extra.Text = table.concat(notes, "  ")
+
+	-- Ruban de rareté.
+	local ribbon = Kit.frame(catchFrame, { Position = UDim2.fromOffset(176, 14), Size = UDim2.fromOffset(150, 24), BackgroundColor3 = rarity.color })
+	Kit.corner(ribbon, 12)
+	Kit.gradient(ribbon, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 165))
+	Kit.stroke(ribbon, Color3.fromRGB(8, 14, 28), 2, 0.2)
+	Kit.text(ribbon, { Size = UDim2.fromScale(1, 1), Text = string.upper(rarity.name), TextSize = 14, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeTransparency = 0.2 })
+
+	Kit.text(catchFrame, {
+		Position = UDim2.fromOffset(176, 42),
+		Size = UDim2.new(1, -190, 0, 42),
+		Text = if mutation then `{catch.name} ({mutation})` else catch.name,
+		TextSize = 30,
+		Font = Kit.fonts.title,
+		TextWrapped = false,
+		TextStrokeColor3 = Color3.fromRGB(8, 14, 28),
+		TextStrokeTransparency = 0.1,
+	})
+	local priceIcon = Icons.create(catchFrame, "coin", 22)
+	priceIcon.Position = UDim2.fromOffset(176, 92)
+	Kit.text(catchFrame, {
+		Position = UDim2.fromOffset(204, 90),
+		Size = UDim2.new(1, -218, 0, 26),
+		Text = `{Kit.number(Pricing.catchValue(item))}   •   {item.weightKg} kg`,
+		TextSize = 20,
+		Font = Kit.fonts.title,
+		TextColor3 = c.gold,
+		TextWrapped = false,
+		TextStrokeTransparency = 0.2,
+	})
+	Kit.text(catchFrame, {
+		Position = UDim2.fromOffset(176, 122),
+		Size = UDim2.new(1, -190, 0, 20),
+		Text = `+{result.xp} XP`,
+		TextSize = 16,
+		Font = Kit.fonts.bold,
+		TextColor3 = c.teal,
+	})
+
+	-- Tampon « NOUVEAU » ou « RECORD » qui tombe de biais.
+	local stamp = if result.isNew then "NOUVEAU !" elseif result.isRecord then "RECORD !" else nil
+	if stamp then
+		local tag = Kit.frame(catchFrame, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -62, 0, 148),
+			Size = UDim2.fromOffset(110, 32),
+			BackgroundColor3 = c.good,
+			Rotation = -10,
+			ZIndex = 6,
+		})
+		Kit.corner(tag, 10)
+		Kit.gradient(tag, Color3.new(1, 1, 1), Color3.fromRGB(150, 190, 150))
+		Kit.stroke(tag, Color3.new(1, 1, 1), 2, 0)
+		Kit.text(tag, { Size = UDim2.fromScale(1, 1), Text = stamp, TextSize = 18, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeTransparency = 0.2 })
+		local sc = Kit.new("UIScale", { Scale = 2.2, Parent = tag }) :: UIScale
+		task.delay(0.35, function()
+			TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end)
+	end
 
 	catchFrame.Visible = true
-	catchFrame.Size = UDim2.new(0, 260, 0, 100)
-	TweenService:Create(catchFrame, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.new(0, 320, 0, 130) }):Play()
-	task.delay(3.5, function()
+	catchFrame.Position = UDim2.new(0.5, 0, 0, -200)
+	TweenService:Create(catchFrame, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 100) }):Play()
+	Kit.sound(if rarity.order >= 4 then "success" else "open")
+
+	-- Fête pour les raretés hautes.
+	if rarity.order >= 4 then
+		task.delay(0.35, function()
+			if catchToken == token then
+				Fx.confetti(catchFrame.AbsolutePosition + Vector2.new(86, 85), { rarity.color, c.gold, Color3.new(1, 1, 1) }, if rarity.order >= 5 then 40 else 22)
+			end
+		end)
+	end
+	if rarity.order >= 5 then
+		Fx.flash(rarity.color, 0.45)
+	end
+
+	task.spawn(function()
+		-- Contour qui pulse pour les raretés hautes.
+		local pulses = if rarity.order >= 4 then 6 else 0
+		for _ = 1, pulses do
+			if catchToken ~= token then
+				return
+			end
+			TweenService:Create(stroke, TweenInfo.new(0.3), { Thickness = 8 }):Play()
+			task.wait(0.3)
+			TweenService:Create(stroke, TweenInfo.new(0.3), { Thickness = 3 }):Play()
+			task.wait(0.3)
+		end
+	end)
+	task.delay(4.2, function()
 		if catchToken == token then
-			catchFrame.Visible = false
+			TweenService:Create(catchFrame, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Position = UDim2.new(0.5, 0, 0, -200) }):Play()
+			task.wait(0.4)
+			if catchToken == token then
+				catchFrame.Visible = false
+			end
 		end
 	end)
 end

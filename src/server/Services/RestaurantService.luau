@@ -278,6 +278,7 @@ local function serveCustomer(player: Player, customerId: unknown): (boolean, str
 	local waited = os.clock() - customer.readyClock
 	local patienceLeft = math.clamp(1 - waited / customer.patience, 0, 1)
 	local tip = math.floor(base * Config.maxTipRate * patienceLeft * SirenService.multiplier(player, "tipMultiplier"))
+	local tip = math.floor(base * Config.maxTipRate * patienceLeft)
 	local pay = math.floor(base)
 
 	-- Retire le plat et paye dans la même étape serveur.

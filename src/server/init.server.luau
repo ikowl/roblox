@@ -21,6 +21,9 @@ local Services = script.Services
 local ORDER = {
 	"DataService",
 	"FishingService",
+	"ShopService",
+	"CrateService",
+	"TutorialService",
 	"CookingService",
 	"RestaurantService",
 	"SirenService",

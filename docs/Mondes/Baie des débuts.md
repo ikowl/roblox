@@ -18,3 +18,11 @@ Prises et prix : `src/shared/Data/Catches.luau` (filtre `world = "StarterBay"`).
 - Village : deux cabanes, feu de camp, séchoir à poissons, tonneaux, caisses, lanternes, barque amarrée.
 - Statue du Vieux Brochet ; son ombre rôde sous l'eau.
 - Lumière de fin d'après-midi dorée (`Worlds/Ambience.luau`). Dans Studio : Lighting > Technology = Future.
+
+## Direction artistique (lot 3)
+
+- Palette : turquoise, blanc, bois clair, accents dorés ; liserés néon cyan sur le ponton.
+- Repère central : le grand arbre aux lanternes dorées sur une place de pavés ; le phare éteint reste le repère de loin.
+- Pavés clairs : apparition -> place -> ponton (contourne le restaurant), place -> marchand, apparition -> statue.
+- Cabanes blanches à toit bleu et dôme doré, auvent rayé blanc et turquoise au comptoir du marchand.
+- Un panneau « Quai 1, 2, 3 » flotte au-dessus de chaque point de pêche.
