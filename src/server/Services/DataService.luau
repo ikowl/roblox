@@ -7,6 +7,7 @@
 --   DataService.get(player) -> PlayerData?            lecture
 --   DataService.update(player, key, fn)               seule façon de modifier une valeur
 --   DataService.playerReady:Connect(fn(player, data)) quand les données sont chargées
+--   DataService.changed:Connect(fn(player, key, value)) après chaque update
 
 local Players = game:GetService("Players")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -24,6 +25,10 @@ local DataService = {}
 
 local readyEvent = Instance.new("BindableEvent")
 DataService.playerReady = readyEvent.Event
+
+local changedEvent = Instance.new("BindableEvent")
+-- (player, key, newValue) après chaque DataService.update.
+DataService.changed = changedEvent.Event
 
 local profiles: { [Player]: any } = {}
 
@@ -112,6 +117,7 @@ function DataService.update(player: Player, key: string, fn: (any) -> any)
 	local newValue = fn((data :: any)[key])
 	;(data :: any)[key] = newValue
 	Remotes.event("DataChanged"):FireClient(player, key, newValue)
+	changedEvent:Fire(player, key, newValue)
 end
 
 function DataService.start()

@@ -13,6 +13,7 @@ export type InventoryCatch = {
 
 export type PlayerData = {
 	coins: number,
+	tutorialStep: string, -- id de l'étape en cours (Data/Tutorial), "Done" une fois fini
 	level: number,
 	xp: number,
 	classId: string,
@@ -29,6 +30,7 @@ export type PlayerData = {
 
 local PlayerTemplate: PlayerData = {
 	coins = 0,
+	tutorialStep = "Meet",
 	level = 1,
 	xp = 0,
 	classId = "Angler",

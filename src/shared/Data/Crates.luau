@@ -25,6 +25,19 @@ local Crates: { Crate } = {
 			{ itemType = "Rod", itemId = "Fiberglass", amount = 1, weight = 1 },
 		},
 	},
+	{
+		id = "Captain",
+		name = "Crate de capitaine",
+		currency = "Coins",
+		price = 1500,
+		rewards = {
+			{ itemType = "Bait", itemId = "Shrimp", amount = 15, weight = 50 },
+			{ itemType = "Coins", itemId = "Coins", amount = 1000, weight = 25 },
+			{ itemType = "Rod", itemId = "Fiberglass", amount = 1, weight = 17 },
+			{ itemType = "Coins", itemId = "Coins", amount = 4000, weight = 6 },
+			{ itemType = "Rod", itemId = "Carbon", amount = 1, weight = 2 },
+		},
+	},
 }
 
 return Crates

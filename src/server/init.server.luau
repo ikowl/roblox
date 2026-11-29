@@ -18,6 +18,9 @@ local Services = script.Services
 local ORDER = {
 	"DataService",
 	"FishingService",
+	"ShopService",
+	"CrateService",
+	"TutorialService",
 }
 
 for _, name in ORDER do

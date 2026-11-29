@@ -1,0 +1,342 @@
+--!strict
+-- Crates : liste, taux affichés (obligatoire pour les objets aléatoires payants), ouverture animée.
+-- Le tirage est fait par le serveur (CrateService) ; l'animation s'arrête sur le résultat reçu.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Lookup = require(Shared.Data.Lookup)
+local Crates = require(Shared.Data.Crates)
+local Remotes = require(Shared.Net.Remotes)
+
+local Hud = require(script.Parent.Parent.Hud)
+local Kit = require(script.Parent.Parent.Kit)
+
+local c = Kit.colors
+
+local CratesMenu = {}
+
+type Reward = Crates.CrateReward
+
+local selected = "Wooden"
+local lastData: any
+local busy = false
+
+local listFrame: ScrollingFrame
+local detail: Frame
+local oddsFrame: ScrollingFrame
+local openButton: TextButton
+local titleLabel: TextLabel
+local priceLabel: TextLabel
+local stage: Frame
+local strip: Frame
+local resultLabel: TextLabel
+
+local TILE = 96
+local TILE_GAP = 8
+
+-- Couleur d'un lot selon sa rareté (part du tirage).
+local function rewardColor(crate: Crates.Crate, reward: Reward): Color3
+	local total = 0
+	for _, r in crate.rewards do
+		total += r.weight
+	end
+	local p = reward.weight / total
+	if p < 0.03 then
+		return Color3.fromRGB(255, 180, 40)
+	elseif p < 0.08 then
+		return Color3.fromRGB(170, 80, 240)
+	elseif p < 0.2 then
+		return Color3.fromRGB(70, 140, 255)
+	elseif p < 0.4 then
+		return Color3.fromRGB(90, 200, 110)
+	end
+	return Color3.fromRGB(200, 200, 200)
+end
+
+local function rewardName(reward: { itemType: string, itemId: string, amount: number }): (string, string)
+	if reward.itemType == "Bait" then
+		local bait = Lookup.Baits[reward.itemId]
+		return `{reward.amount} x {bait and bait.name or reward.itemId}`, "🪱"
+	elseif reward.itemType == "Rod" then
+		local rod = Lookup.Rods[reward.itemId]
+		return rod and rod.name or reward.itemId, "🎣"
+	elseif reward.itemType == "Coins" then
+		return `{Kit.number(reward.amount)} pièces`, "💰"
+	end
+	return reward.itemId, "🎁"
+end
+
+local function makeTile(parent: Instance, crate: Crates.Crate, reward: Reward, order: number): Frame
+	local color = rewardColor(crate, reward)
+	local name, icon = rewardName(reward)
+	local tile = Kit.frame(parent, { Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = c.deep, LayoutOrder = order })
+	Kit.corner(tile, 10)
+	Kit.stroke(tile, color, 3, 0)
+	Kit.text(tile, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 44), Text = icon, TextSize = 34, TextXAlignment = Enum.TextXAlignment.Center, Font = Kit.fonts.bold })
+	Kit.text(tile, { Position = UDim2.fromOffset(4, 52), Size = UDim2.new(1, -8, 0, 40), Text = name, TextSize = 13, Font = Kit.fonts.bold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color })
+	return tile
+end
+
+local function renderOdds(crate: Crates.Crate)
+	for _, child in oddsFrame:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local total = 0
+	for _, r in crate.rewards do
+		total += r.weight
+	end
+	local sorted = table.clone(crate.rewards)
+	table.sort(sorted, function(a, b)
+		return a.weight > b.weight
+	end)
+	for i, reward in sorted do
+		local name = rewardName(reward)
+		local row = Kit.frame(oddsFrame, { Size = UDim2.new(1, -6, 0, 26), BackgroundTransparency = 1, LayoutOrder = i })
+		local color = rewardColor(crate, reward)
+		Kit.text(row, { Size = UDim2.new(1, -70, 1, 0), Text = name, TextSize = 15, Font = Kit.fonts.bold, TextColor3 = color, TextWrapped = false })
+		Kit.text(row, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(66, 26), Text = Kit.percent(reward.weight / total), TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+	end
+end
+
+local function renderList(data: any)
+	for _, child in listFrame:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	for i, crate in Crates do
+		local isSelected = crate.id == selected
+		local b = Kit.button(listFrame, {
+			Size = UDim2.new(1, -8, 0, 64),
+			BackgroundColor3 = if isSelected then c.foam else c.deep,
+			Text = "",
+			LayoutOrder = i,
+		}, function()
+			if not busy then
+				selected = crate.id
+				stage.Visible = false
+				resultLabel.Text = ""
+				resultLabel.BackgroundTransparency = 1
+				if lastData then
+					CratesMenu.menu.refresh(lastData)
+				end
+			end
+		end)
+		Kit.text(b, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 26), Text = `📦 {crate.name}`, TextSize = 17, Font = Kit.fonts.title, TextWrapped = false })
+		local affordable = crate.currency == "Coins" and data.coins >= crate.price
+		Kit.text(b, {
+			Position = UDim2.fromOffset(10, 36),
+			Size = UDim2.new(1, -20, 0, 20),
+			Text = if crate.currency == "Coins" then `{Kit.number(crate.price)} pièces` else "Bientôt",
+			TextSize = 14,
+			Font = Kit.fonts.bold,
+			TextColor3 = if affordable then c.gold else c.muted,
+			TextWrapped = false,
+		})
+	end
+end
+
+local function renderDetail(data: any)
+	local crate = Lookup.Crates[selected]
+	if not crate then
+		return
+	end
+	titleLabel.Text = crate.name
+	local isCoins = crate.currency == "Coins"
+	priceLabel.Text = if isCoins then `{Kit.number(crate.price)} pièces` else "Pas encore disponible"
+	renderOdds(crate)
+	if busy then
+		return
+	end
+	openButton.Text = "Ouvrir"
+	Kit.setEnabled(openButton, isCoins and data.coins >= crate.price, c.gold)
+	openButton.TextColor3 = Color3.fromRGB(60, 40, 0)
+	if isCoins and data.coins < crate.price then
+		openButton.Text = `Il te manque {Kit.number(crate.price - data.coins)}`
+	end
+end
+
+-- Fait défiler la bande de lots, puis s'arrête sur le lot gagné (placé à une position fixe).
+local function animate(crate: Crates.Crate, won: any)
+	local count = 36
+	local winIndex = 30
+	for _, child in strip:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	-- Remplissage visuel déterministe (pas un tirage) : on parcourt les lots en tournant.
+	local n = #crate.rewards
+	for i = 1, count do
+		local reward: Reward? = crate.rewards[((i * 5) % n) + 1]
+		if i == winIndex then
+			reward = nil
+			for _, r in crate.rewards do
+				if r.itemType == won.itemType and r.itemId == won.itemId and r.amount == won.amount then
+					reward = r
+					break
+				end
+			end
+		end
+		if reward then
+			makeTile(strip, crate, reward, i)
+		end
+	end
+	stage.Visible = true
+	resultLabel.Text = ""
+	local viewWidth = stage.AbsoluteSize.X
+	local target = -((winIndex - 1) * (TILE + TILE_GAP) + TILE / 2) + viewWidth / 2
+	local start = 0
+	local duration = 4.2
+	strip.Position = UDim2.fromOffset(start, 12)
+	local t0 = os.clock()
+	local lastTile = -1
+	while true do
+		local t = (os.clock() - t0) / duration
+		if t >= 1 or not stage.Visible then
+			break
+		end
+		local eased = 1 - (1 - t) ^ 3
+		local x = start + (target - start) * eased
+		strip.Position = UDim2.fromOffset(x, 12)
+		local tileUnderMarker = math.floor((-x + viewWidth / 2) / (TILE + TILE_GAP))
+		if tileUnderMarker ~= lastTile then
+			lastTile = tileUnderMarker
+			Kit.sound("click")
+		end
+		RunService.RenderStepped:Wait()
+	end
+	strip.Position = UDim2.fromOffset(target, 12)
+end
+
+local function open()
+	local crate = Lookup.Crates[selected]
+	if not crate or busy then
+		return
+	end
+	busy = true
+	Kit.setEnabled(openButton, false)
+	openButton.Text = "Ouverture..."
+	task.spawn(function()
+		local ok, reward, message = pcall(function()
+			return Remotes.func("OpenCrate"):InvokeServer(crate.id)
+		end)
+		if ok and reward then
+			animate(crate, reward)
+			local name, icon = rewardName(reward)
+			local text = `{icon} {name} !`
+			if reward.refund then
+				text = `{icon} {name} (déjà possédée) : {Kit.number(reward.refund)} pièces rendues`
+			end
+			resultLabel.Text = text
+			resultLabel.BackgroundTransparency = 0
+			Kit.pop(resultLabel)
+			Kit.sound("success")
+			Hud.toast(text, "good")
+		else
+			Hud.toast(if ok then message else "Crate indisponible, réessaie.", "bad")
+		end
+		busy = false
+		if lastData then
+			CratesMenu.menu.refresh(lastData)
+		end
+	end)
+end
+
+local function build(body: Frame)
+	listFrame = Kit.new("ScrollingFrame", {
+		Size = UDim2.new(0, 230, 1, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 5,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = body,
+	}) :: ScrollingFrame
+	Kit.list(listFrame, Enum.FillDirection.Vertical, 8)
+
+	detail = Kit.frame(body, { Position = UDim2.fromOffset(244, 0), Size = UDim2.new(1, -244, 1, 0), BackgroundColor3 = c.deep })
+	Kit.corner(detail, 14)
+	Kit.padding(detail, 12)
+
+	titleLabel = Kit.text(detail, { Size = UDim2.new(0.6, 0, 0, 30), TextSize = 26, Font = Kit.fonts.title, TextWrapped = false })
+	priceLabel = Kit.text(detail, { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(0.6, 0, 0, 22), TextSize = 18, Font = Kit.fonts.bold, TextColor3 = c.gold, TextWrapped = false })
+
+	openButton = Kit.button(detail, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.fromOffset(220, 54),
+		Text = "Ouvrir",
+		BackgroundColor3 = c.gold,
+	}, open)
+
+	Kit.text(detail, { Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 0, 18), Text = "Chances de gain", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.muted, TextWrapped = false })
+	oddsFrame = Kit.new("ScrollingFrame", {
+		Position = UDim2.fromOffset(0, 88),
+		Size = UDim2.new(1, 0, 1, -88),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 4,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = detail,
+	}) :: ScrollingFrame
+	Kit.list(oddsFrame, Enum.FillDirection.Vertical, 2)
+
+	-- Scène d'ouverture : bande de lots qui défile derrière un repère doré.
+	stage = Kit.frame(detail, {
+		Name = "Stage",
+		Position = UDim2.fromOffset(0, 60),
+		Size = UDim2.new(1, 0, 0, TILE + 24),
+		BackgroundColor3 = c.night,
+		ClipsDescendants = true,
+		Visible = false,
+		ZIndex = 5,
+	})
+	Kit.corner(stage, 12)
+	strip = Kit.frame(stage, { Size = UDim2.fromOffset(0, TILE), BackgroundTransparency = 1, ZIndex = 5 })
+	strip.AutomaticSize = Enum.AutomaticSize.X
+	Kit.list(strip, Enum.FillDirection.Horizontal, TILE_GAP)
+	Kit.frame(stage, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = c.gold, ZIndex = 8 })
+	resultLabel = Kit.text(detail, {
+		Position = UDim2.fromOffset(0, 60 + TILE + 30),
+		Size = UDim2.new(1, 0, 0, 34),
+		TextSize = 24,
+		Font = Kit.fonts.title,
+		TextColor3 = c.gold,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 6,
+	})
+	-- Fond opaque derrière le résultat pour qu'il reste lisible au-dessus de la liste des taux.
+	resultLabel.BackgroundTransparency = 1
+	resultLabel.BackgroundColor3 = c.deep
+end
+
+CratesMenu.menu = {
+	id = "Crates",
+	title = "Crates",
+	icon = "📦",
+	accent = c.gold,
+	build = build,
+	refresh = function(data: any)
+		if not data then
+			return
+		end
+		lastData = data
+		renderList(data)
+		renderDetail(data)
+	end,
+	onOpen = function()
+		if not busy and stage then
+			stage.Visible = false
+			resultLabel.Text = ""
+			resultLabel.BackgroundTransparency = 1
+		end
+	end,
+}
+
+return CratesMenu
