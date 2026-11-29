@@ -5,6 +5,7 @@ local Controllers = script.Controllers
 
 local ORDER = {
 	"DataController",
+	"FishingController",
 }
 
 for _, name in ORDER do
