@@ -1,6 +1,6 @@
 --!strict
 -- Sauvegarde des données joueur avec ProfileStore (verrouillage de session = pas de duplication d'objets).
--- Si le paquet ProfileStore n'est pas installé (`wally install`), on bascule sur une mémoire
+-- Si le paquet ProfileStore n'est pas installé dans ServerPackages (`wally install`), on bascule sur une mémoire
 -- temporaire pour pouvoir tester dans Studio. Rien n'est alors sauvegardé.
 --
 -- API pour les autres services :
@@ -9,6 +9,7 @@
 --   DataService.playerReady:Connect(fn(player, data)) quand les données sont chargées
 
 local Players = game:GetService("Players")
+local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -47,7 +48,7 @@ local function memoryProfile(): any
 end
 
 local function loadProfileStore(): any?
-	local packages = ReplicatedStorage:FindFirstChild("Packages")
+	local packages = ServerScriptService:FindFirstChild("ServerPackages")
 	local module = packages and packages:FindFirstChild("ProfileStore")
 	if module and module:IsA("ModuleScript") then
 		return require(module) :: any

@@ -16,6 +16,6 @@ pr: mise-en-place
 
 ## Reste à faire
 
-- Installer sur le PC d'Arthur : Rokit, Rojo, Wally (`wally install`), Studio MCP.
-- Vérifier la version exacte de ProfileStore sur wally.run.
+- Testé sur le PC d'Arthur le 2026-11-29 : `rojo build` passe, `rojo serve` tourne, Studio ouvert sur le projet.
+- `wally.lock` à commiter depuis le PC d'Arthur (généré par `wally install`).
 - Étape suivante : prototype de pêche (lancer, mini-jeu, prise, vente).
