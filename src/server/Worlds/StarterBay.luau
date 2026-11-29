@@ -71,6 +71,61 @@ local function buildTerrain()
 	end
 end
 
+-- Hauteur du sol (terrain) en (x, z), pour poser chemins et décor.
+local function groundY(x: number, z: number): number
+	local hit = Workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -120, 0))
+	return if hit then hit.Position.Y else 0
+end
+
+local PAVING = Color3.fromRGB(226, 220, 206)
+local PAVING_EDGE = Color3.fromRGB(200, 194, 180)
+local CYAN = Color3.fromRGB(70, 230, 255)
+
+-- Chemin de pavés clairs : suite de dalles qui suivent le sol entre des points.
+local function paveRoute(parent: Instance, points: { Vector3 }, width: number)
+	local folder = Instance.new("Folder")
+	folder.Name = "Paving"
+	folder.Parent = parent
+	for i = 1, #points - 1 do
+		local a, b = points[i], points[i + 1]
+		local steps = math.max(1, math.floor((b - a).Magnitude / 3))
+		for k = 0, steps do
+			local pos = a:Lerp(b, k / steps)
+			local y = groundY(pos.X, pos.Z)
+			local slab = Instance.new("Part")
+			slab.Name = "Slab"
+			slab.Anchored = true
+			slab.Size = Vector3.new(width, 0.4, 3.4)
+			local dir = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+			slab.CFrame = CFrame.lookAt(Vector3.new(pos.X, y + 0.05, pos.Z), Vector3.new(pos.X, y + 0.05, pos.Z) + dir)
+			slab.Color = if (k + i) % 2 == 0 then PAVING else PAVING_EDGE
+			slab.Material = Enum.Material.Cobblestone
+			slab.TopSurface = Enum.SurfaceType.Smooth
+			slab.Parent = folder
+		end
+	end
+end
+
+-- Place ronde de pavés au centre du village, autour du grand arbre.
+local function plaza(parent: Instance, center: Vector3, radius: number)
+	local y = groundY(center.X, center.Z)
+	local disc = Instance.new("Part")
+	disc.Name = "Plaza"
+	disc.Shape = Enum.PartType.Cylinder
+	disc.Anchored = true
+	disc.Size = Vector3.new(0.5, radius * 2, radius * 2)
+	disc.CFrame = CFrame.new(center.X, y + 0.1, center.Z) * CFrame.Angles(0, 0, math.rad(90))
+	disc.Color = PAVING
+	disc.Material = Enum.Material.Cobblestone
+	disc.Parent = parent
+	local ring = disc:Clone()
+	ring.Name = "PlazaRing"
+	ring.Size = Vector3.new(0.4, radius * 2 + 2, radius * 2 + 2)
+	ring.CFrame = disc.CFrame - Vector3.new(0, 0.05, 0)
+	ring.Color = PAVING_EDGE
+	ring.Parent = parent
+end
+
 local function buildDecor(model: Model)
 	local decor = Instance.new("Folder")
 	decor.Name = "Decor"
@@ -98,8 +153,13 @@ local function buildDecor(model: Model)
 	local function facingCenter(pos: Vector3): CFrame
 		return CFrame.lookAt(pos, Vector3.new(0, pos.Y, 0))
 	end
-	Props.hut(decor, facingCenter(Vector3.new(-25, 0, 10)), Color3.fromRGB(60, 110, 170))
-	Props.hut(decor, facingCenter(Vector3.new(2, 0, 21)), Color3.fromRGB(210, 150, 60))
+	local WHITE_WALL = Color3.fromRGB(244, 242, 236)
+	local TEAL_ROOF = Color3.fromRGB(60, 175, 170)
+	Props.hut(decor, facingCenter(Vector3.new(-25, 0, 10)), TEAL_ROOF, WHITE_WALL)
+	Props.hut(decor, facingCenter(Vector3.new(2, 0, 21)), Color3.fromRGB(110, 150, 215), WHITE_WALL)
+	-- Dômes dorés sur les cabanes (repères visibles de loin).
+	Props.dome(decor, Vector3.new(-25, 8.2, 10), 3)
+	Props.dome(decor, Vector3.new(2, 8.2, 21), 3)
 	Props.campfire(decor, Vector3.new(-14, 2, 4))
 	Props.dryingRack(decor, facingCenter(Vector3.new(12, 0, 11)), { "Sardine", "Mackerel", "Sardine", "Perch" })
 
@@ -117,6 +177,18 @@ local function buildDecor(model: Model)
 	end
 	Props.lantern(decor, Vector3.new(-9, 0, 9))
 	Props.lantern(decor, Vector3.new(26, 0, -6))
+
+	-- Repère central : le grand arbre aux lanternes dorées, sur une place de pavés.
+	local treePos = Vector3.new(4, 0, 4)
+	plaza(decor, treePos, 9)
+	Props.greatTree(decor, Vector3.new(treePos.X, groundY(treePos.X, treePos.Z) + 0.2, treePos.Z), 20)
+
+	-- Chemins de pavés : apparition -> place -> ponton, place -> marchand, place -> statue.
+	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(4, 0, 4) }, 4.5)
+	-- Vers le ponton en contournant le restaurant (x 12 à 27, z -4 à 9).
+	paveRoute(decor, { Vector3.new(4, 0, 4), Vector3.new(8, 0, -9), Vector3.new(29, 0, -9), Vector3.new(31, 0, -1) }, 4.5)
+	paveRoute(decor, { Vector3.new(4, 0, 4), Vector3.new(-6, 0, 11), Vector3.new(-12, 0, 11.5) }, 3.5)
+	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(0, 0, -14) }, 3.5)
 
 	-- Barque amarrée le long du ponton.
 	Props.rowboat(decor, CFrame.new(46, WATER_LEVEL + 0.1, 8.5) * CFrame.Angles(0, math.rad(92), 0))
@@ -140,7 +212,12 @@ local function buildModel(): Model
 	local darkWood = Color3.fromRGB(95, 65, 40)
 
 	-- Ponton qui part de l'île vers l'est.
-	part(model, { Name = "Dock", Size = Vector3.new(28, 1, 8), Position = Vector3.new(44, 0.5, 0), Color = wood, Material = Enum.Material.WoodPlanks })
+	local lightWood = Color3.fromRGB(205, 170, 120)
+	part(model, { Name = "Dock", Size = Vector3.new(28, 1, 8), Position = Vector3.new(44, 0.5, 0), Color = lightWood, Material = Enum.Material.WoodPlanks })
+	-- Liserés néon cyan sur les deux bords du ponton.
+	for _, z in { -3.85, 3.85 } do
+		part(model, { Name = "DockGlow", Size = Vector3.new(28, 0.12, 0.3), Position = Vector3.new(44, 1.03, z), Color = CYAN, Material = Enum.Material.Neon, CanCollide = false })
+	end
 	for _, x in { 34, 44, 56 } do
 		for _, z in { -3.5, 3.5 } do
 			part(model, { Name = "Post", Size = Vector3.new(1, 8, 1), Position = Vector3.new(x, -3, z), Color = darkWood, Material = Enum.Material.Wood })
@@ -169,6 +246,25 @@ local function buildModel(): Model
 		spot:SetAttribute("World", WORLD_ID)
 		spot:SetAttribute("BobberPosition", def.bobber)
 		prompt(spot, "Pêcher", "Point de pêche")
+		-- Panneau flottant au-dessus du quai.
+		local sign = Instance.new("BillboardGui")
+		sign.Size = UDim2.fromOffset(150, 34)
+		sign.StudsOffset = Vector3.new(0, 5, 0)
+		sign.AlwaysOnTop = false
+		sign.MaxDistance = 90
+		sign.Parent = spot
+		local text = Instance.new("TextLabel")
+		text.Size = UDim2.fromScale(1, 1)
+		text.BackgroundColor3 = Color3.fromRGB(20, 40, 60)
+		text.BackgroundTransparency = 0.25
+		text.TextColor3 = CYAN
+		text.Font = Enum.Font.GothamBold
+		text.TextScaled = true
+		text.Text = `Quai {i}`
+		text.Parent = sign
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 8)
+		corner.Parent = text
 		CollectionService:AddTag(spot, "FishingSpot")
 	end
 
@@ -177,7 +273,7 @@ local function buildModel(): Model
 	stall.Name = "Merchant"
 	stall.Parent = model
 	local counter = part(stall, { Name = "Counter", Size = Vector3.new(8, 3, 3), Position = Vector3.new(-12, 1.5, 14), Color = wood, Material = Enum.Material.WoodPlanks })
-	part(stall, { Name = "Roof", Size = Vector3.new(10, 0.5, 6), Position = Vector3.new(-12, 7, 15), Color = Color3.fromRGB(200, 60, 60), Material = Enum.Material.Fabric })
+	Props.awning(stall, CFrame.new(-12, 7, 15), 10, 6, Color3.fromRGB(250, 250, 245), Color3.fromRGB(60, 175, 170))
 	for _, x in { -16.5, -7.5 } do
 		part(stall, { Name = "Pole", Size = Vector3.new(0.5, 7, 0.5), Position = Vector3.new(x, 3.5, 17.5), Color = darkWood })
 	end

@@ -74,4 +74,4 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 
 - `Ambience.apply(worldId)` : lumière, nuages et eau d'un monde.
 - `ArtGallery.start()` : vitrine de tous les modèles au large (x = 220), dans Studio seulement.
-- `Props.palm`, `Props.lighthouse`, `Props.hut`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.rowboat`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables.
+- `Props.palm`, `Props.lighthouse`, `Props.hut(parent, cf, roofColor, wallColor?)`, `Props.awning`, `Props.dome`, `Props.greatTree`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.rowboat`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables.
