@@ -1,7 +1,7 @@
 --!strict
 -- Mini-jeu de ferrage : maintenir clic / doigt / espace pour faire monter la zone verte
 -- vers la droite, relâcher pour la laisser redescendre. Tant que le poisson est dans la zone,
--- la jauge monte ; sinon elle baisse. Jauge pleine = prise, jauge vide ou temps écoulé = raté.
+-- la jauge monte ; sinon elle baisse. Une zone posée au bord sans rien faire ne compte pas. Jauge pleine = prise, jauge vide ou temps écoulé = raté.
 --
 -- ReelMinigame.run(gui, params) -> boolean   (bloque jusqu'à la fin)
 
@@ -109,7 +109,10 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }): boolean
 			zonePos, zoneVel = 1 - zoneWidth, 0
 		end
 
-		local inside = fishPos >= zonePos and fishPos <= zonePos + zoneWidth
+		-- Une zone posée au bord gauche sans qu'on maintienne ne compte pas : sinon un joueur
+		-- inactif gagnerait chaque fois que le poisson passe par là.
+		local resting = zonePos <= 0 and not holding
+		local inside = not resting and fishPos >= zonePos and fishPos <= zonePos + zoneWidth
 		progress += (if inside then params.gainPerSecond else -params.lossPerSecond) * dt
 		progress = math.clamp(progress, 0, 1)
 
