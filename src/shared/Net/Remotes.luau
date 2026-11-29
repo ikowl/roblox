@@ -13,6 +13,7 @@ local EVENTS = {
 	"FishingState", -- serveur -> client : (state: "Waiting" | "Bite" | "Result" | "Escaped" | "Message", payload: any?)
 	"ReelResult", -- client -> serveur : (success: boolean) à la fin du mini-jeu
 	"OpenKitchen", -- serveur -> client : () le joueur a utilisé le plan de travail
+	"ServiceEvent", -- serveur -> client : (kind: "Started" | "Arrive" | "Leave" | "Ended", payload)
 }
 
 local FUNCTIONS = {
@@ -26,6 +27,8 @@ local FUNCTIONS = {
 	"BuyIngredient", -- client -> serveur : (ingredientId) -> (ok: boolean, message: string)
 	"StartCooking", -- client -> serveur : (recipeId) -> (params | nil, message: string?)
 	"FinishCooking", -- client -> serveur : (scores: { number }) -> (dish | nil, message: string?)
+	"ToggleService", -- client -> serveur : () -> (state: "started" | "ended" | "none", message: string)
+	"ServeCustomer", -- client -> serveur : (customerId: number) -> (ok: boolean, message: string, result: { pay, tip }?)
 }
 
 local FOLDER_NAME = "Remotes"

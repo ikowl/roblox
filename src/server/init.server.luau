@@ -24,6 +24,7 @@ local ORDER = {
 	"CrateService",
 	"TutorialService",
 	"CookingService",
+	"RestaurantService",
 }
 
 for _, name in ORDER do
