@@ -14,6 +14,9 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `BuyIngredient` | client → serveur | `(ingredientId) -> (ok, message)` |
 | `StartCooking` | client → serveur | `(recipeId) -> (params?, erreur?)` ; réserve le meilleur poisson |
 | `FinishCooking` | client → serveur | `(scores) -> (plat?, erreur?)` ; une note 0-1 par geste |
+| `ServiceEvent` | serveur → client | `(kind, payload)` : `Started` (`endsAt`, `duration`, `level`), `Arrive` (`id`, `typeId`, `recipeId`, `seat`, `readyAt`, `patience`), `Leave` (`id`, `reason` = served / angry / closing), `Ended` (bilan) |
+| `ToggleService` | client → serveur | `() -> (state, message)` ; ouvre ou ferme le service |
+| `ServeCustomer` | client → serveur | `(customerId) -> (ok, message, {pay, tip}?)` |
 | `ReelResult` | client → serveur | `(success: boolean)` ; refusé si moins de `minReelSeconds` ou après `reelTimeout` |
 
 ## DataService (serveur)
@@ -35,10 +38,14 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `CookingService.upgradeAquarium(player) -> (ok, message)`.
 - Tags avec ProximityPrompt : `Kitchen`, `SushiCounter`, `AquariumTank`.
 
+## RestaurantService (serveur)
+
+- Service du soir par joueur ; tag `RestaurantSign` (prompt « Ouvrir / fermer »). Voir `docs/Restaurant.md`.
+
 ## Mondes (`src/server/Worlds`)
 
 - `StarterBay.start()` : construit le décor provisoire, sauf si un modèle `StarterBay` existe déjà dans Workspace.
-- `Restaurant.start()` : plan de travail, comptoir et aquarium (plateforme 15 x 13 en (19,5 ; 2,5), à l'est du village), sauf si un modèle `Restaurant` existe déjà.
+- `Restaurant.start()` : plan de travail, comptoir et aquarium (plateforme 15 x 13 en (19,5 ; 2,5), à l'est du village) et terrasse de 3 tables au nord, sauf si un modèle `Restaurant` existe déjà.
 
 ## DataController (client)
 
@@ -51,6 +58,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Rarities[id]` (avec `order`), `Mutations` (liste), `FishingConfig` (réglages de pêche, `xpToNextLevel(level)`).
 - `Util/Pricing.catchValue(item) -> number` : valeur d'une prise, sans bonus de classe.
 - `Util/Aquarium.capacity(level)`, `Util/Aquarium.upgradePrice(level)`.
+- `RestaurantConfig`, `Customers` ; `Lookup.Customers[id]` ; `Util/Reputation.levelOf(points) -> (niveau, début, prochain?)`, `Util/Reputation.seatLimit(niveau)`.
 - `Recipes`, `Ingredients`, `CookingConfig` ; `Lookup.Recipes[id]`, `Lookup.Ingredients[id]`.
 
 ## UI (client)
@@ -58,6 +66,8 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Hud.create()`, `Hud.setStats(data)`, `Hud.setInventory(items)`, `Hud.setStatus(text, duration?)`, `Hud.announce(text, color?)`, `Hud.showCatch(result)`.
 - `ReelMinigame.run(gui, params) -> boolean`.
 - `CookingMinigame.run(gui, params) -> { number }`.
+- `ServiceHud.create(gui)`, `showBar(duration)`, `updateBar(...)`, `hideBar()`, `makeBubble(head, customerName, recipeName) -> Bubble`, `showSummary(bilan)`.
+- `CustomerArt.build(typeId) -> Model` (`src/shared/Art`) : silhouette voxel d'un client, provisoire.
 - `KitchenPanel.create(gui, { onBuy, onCook })`, `show(data)`, `hide()`, `refresh(data)`, `isOpen()`.
 
 ## Art (`src/shared/Art`, client et serveur)

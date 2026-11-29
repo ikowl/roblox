@@ -35,6 +35,7 @@ export type PlayerData = {
 	aquariumLevel: number,
 	ingredients: { [string]: number },
 	dishes: { Dish },
+	reputation: number, -- points de réputation du restaurant
 }
 
 local PlayerTemplate: PlayerData = {
@@ -54,6 +55,7 @@ local PlayerTemplate: PlayerData = {
 	aquariumLevel = 1,
 	ingredients = { Rice = 5, Seaweed = 2 },
 	dishes = {},
+	reputation = 0,
 }
 
 return PlayerTemplate

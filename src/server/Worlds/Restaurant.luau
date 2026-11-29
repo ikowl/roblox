@@ -5,6 +5,9 @@
 --
 -- Contrat avec CookingService (tags CollectionService + ProximityPrompt) :
 --   Kitchen (« Cuisiner »), SushiCounter (« Vendre les sushis »), AquariumTank (« Agrandir »)
+-- Contrat avec RestaurantService et RestaurantController (service du soir) :
+--   RestaurantSign (prompt « Ouvrir / fermer »), RestaurantSeat x6 (attribut Index, orientée vers la table),
+--   RestaurantDoor (porte) et RestaurantSpawn (où apparaissent les clients, côté ponton)
 
 local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
@@ -71,6 +74,51 @@ function Restaurant.start()
 		CanCollide = true,
 	})
 	station(tank, "AquariumTank", "Agrandir", "Aquarium")
+
+	-- Terrasse au nord du restaurant : 3 tables, 6 chaises (RestaurantSeat, attribut Index 1 à 6).
+	-- Le client (RestaurantController) y fait asseoir les clients ; le serveur ne connaît que leur nombre.
+	local terraceZ = -8
+	part(model, { Name = "Terrace", Size = Vector3.new(13, 1, 8), Position = Vector3.new(18.5, 0.5, terraceZ), Color = Color3.fromRGB(170, 125, 80), Material = Enum.Material.WoodPlanks })
+	local seatIndex = 0
+	for i, x in { 14.5, 18.5, 22.5 } do
+		part(model, { Name = `Table{i}`, Size = Vector3.new(2, 0.3, 2), Position = Vector3.new(x, 2.2, terraceZ), Color = Color3.fromRGB(235, 225, 205), Material = Enum.Material.Wood })
+		part(model, { Name = `TableLeg{i}`, Size = Vector3.new(0.5, 1.2, 0.5), Position = Vector3.new(x, 1.6, terraceZ), Color = Color3.fromRGB(80, 55, 35), Material = Enum.Material.Wood })
+		for _, side in { -1, 1 } do
+			local z = terraceZ + side * 2.2
+			part(model, { Name = "Stool", Size = Vector3.new(1.1, 1, 1.1), Position = Vector3.new(x, 1.5, z), Color = Color3.fromRGB(160, 55, 45), Material = Enum.Material.Wood })
+			-- Repère de chaise (invisible) : position d'assise, orienté vers la table.
+			seatIndex += 1
+			local seat = part(model, { Name = `Seat{seatIndex}`, Size = Vector3.new(1, 0.2, 1), Position = Vector3.new(x, 2.05, z), Transparency = 1, CanCollide = false, CanQuery = false })
+			seat.CFrame = CFrame.lookAt(seat.Position, Vector3.new(x, 2.05, terraceZ))
+			seat:SetAttribute("Index", seatIndex)
+			CollectionService:AddTag(seat, "RestaurantSeat")
+		end
+	end
+
+	-- Entrée côté ponton : les clients apparaissent à RestaurantSpawn, passent par RestaurantDoor.
+	local door = part(model, { Name = "Door", Size = Vector3.new(1, 0.2, 1), Position = Vector3.new(25.8, 1.1, terraceZ), Transparency = 1, CanCollide = false, CanQuery = false })
+	CollectionService:AddTag(door, "RestaurantDoor")
+	local entrance = part(model, { Name = "Entrance", Size = Vector3.new(1, 0.2, 1), Position = Vector3.new(30.5, 1.1, terraceZ), Transparency = 1, CanCollide = false, CanQuery = false })
+	CollectionService:AddTag(entrance, "RestaurantSpawn")
+
+	-- Enseigne : un poteau avec un panneau, qui ouvre et ferme le service.
+	part(model, { Name = "SignPost", Size = Vector3.new(0.5, 6, 0.5), Position = Vector3.new(25, 3.5, -4.5), Color = Color3.fromRGB(80, 55, 35), Material = Enum.Material.Wood })
+	local sign = part(model, { Name = "Sign", Size = Vector3.new(3.4, 1.8, 0.3), Position = Vector3.new(25, 6.2, -4.5), Color = Color3.fromRGB(30, 40, 90), Material = Enum.Material.Wood })
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.Parent = sign
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.GothamBold
+	text.TextScaled = true
+	text.TextColor3 = Color3.fromRGB(255, 235, 190)
+	text.Text = "SUSHI"
+	text.Parent = gui
+	local signBack = gui:Clone()
+	signBack.Face = Enum.NormalId.Back
+	signBack.Parent = sign
+	station(sign, "RestaurantSign", "Ouvrir / fermer", "Restaurant")
 
 	model.Parent = Workspace
 end
