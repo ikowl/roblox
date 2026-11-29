@@ -24,4 +24,4 @@
 - Lueur des prises extrêmes plafonnée (`RarityFx` : luminosité 1,5, portée 10).
 - Cadeau du lancement : attend la fin du tutoriel et la fermeture des fenêtres, au lieu d'un seul essai à 3 s.
 - Prix remisé en cuisine : « +5 : 7 p, avant 10 ».
-- Dompteur : 0,5 pièce/min par prise est le chiffre voulu (docs/Classes.md) ; 11 prises donnent donc environ 5 pièces/min. Très faible : chiffre à relever par le fil game design.
+- Dompteur : passé de 0,5 à 3 pièces/min par prise (docs/Classes.md) ; 11 prises donnent donc environ 5 pièces/min. Très faible : chiffre à relever par le fil game design.

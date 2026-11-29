@@ -80,7 +80,7 @@ local Classes: { Class } = {
 	},
 	{
 		id = "Tamer", name = "Dompteur", description = "Son aquarium lui rapporte des pièces, même à l'arrêt.",
-		passive = { aquariumIncome = 0.5, xpMultiplier = 1.05 },
+		passive = { aquariumIncome = 3, xpMultiplier = 1.05 },
 		activeAbility = { id = "Feeding", name = "Nourrissage", description = "5 prochaines prises : XP x3.", cooldownSeconds = 180, unit = "Catches", amount = 5, effect = { xpMultiplier = 3 } },
 	},
 	{

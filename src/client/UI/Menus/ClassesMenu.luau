@@ -52,7 +52,7 @@ local function bonusLines(passive: { [string]: number }): { string }
 		return `Ferrage {Kit.bonus(v)} plus dur`
 	end)
 	add("aquariumIncome", function(v)
-		return `Aquarium : {v} pièce/min par prise`
+		return `Aquarium : {v} pièces/min par prise`
 	end)
 	add("ingredientDiscount", function(v)
 		return `Ingrédients {math.floor((1 - v) * 100 + 0.5)} % moins chers`
