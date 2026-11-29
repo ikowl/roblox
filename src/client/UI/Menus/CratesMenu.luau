@@ -32,6 +32,7 @@ local oddsFrame: ScrollingFrame
 local openButton: TextButton
 local titleLabel: TextLabel
 local priceLabel: TextLabel
+local pityLabel: TextLabel
 local stage: Frame
 local strip: Frame
 local resultLabel: TextLabel
@@ -68,6 +69,12 @@ local function rewardName(reward: { itemType: string, itemId: string, amount: nu
 		return rod and rod.name or reward.itemId, "rod"
 	elseif reward.itemType == "Coins" then
 		return `{Kit.number(reward.amount)} pièces`, "coin"
+	elseif reward.itemType == "Companion" then
+		local companion = Lookup.Companions[reward.itemId]
+		return `Compagnon : {if companion then companion.name else reward.itemId}`, "star"
+	elseif reward.itemType == "Cosmetic" then
+		local cosmetic = Lookup.Cosmetics[reward.itemId]
+		return cosmetic and cosmetic.name or reward.itemId, "gift"
 	end
 	return reward.itemId, "gift"
 end
@@ -100,6 +107,9 @@ local function renderOdds(crate: Crates.Crate)
 	end)
 	for i, reward in sorted do
 		local name = rewardName(reward)
+		if reward.top and crate.pity then
+			name ..= "  ★"
+		end
 		local row = Kit.frame(oddsFrame, { Size = UDim2.new(1, -6, 0, 26), BackgroundTransparency = 1, LayoutOrder = i })
 		local color = rewardColor(crate, reward)
 		Kit.text(row, { Size = UDim2.new(1, -70, 1, 0), Text = name, TextSize = 15, Font = Kit.fonts.bold, TextColor3 = color, TextWrapped = false })
@@ -115,6 +125,10 @@ local function renderList(data: any)
 	end
 	for i, crate in Crates do
 		local isSelected = crate.id == selected
+		-- Les crates d'événement n'apparaissent que quand le joueur en a une.
+		if crate.currency == "Event" and ((data.crates or {})[crate.id] or 0) == 0 and not isSelected then
+			continue
+		end
 		local b = Kit.button(listFrame, {
 			Size = UDim2.new(1, -8, 0, 64),
 			BackgroundColor3 = if isSelected then c.foam else c.deep,
@@ -139,7 +153,7 @@ local function renderList(data: any)
 		Kit.text(b, {
 			Position = UDim2.fromOffset(52, 36),
 			Size = UDim2.new(1, -60, 0, 20),
-			Text = if have > 0 then `Tu en as {have} !` elseif crate.currency == "Coins" then `{Kit.number(crate.price)} pièces` elseif crate.currency == "Robux" then "Premium" else "Bientôt",
+			Text = if have > 0 then `Tu en as {have} !` elseif crate.currency == "Coins" then `{Kit.number(crate.price)} pièces` elseif crate.currency == "Robux" then "Premium" elseif crate.currency == "Event" then "Événement" else "Bientôt",
 			TextSize = 14,
 			Font = Kit.fonts.bold,
 			TextColor3 = if affordable then c.gold else c.muted,
@@ -156,8 +170,14 @@ local function renderDetail(data: any)
 	titleLabel.Text = crate.name
 	local isCoins = crate.currency == "Coins"
 	local have = (data.crates or {})[crate.id] or 0
-	priceLabel.Text = if have > 0 then `Tu en as {have} : ouverture gratuite !` elseif isCoins then `{Kit.number(crate.price)} pièces` elseif crate.currency == "Robux" then "Boutique Premium (Robux)" else "Pas encore disponible"
+	priceLabel.Text = if have > 0 then `Tu en as {have} : ouverture gratuite !` elseif isCoins then `{Kit.number(crate.price)} pièces` elseif crate.currency == "Robux" then "Boutique Premium (Robux)" elseif crate.currency == "Event" then "Gagnée pendant les événements" else "Pas encore disponible"
 	renderOdds(crate)
+	if crate.pity then
+		local left = math.max(crate.pity - ((data.crateMisses or {})[crate.id] or 0), 0)
+		pityLabel.Text = `★ Pitié : une grosse récompense garantie dans {left} ouverture{if left > 1 then "s" else ""} au plus (tous les {crate.pity} max).`
+	else
+		pityLabel.Text = ""
+	end
 	if busy then
 		return
 	end
@@ -257,7 +277,7 @@ local function open()
 			local name = rewardName(reward)
 			local text = `{name} !`
 			if reward.refund then
-				text = `{name} (déjà possédée) : {Kit.number(reward.refund)} pièces rendues`
+				text = `{name} (déjà possédé) : {Kit.number(reward.refund)} pièces rendues`
 			end
 			resultLabel.Text = text
 			resultLabel.BackgroundTransparency = 0
@@ -309,10 +329,11 @@ local function build(body: Frame)
 		BackgroundColor3 = c.gold,
 	}, open)
 
-	Kit.text(detail, { Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 0, 18), Text = "Chances de gain", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.muted, TextWrapped = false })
+	pityLabel = Kit.text(detail, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 18), TextSize = 13, Font = Kit.fonts.bold, TextColor3 = c.teal, TextWrapped = false })
+	Kit.text(detail, { Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 0, 18), Text = "Chances de gain", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.muted, TextWrapped = false })
 	oddsFrame = Kit.new("ScrollingFrame", {
-		Position = UDim2.fromOffset(0, 88),
-		Size = UDim2.new(1, 0, 1, -88),
+		Position = UDim2.fromOffset(0, 102),
+		Size = UDim2.new(1, 0, 1, -102),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 4,
@@ -328,7 +349,7 @@ local function build(body: Frame)
 	-- Scène d'ouverture : bande de lots qui défile derrière un repère doré.
 	stage = Kit.frame(detail, {
 		Name = "Stage",
-		Position = UDim2.fromOffset(0, 60),
+		Position = UDim2.fromOffset(0, 80),
 		Size = UDim2.new(1, 0, 0, TILE + 24),
 		BackgroundColor3 = c.night,
 		ClipsDescendants = true,
@@ -341,7 +362,7 @@ local function build(body: Frame)
 	Kit.list(strip, Enum.FillDirection.Horizontal, TILE_GAP)
 	Kit.frame(stage, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = c.gold, ZIndex = 8 })
 	resultLabel = Kit.text(detail, {
-		Position = UDim2.fromOffset(0, 60 + TILE + 30),
+		Position = UDim2.fromOffset(0, 80 + TILE + 30),
 		Size = UDim2.new(1, 0, 0, 34),
 		TextSize = 24,
 		Font = Kit.fonts.title,

@@ -26,6 +26,7 @@ local CodexMenu = require(script.Parent.Menus.CodexMenu)
 local ClassesMenu = require(script.Parent.Menus.ClassesMenu)
 local DailyMenu = require(script.Parent.Menus.DailyMenu)
 local PremiumMenu = require(script.Parent.Menus.PremiumMenu)
+local CompanionsMenu = require(script.Parent.Menus.CompanionsMenu)
 
 local UiController = {}
 
@@ -38,6 +39,7 @@ local LAYOUT: { { id: string, menu: any, key: Enum.KeyCode, label: string } } = 
 	{ id = "Crates", menu = CratesMenu.menu, key = Enum.KeyCode.V, label = "Crates" },
 	{ id = "Codex", menu = CodexMenu.menu, key = Enum.KeyCode.C, label = "Codex" },
 	{ id = "Classes", menu = ClassesMenu.menu, key = Enum.KeyCode.K, label = "Classes" },
+	{ id = "Companions", menu = CompanionsMenu.menu, key = Enum.KeyCode.N, label = "Compagnons" },
 	{ id = "Daily", menu = DailyMenu.menu, key = Enum.KeyCode.G, label = "Cadeau" },
 	{ id = "Premium", menu = PremiumMenu.menu, key = Enum.KeyCode.P, label = "Premium" },
 }
