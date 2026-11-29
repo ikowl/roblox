@@ -11,6 +11,13 @@ export type InventoryCatch = {
 	caughtAt: number,
 }
 
+export type Dish = {
+	uid: string,
+	recipeId: string,
+	quality: number, -- 0,5 à 1,5
+	price: number, -- fixé à la cuisson
+}
+
 export type PlayerData = {
 	coins: number,
 	level: number,
@@ -25,6 +32,9 @@ export type PlayerData = {
 	records: { [string]: number }, -- poids record par prise
 	unlockedWorlds: { [string]: boolean },
 	cosmetics: { [string]: boolean },
+	aquariumLevel: number,
+	ingredients: { [string]: number },
+	dishes: { Dish },
 }
 
 local PlayerTemplate: PlayerData = {
@@ -41,6 +51,9 @@ local PlayerTemplate: PlayerData = {
 	records = {},
 	unlockedWorlds = { StarterBay = true },
 	cosmetics = {},
+	aquariumLevel = 1,
+	ingredients = { Rice = 5, Seaweed = 2 },
+	dishes = {},
 }
 
 return PlayerTemplate

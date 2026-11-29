@@ -10,6 +10,10 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `Announce` | serveur → tous | `(message, color?)` |
 | `GetData` | client → serveur | `() -> PlayerData` |
 | `FishingState` | serveur → client | `(state, payload?)` : `Waiting`, `Bite` (réglages du mini-jeu), `Result` (`{item, isNew, isRecord, xp}`), `Escaped`, `Message` (texte) |
+| `OpenKitchen` | serveur → client | `()` : le joueur a utilisé le plan de travail |
+| `BuyIngredient` | client → serveur | `(ingredientId) -> (ok, message)` |
+| `StartCooking` | client → serveur | `(recipeId) -> (params?, erreur?)` ; réserve le meilleur poisson |
+| `FinishCooking` | client → serveur | `(scores) -> (plat?, erreur?)` ; une note 0-1 par geste |
 | `ReelResult` | client → serveur | `(success: boolean)` ; refusé si moins de `minReelSeconds` ou après `reelTimeout` |
 
 ## DataService (serveur)
@@ -25,9 +29,16 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - Lancer : prompt « Pêcher » d'une partie taguée `FishingSpot` (attributs `World`, `BobberPosition`).
 - Vente : prompt d'une partie taguée `Merchant`.
 
+## CookingService (serveur)
+
+- `CookingService.sellDishes(player) -> number` : vend tous les plats prêts.
+- `CookingService.upgradeAquarium(player) -> (ok, message)`.
+- Tags avec ProximityPrompt : `Kitchen`, `SushiCounter`, `AquariumTank`.
+
 ## Mondes (`src/server/Worlds`)
 
 - `StarterBay.start()` : construit le décor provisoire, sauf si un modèle `StarterBay` existe déjà dans Workspace.
+- `Restaurant.start()` : plan de travail, comptoir et aquarium (plateforme 15 x 13 en (19,5 ; 2,5), à l'est du village), sauf si un modèle `Restaurant` existe déjà.
 
 ## DataController (client)
 
@@ -39,11 +50,15 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Lookup.Catches[id]`, `Lookup.Worlds[id]`, `Lookup.Rods[id]`, `Lookup.Baits[id]`, `Lookup.Classes[id]`, `Lookup.Crates[id]`.
 - `Rarities[id]` (avec `order`), `Mutations` (liste), `FishingConfig` (réglages de pêche, `xpToNextLevel(level)`).
 - `Util/Pricing.catchValue(item) -> number` : valeur d'une prise, sans bonus de classe.
+- `Util/Aquarium.capacity(level)`, `Util/Aquarium.upgradePrice(level)`.
+- `Recipes`, `Ingredients`, `CookingConfig` ; `Lookup.Recipes[id]`, `Lookup.Ingredients[id]`.
 
 ## UI (client)
 
 - `Hud.create()`, `Hud.setStats(data)`, `Hud.setInventory(items)`, `Hud.setStatus(text, duration?)`, `Hud.announce(text, color?)`, `Hud.showCatch(result)`.
 - `ReelMinigame.run(gui, params) -> boolean`.
+- `CookingMinigame.run(gui, params) -> { number }`.
+- `KitchenPanel.create(gui, { onBuy, onCook })`, `show(data)`, `hide()`, `refresh(data)`, `isOpen()`.
 
 ## Art (`src/shared/Art`, client et serveur)
 
