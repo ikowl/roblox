@@ -27,8 +27,15 @@ local FishingConfig = {
 		acceleration = 3.2, -- accélération de la zone quand on maintient / relâche
 	},
 
+	-- Révélation d'une prise rare : à partir de « 1 chance sur N ».
+	reveal = {
+		badge = 100, -- la fenêtre de prise affiche « 1/N »
+		big = 2000, -- révélation plein écran
+		huge = 100000, -- révélation plein écran en grand, avec annonce
+	},
+
 	-- XP gagnée par rareté.
-	xpByRarity = { Common = 5, Uncommon = 10, Rare = 25, Epic = 60, Legendary = 200, Mythic = 1000 },
+	xpByRarity = { Common = 5, Uncommon = 10, Rare = 25, Epic = 60, Legendary = 200, Mythic = 1000, Secret = 20000 },
 }
 
 -- XP nécessaire pour passer du niveau `level` au suivant.

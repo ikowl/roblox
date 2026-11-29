@@ -21,9 +21,11 @@ local Lookup = require(Data.Lookup)
 local WeightedRandom = require(Shared.Util.WeightedRandom)
 local Pricing = require(Shared.Util.Pricing)
 local Aquarium = require(Shared.Util.Aquarium)
+local Odds = require(Shared.Util.Odds)
 local Remotes = require(Shared.Net.Remotes)
 
 local DataService = require(script.Parent.DataService)
+local ProductService = require(script.Parent.ProductService)
 
 local FishingService = {}
 
@@ -65,6 +67,15 @@ local function makeBobber(player: Player, position: Vector3): BasePart
 	bobber.Shape = Enum.PartType.Ball
 	bobber.Size = Vector3.new(0.8, 0.8, 0.8)
 	bobber.Color = Color3.fromRGB(230, 50, 50)
+	-- Cosmétique de bouchon équipé (aucun effet sur le gameplay).
+	local data = DataService.get(player)
+	local cosmetic = data and Lookup.Cosmetics[data.equippedBobber]
+	if cosmetic then
+		bobber.Color = cosmetic.color
+		if cosmetic.neon then
+			bobber.Material = Enum.Material.Neon
+		end
+	end
 	bobber.Anchored = true
 	bobber.CanCollide = false
 	bobber.Position = position + Vector3.new(0, 0.3, 0)
@@ -144,7 +155,7 @@ local function onCast(player: Player, spot: BasePart)
 
 	local rod = Lookup.Rods[data.equippedRodId] or Lookup.Rods.Starter
 	local class = classOf(data)
-	local luck = rod.luck * (class.passive.luckMultiplier or 1)
+	local luck = rod.luck * (class.passive.luckMultiplier or 1) * ProductService.multiplier(player, "luck")
 	local lureSpeed = rod.lureSpeed
 
 	-- Utilise un appât s'il en reste (le premier disponible dans l'ordre de la table).
@@ -265,14 +276,24 @@ local function onReelResult(player: Player, success: unknown)
 			return records
 		end)
 	end
-	local xp = math.floor((FishingConfig.xpByRarity[catch.rarity] or 0) * (class.passive.xpMultiplier or 1))
+	local xp = math.floor((FishingConfig.xpByRarity[catch.rarity] or 0) * (class.passive.xpMultiplier or 1) * ProductService.multiplier(player, "xp"))
 	FishingService.addXp(player, xp)
 
-	send(player, "Result", { item = item, isNew = isNew, isRecord = isRecord, xp = xp })
+	-- « 1 chance sur N » de cette prise (mutation comprise), affichée au joueur et à tout le serveur.
+	local oneIn = Odds.oneIn(catch.id, item.mutation, session.luck, class.passive.treasureMultiplier or 1)
+	send(player, "Result", { item = item, isNew = isNew, isRecord = isRecord, xp = xp, oneIn = oneIn })
 
 	local rarity = Rarities[catch.rarity]
-	if rarity.announce then
-		Remotes.event("Announce"):FireAllClients(`{player.DisplayName} a pêché : {catch.name} ({rarity.name}) !`, rarity.color)
+	if rarity.announce or oneIn >= FishingConfig.reveal.big then
+		local mutationName = ""
+		for _, m in Mutations do
+			if m.id == item.mutation then
+				mutationName = ` {m.name}`
+			end
+		end
+		local mutation = mutationName
+		local odds = if oneIn >= FishingConfig.reveal.badge then ` (1 chance sur {oneIn}) ` else ""
+		Remotes.event("Announce"):FireAllClients(`{player.DisplayName} a pêché : {catch.name}{mutation} ({rarity.name}){odds}!`, rarity.color)
 	end
 end
 
@@ -309,7 +330,7 @@ function FishingService.sellAll(player: Player): number
 	for _, item in data.inventory do
 		total += Pricing.catchValue(item)
 	end
-	total = math.floor(total * FishingConfig.rawSellMultiplier * (class.passive.sellMultiplier or 1))
+	total = math.floor(total * FishingConfig.rawSellMultiplier * (class.passive.sellMultiplier or 1) * ProductService.multiplier(player, "sell"))
 	-- Vider le sac et créditer dans la même étape serveur, sans attente entre les deux.
 	DataService.update(player, "inventory", function()
 		return {}

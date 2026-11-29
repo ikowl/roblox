@@ -14,6 +14,7 @@ local Hud = require(script.Parent.Parent.Hud)
 local Kit = require(script.Parent.Parent.Kit)
 local Icons = require(script.Parent.Parent.Icons)
 local Fx = require(script.Parent.Parent.Fx)
+local Menus = require(script.Parent)
 
 local c = Kit.colors
 
@@ -133,11 +134,12 @@ local function renderList(data: any)
 		end)
 		Icons.create(b, "crate", 36).Position = UDim2.fromOffset(8, 14)
 		Kit.text(b, { Position = UDim2.fromOffset(52, 6), Size = UDim2.new(1, -60, 0, 26), Text = crate.name, TextSize = 17, Font = Kit.fonts.title, TextWrapped = false })
-		local affordable = crate.currency == "Coins" and data.coins >= crate.price
+		local have = (data.crates or {})[crate.id] or 0
+		local affordable = have > 0 or (crate.currency == "Coins" and data.coins >= crate.price)
 		Kit.text(b, {
 			Position = UDim2.fromOffset(52, 36),
 			Size = UDim2.new(1, -60, 0, 20),
-			Text = if crate.currency == "Coins" then `{Kit.number(crate.price)} pièces` else "Bientôt",
+			Text = if have > 0 then `Tu en as {have} !` elseif crate.currency == "Coins" then `{Kit.number(crate.price)} pièces` elseif crate.currency == "Robux" then "Premium" else "Bientôt",
 			TextSize = 14,
 			Font = Kit.fonts.bold,
 			TextColor3 = if affordable then c.gold else c.muted,
@@ -153,19 +155,29 @@ local function renderDetail(data: any)
 	end
 	titleLabel.Text = crate.name
 	local isCoins = crate.currency == "Coins"
-	priceLabel.Text = if isCoins then `{Kit.number(crate.price)} pièces` else "Pas encore disponible"
+	local have = (data.crates or {})[crate.id] or 0
+	priceLabel.Text = if have > 0 then `Tu en as {have} : ouverture gratuite !` elseif isCoins then `{Kit.number(crate.price)} pièces` elseif crate.currency == "Robux" then "Boutique Premium (Robux)" else "Pas encore disponible"
 	renderOdds(crate)
 	if busy then
 		return
 	end
-	openButton.Text = "Ouvrir"
-	local canOpen = isCoins and data.coins >= crate.price
-	Kit.setEnabled(openButton, canOpen, c.gold)
-	if canOpen then
+	if have > 0 then
+		openButton.Text = "Ouvrir"
+		Kit.setEnabled(openButton, true, c.gold)
 		openButton.TextColor3 = Color3.fromRGB(60, 40, 0)
-	end
-	if isCoins and data.coins < crate.price then
-		openButton.Text = `Il te manque {Kit.number(crate.price - data.coins)}`
+	elseif crate.currency == "Robux" then
+		openButton.Text = "Acheter"
+		Kit.setEnabled(openButton, true, c.good)
+	else
+		openButton.Text = "Ouvrir"
+		local canOpen = isCoins and data.coins >= crate.price
+		Kit.setEnabled(openButton, canOpen, c.gold)
+		if canOpen then
+			openButton.TextColor3 = Color3.fromRGB(60, 40, 0)
+		end
+		if isCoins and data.coins < crate.price then
+			openButton.Text = `Il te manque {Kit.number(crate.price - data.coins)}`
+		end
 	end
 end
 
@@ -226,6 +238,10 @@ end
 local function open()
 	local crate = Lookup.Crates[selected]
 	if not crate or busy then
+		return
+	end
+	if crate.currency == "Robux" and ((lastData and lastData.crates or {})[crate.id] or 0) == 0 then
+		Menus.open("Premium")
 		return
 	end
 	busy = true
@@ -336,6 +352,14 @@ local function build(body: Frame)
 	-- Fond opaque derrière le résultat pour qu'il reste lisible au-dessus de la liste des taux.
 	resultLabel.BackgroundTransparency = 1
 	resultLabel.BackgroundColor3 = c.deep
+end
+
+-- Sélectionne une crate depuis l'extérieur (ex. « Voir les taux » de la boutique Premium).
+function CratesMenu.select(crateId: string)
+	selected = crateId
+	if lastData and listFrame then
+		CratesMenu.menu.refresh(lastData)
+	end
 end
 
 CratesMenu.menu = {

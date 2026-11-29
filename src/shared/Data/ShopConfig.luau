@@ -20,6 +20,8 @@ local ShopConfig = {
 	classChangeCooldown = 5,
 	-- Une canne déjà possédée gagnée dans une crate est rendue en pièces : prix x ce taux.
 	duplicateRodRefund = 0.5,
+	-- Cosmétique déjà possédé gagné dans une crate : pièces rendues, selon sa rareté.
+	duplicateCosmeticCoins = { Common = 100, Uncommon = 250, Rare = 800, Epic = 3000, Legendary = 12000, Mythic = 50000 } :: { [string]: number },
 	-- Délai minimum entre deux ouvertures de crate (l'animation dure environ 5 s).
 	crateCooldown = 1.5,
 }

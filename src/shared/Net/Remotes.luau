@@ -16,6 +16,8 @@ local EVENTS = {
 }
 
 local FUNCTIONS = {
+	"ClaimDaily", -- client -> serveur : () -> (ok: boolean, message: string, reward: table?)
+	"EquipCosmetic", -- client -> serveur : (cosmeticId: string) -> (ok: boolean, message: string) ; "" = bouchon de base
 	"ShopBuy", -- client -> serveur : (kind: "Rod" | "Bait", id, amount?) -> (ok: boolean, message: string)
 	"EquipRod", -- client -> serveur : (rodId) -> (ok: boolean, message: string)
 	"ChooseClass", -- client -> serveur : (classId) -> (ok: boolean, message: string)

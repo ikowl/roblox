@@ -20,6 +20,7 @@ local Lookup = {
 	Baits = byId(require(Data.Baits)),
 	Classes = byId(require(Data.Classes)),
 	Crates = byId(require(Data.Crates)),
+	Cosmetics = byId(require(Data.Cosmetics)),
 	Recipes = byId(require(Data.Recipes)),
 	Ingredients = byId(require(Data.Ingredients)),
 }
@@ -38,6 +39,8 @@ for id, crate in Lookup.Crates do
 			assert(Lookup.Baits[reward.itemId], `crate {id} : appât inconnu {reward.itemId}`)
 		elseif reward.itemType == "Rod" then
 			assert(Lookup.Rods[reward.itemId], `crate {id} : canne inconnue {reward.itemId}`)
+		elseif reward.itemType == "Cosmetic" then
+			assert(Lookup.Cosmetics[reward.itemId], `crate {id} : cosmétique inconnu {reward.itemId}`)
 		end
 	end
 end

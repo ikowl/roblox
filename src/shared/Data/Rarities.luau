@@ -19,6 +19,7 @@ local Rarities: { [string]: Rarity } = {
 	Epic = { id = "Epic", name = "Épique", weight = 4, priceMultiplier = 15, color = Color3.fromRGB(170, 80, 240), announce = false, order = 4 },
 	Legendary = { id = "Legendary", name = "Légendaire", weight = 0.9, priceMultiplier = 50, color = Color3.fromRGB(255, 180, 40), announce = true, order = 5 },
 	Mythic = { id = "Mythic", name = "Mythique", weight = 0.1, priceMultiplier = 200, color = Color3.fromRGB(255, 70, 120), announce = true, order = 6 },
+	Secret = { id = "Secret", name = "Secrète", weight = 0.00002, priceMultiplier = 2000, color = Color3.fromRGB(255, 60, 200), announce = true, order = 7 },
 }
 
 return Rarities

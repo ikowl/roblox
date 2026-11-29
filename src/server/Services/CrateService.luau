@@ -45,6 +45,16 @@ local function grant(player: Player, reward: any): number?
 			return owned
 		end)
 	elseif reward.itemType == "Cosmetic" then
+		local data = DataService.get(player) :: any
+		if data.cosmetics[reward.itemId] then
+			-- Doublon : quelques pièces plutôt que rien.
+			local cosmetic = Lookup.Cosmetics[reward.itemId]
+			local refund = ShopConfig.duplicateCosmeticCoins[if cosmetic then cosmetic.rarity else "Common"] or 0
+			DataService.update(player, "coins", function(coins)
+				return coins + refund
+			end)
+			return refund
+		end
 		DataService.update(player, "cosmetics", function(cosmetics)
 			cosmetics[reward.itemId] = true
 			return cosmetics
@@ -53,6 +63,18 @@ local function grant(player: Player, reward: any): number?
 	return nil
 end
 
+-- Ajoute des crates fermées à l'inventaire du joueur (récompense journalière, achat Robux...).
+function CrateService.give(player: Player, crateId: string, amount: number)
+	if not Lookup.Crates[crateId] or amount <= 0 then
+		return
+	end
+	DataService.update(player, "crates", function(crates)
+		crates[crateId] = (crates[crateId] or 0) + amount
+		return crates
+	end)
+end
+
+-- Ouvre une crate : d'abord une de l'inventaire, sinon on la paie en pièces (crates en pièces seulement).
 function CrateService.open(player: Player, crateId: unknown): (any?, string)
 	local data = DataService.get(player)
 	if not data or typeof(crateId) ~= "string" then
@@ -62,13 +84,14 @@ function CrateService.open(player: Player, crateId: unknown): (any?, string)
 	if not crate then
 		return nil, "Crate inconnue."
 	end
-	if crate.currency ~= "Coins" then
-		return nil, "Bientôt disponible."
+	local inInventory = (data.crates[crate.id] or 0) > 0
+	if not inInventory and crate.currency ~= "Coins" then
+		return nil, if crate.currency == "Robux" then "Achète cette crate dans la boutique Premium." else "Bientôt disponible."
 	end
 	if os.clock() - (lastOpen[player] or -math.huge) < ShopConfig.crateCooldown then
 		return nil, "Doucement, une crate à la fois !"
 	end
-	if data.coins < crate.price then
+	if not inInventory and data.coins < crate.price then
 		return nil, `Il te manque {crate.price - data.coins} pièces.`
 	end
 	lastOpen[player] = os.clock()
@@ -79,10 +102,20 @@ function CrateService.open(player: Player, crateId: unknown): (any?, string)
 	if not reward then
 		return nil, "Crate vide."
 	end
-	-- Payer puis donner dans la même étape serveur, sans attente entre les deux.
-	DataService.update(player, "coins", function(coins)
-		return coins - crate.price
-	end)
+	-- Payer (crate de l'inventaire ou pièces) puis donner, dans la même étape serveur.
+	if inInventory then
+		DataService.update(player, "crates", function(crates)
+			crates[crate.id] -= 1
+			if crates[crate.id] <= 0 then
+				crates[crate.id] = nil
+			end
+			return crates
+		end)
+	else
+		DataService.update(player, "coins", function(coins)
+			return coins - crate.price
+		end)
+	end
 	local refund = grant(player, reward)
 	return { itemType = reward.itemType, itemId = reward.itemId, amount = reward.amount, refund = refund }, "ok"
 end

@@ -36,6 +36,11 @@ export type PlayerData = {
 	aquariumLevel: number,
 	ingredients: { [string]: number },
 	dishes: { Dish },
+	crates: { [string]: number }, -- crates gagnées ou achetées, pas encore ouvertes
+	dailyStreak: number, -- jours de récompense journalière réclamés d'affilée
+	lastDailyClaim: number, -- numéro du dernier jour (UTC) réclamé, 0 = jamais
+	equippedBobber: string, -- id de cosmétique, "" = bouchon de base
+	receipts: { [string]: boolean }, -- achats Robux déjà traités (ProcessReceipt)
 }
 
 local PlayerTemplate: PlayerData = {
@@ -56,6 +61,11 @@ local PlayerTemplate: PlayerData = {
 	aquariumLevel = 1,
 	ingredients = { Rice = 5, Seaweed = 2 },
 	dishes = {},
+	crates = {},
+	dailyStreak = 0,
+	lastDailyClaim = 0,
+	equippedBobber = "",
+	receipts = {},
 }
 
 return PlayerTemplate

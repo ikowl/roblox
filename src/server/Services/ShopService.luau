@@ -97,6 +97,30 @@ function ShopService.equipRod(player: Player, rodId: unknown): (boolean, string)
 	return true, `{Lookup.Rods[rodId :: string].name} équipée.`
 end
 
+function ShopService.equipCosmetic(player: Player, cosmeticId: unknown): (boolean, string)
+	local data = DataService.get(player)
+	if not data or typeof(cosmeticId) ~= "string" then
+		return false, "Cosmétique inconnu."
+	end
+	if cosmeticId == "" then
+		DataService.update(player, "equippedBobber", function()
+			return ""
+		end)
+		return true, "Bouchon de base équipé."
+	end
+	local cosmetic = Lookup.Cosmetics[cosmeticId :: string]
+	if not cosmetic or cosmetic.kind ~= "Bobber" then
+		return false, "Cosmétique inconnu."
+	end
+	if not data.cosmetics[cosmetic.id] then
+		return false, "Tu ne possèdes pas ce cosmétique."
+	end
+	DataService.update(player, "equippedBobber", function()
+		return cosmetic.id
+	end)
+	return true, `{cosmetic.name} équipé.`
+end
+
 function ShopService.chooseClass(player: Player, classId: unknown): (boolean, string)
 	local data = DataService.get(player)
 	if not data or typeof(classId) ~= "string" then
@@ -133,6 +157,9 @@ function ShopService.start()
 	end
 	Remotes.func("EquipRod").OnServerInvoke = function(player: Player, rodId: unknown)
 		return ShopService.equipRod(player, rodId)
+	end
+	Remotes.func("EquipCosmetic").OnServerInvoke = function(player: Player, cosmeticId: unknown)
+		return ShopService.equipCosmetic(player, cosmeticId)
 	end
 	Remotes.func("ChooseClass").OnServerInvoke = function(player: Player, classId: unknown)
 		return ShopService.chooseClass(player, classId)

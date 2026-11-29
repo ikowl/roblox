@@ -5,6 +5,8 @@
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Workspace = game:GetService("Workspace")
+local Daily = require(ReplicatedStorage:WaitForChild("Shared").Util.Daily)
 local Aquarium = require(ReplicatedStorage:WaitForChild("Shared").Util.Aquarium)
 
 local Hud = require(script.Parent.Hud)
@@ -21,6 +23,8 @@ local ShopMenu = require(script.Parent.Menus.ShopMenu)
 local CratesMenu = require(script.Parent.Menus.CratesMenu)
 local CodexMenu = require(script.Parent.Menus.CodexMenu)
 local ClassesMenu = require(script.Parent.Menus.ClassesMenu)
+local DailyMenu = require(script.Parent.Menus.DailyMenu)
+local PremiumMenu = require(script.Parent.Menus.PremiumMenu)
 
 local UiController = {}
 
@@ -33,9 +37,15 @@ local LAYOUT: { { id: string, menu: any, key: Enum.KeyCode, label: string } } = 
 	{ id = "Crates", menu = CratesMenu.menu, key = Enum.KeyCode.V, label = "Crates" },
 	{ id = "Codex", menu = CodexMenu.menu, key = Enum.KeyCode.C, label = "Codex" },
 	{ id = "Classes", menu = ClassesMenu.menu, key = Enum.KeyCode.K, label = "Classes" },
+	{ id = "Daily", menu = DailyMenu.menu, key = Enum.KeyCode.G, label = "Cadeau" },
+	{ id = "Premium", menu = PremiumMenu.menu, key = Enum.KeyCode.P, label = "Premium" },
 }
 
 local function updateBadges(data: any)
+	if data.dailyStreak ~= nil then
+		local status = Daily.status(data, Workspace:GetServerTimeNow())
+		Hud.setBadge("Daily", if status.canClaim then "!" else nil, c.good)
+	end
 	local count = #data.inventory
 	local max = Aquarium.capacity(data.aquariumLevel or 1)
 	if count >= max then
@@ -92,6 +102,25 @@ function UiController.start()
 	end)
 
 	TutorialController.start(gui, DataController.get, DataController.changed)
+
+	-- Nouveau jour passé pendant que le jeu est ouvert : la pastille « ! » se remet toute seule.
+	task.spawn(function()
+		while true do
+			task.wait(30)
+			local data = DataController.get()
+			if data then
+				updateBadges(data)
+			end
+		end
+	end)
+
+	-- Au lancement, la récompense du jour s'ouvre toute seule (une fois, après le tutoriel).
+	task.delay(3, function()
+		local data = DataController.get()
+		if data and data.tutorialStep == "Done" and Daily.status(data, Workspace:GetServerTimeNow()).canClaim and not Menus.current() then
+			Menus.open("Daily")
+		end
+	end)
 end
 
 return UiController
