@@ -85,3 +85,12 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Ambience.apply(worldId)` : lumière, nuages et eau d'un monde.
 - `ArtGallery.start()` : vitrine de tous les modèles au large (x = 220), dans Studio seulement.
 - `Props.palm`, `Props.lighthouse`, `Props.hut`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.rowboat`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables.
+
+## Sirène et bénédictions
+
+- `Data/Blessings` (5 bénédictions, `unit` Time / Catches / Service, `enabled`), `Data/SirenConfig` ; `Lookup.Blessings[id]`.
+- Donnée joueur `blessings` : `{ [blessingId] = { expiresAt, charges } }`.
+- Serveur : `SirenService.multiplier(player, champ) -> number` (champs : `luckMultiplier`, `goldenChanceMultiplier`, `tipMultiplier`, `skillWidth`, `diveOxygen`) ; `SirenService.consumeUnit(player, "Catches" | "Service")`.
+- Remotes : `SirenEvent("Offer", { ids, timeout })` (serveur -> client), `ChooseBlessing(id) -> (ok, message)`.
+- Décor : `Worlds/Siren.build() -> Model` (prompt « Offrir un plat »), montré par `SirenService` pendant ses visites.
+- UI : `SirenPanel.create(gui, onChoose)`, `show(ids)`, `hide()`, `isOpen()`.

@@ -18,6 +18,11 @@ export type Dish = {
 	price: number, -- fixé à la cuisson
 }
 
+export type Blessing = {
+	expiresAt: number, -- os.time() de fin (bénédictions à durée)
+	charges: number, -- prises ou services restants (bénédictions à usages)
+}
+
 export type PlayerData = {
 	coins: number,
 	level: number,
@@ -36,6 +41,7 @@ export type PlayerData = {
 	ingredients: { [string]: number },
 	dishes: { Dish },
 	reputation: number, -- points de réputation du restaurant
+	blessings: { [string]: Blessing }, -- bénédictions de la sirène en cours
 }
 
 local PlayerTemplate: PlayerData = {
@@ -56,6 +62,7 @@ local PlayerTemplate: PlayerData = {
 	ingredients = { Rice = 5, Seaweed = 2 },
 	dishes = {},
 	reputation = 0,
+	blessings = {},
 }
 
 return PlayerTemplate

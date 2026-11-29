@@ -23,6 +23,7 @@ local Remotes = require(Shared.Net.Remotes)
 
 local DataService = require(script.Parent.DataService)
 local FishingService = require(script.Parent.FishingService)
+local SirenService = require(script.Parent.SirenService)
 
 local RestaurantService = {}
 
@@ -158,6 +159,7 @@ local function endService(player: Player, session: Session)
 	for _, customer in table.clone(session.customers) do
 		removeCustomer(player, session, customer, "closing")
 	end
+	SirenService.consumeUnit(player, "Service") -- la Sérénade dure un service du soir
 	local data = DataService.get(player)
 	local points = if data then data.reputation else 0
 	local level, from, to = Reputation.levelOf(points)
@@ -275,7 +277,7 @@ local function serveCustomer(player: Player, customerId: unknown): (boolean, str
 	local base = dish.price * Config.serviceMultiplier * customerType.payMultiplier * (class.passive.sellMultiplier or 1)
 	local waited = os.clock() - customer.readyClock
 	local patienceLeft = math.clamp(1 - waited / customer.patience, 0, 1)
-	local tip = math.floor(base * Config.maxTipRate * patienceLeft)
+	local tip = math.floor(base * Config.maxTipRate * patienceLeft * SirenService.multiplier(player, "tipMultiplier"))
 	local pay = math.floor(base)
 
 	-- Retire le plat et paye dans la même étape serveur.

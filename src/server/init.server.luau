@@ -14,6 +14,7 @@ require(ReplicatedStorage.Shared.Data.Lookup)
 require(script.Worlds.StarterBay).start()
 require(script.Worlds.Restaurant).start()
 require(script.Worlds.ArtGallery).start()
+-- La sirène (Worlds/Siren) est construite et montrée par SirenService.
 
 local Services = script.Services
 
@@ -22,6 +23,7 @@ local ORDER = {
 	"FishingService",
 	"CookingService",
 	"RestaurantService",
+	"SirenService",
 }
 
 for _, name in ORDER do

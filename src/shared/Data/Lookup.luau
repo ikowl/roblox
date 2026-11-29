@@ -23,6 +23,7 @@ local Lookup = {
 	Recipes = byId(require(Data.Recipes)),
 	Ingredients = byId(require(Data.Ingredients)),
 	Customers = byId(require(Data.Customers)),
+	Blessings = byId(require(Data.Blessings)),
 }
 
 -- Vérifie au chargement que les tables se référencent correctement : une faute de frappe
