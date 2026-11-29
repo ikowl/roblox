@@ -29,7 +29,9 @@ local function measureGround(): number
 	params.FilterDescendantsInstances = { Workspace.Terrain }
 	params.IgnoreWater = true
 	-- Le point le plus haut de l'emprise (x 12 à 27, z -12 à 9) : le plancher ne s'enterre nulle part.
-	local highest = 1
+	-- Sol de l'île de départ (GROUND_Y = 2 dans StarterBay) + 0,05, comme la place du village : valeur de repli
+	-- si le Terrain n'est pas encore généré ou si le rayon ne le touche pas (le test a montré un plancher enterré).
+	local highest = 2.05
 	for _, x in { 12, 19.5, 27 } do
 		for _, z in { -12, -8, -4, 2.5, 9 } do
 			local hit = Workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -120, 0), params)
