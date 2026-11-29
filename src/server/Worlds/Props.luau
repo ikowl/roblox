@@ -111,9 +111,10 @@ function Props.lighthouse(parent: Instance, base: Vector3, facing: Vector3): Mod
 	return m
 end
 
--- Cabane de pêcheur, porte tournée vers -Z du CFrame donné (posé au sol).
-function Props.hut(parent: Instance, cf: CFrame, roofColor: Color3): Model
+-- Cabane de pêcheur (murs de couleur `wallColor`, bois par défaut), porte tournée vers -Z du CFrame donné (posé au sol).
+function Props.hut(parent: Instance, cf: CFrame, roofColor: Color3, wallColor: Color3?): Model
 	local m = model(parent, "Hut")
+	local WOOD = wallColor or WOOD
 	local w, d, h = 8, 7, 5
 	Props.part(m, { Name = "Floor", Size = Vector3.new(w + 1, 0.6, d + 1), CFrame = cf * CFrame.new(0, 0.3, 0), Color = DARK_WOOD, Material = Enum.Material.WoodPlanks })
 	Props.part(m, { Name = "WallBack", Size = Vector3.new(w, h, 0.5), CFrame = cf * CFrame.new(0, h / 2 + 0.6, d / 2), Color = WOOD, Material = Enum.Material.WoodPlanks })
@@ -137,6 +138,68 @@ function Props.hut(parent: Instance, cf: CFrame, roofColor: Color3): Model
 	light.Range = 10
 	light.Brightness = 0.8
 	light.Parent = m:FindFirstChild("Window")
+	return m
+end
+
+-- Auvent rayé (bandes alternées) au-dessus d'un comptoir : `cf` = centre du toit, largeur sur X.
+function Props.awning(parent: Instance, cf: CFrame, width: number, depth: number, colorA: Color3, colorB: Color3): Model
+	local m = model(parent, "Awning")
+	local n = 8
+	for i = 1, n do
+		local x = -width / 2 + (i - 0.5) * width / n
+		Props.part(m, {
+			Name = "Stripe",
+			Size = Vector3.new(width / n, 0.3, depth),
+			CFrame = cf * CFrame.new(x, 0, 0) * CFrame.Angles(math.rad(8), 0, 0),
+			Color = if i % 2 == 0 then colorA else colorB,
+			Material = Enum.Material.Fabric,
+		})
+	end
+	return m
+end
+
+-- Dôme doré posé sur une cabane ou un bâtiment (`top` = centre de la base).
+function Props.dome(parent: Instance, top: Vector3, diameter: number): Model
+	local m = model(parent, "Dome")
+	local ball = Props.part(m, { Name = "Dome", Size = Vector3.new(diameter, diameter, diameter), Position = top + Vector3.new(0, diameter * 0.15, 0), Color = Color3.fromRGB(240, 200, 90), Material = Enum.Material.Metal }) :: Part
+	ball.Shape = Enum.PartType.Ball
+	Props.part(m, { Name = "Spike", Size = Vector3.new(0.2, diameter * 0.5, 0.2), Position = top + Vector3.new(0, diameter * 0.75, 0), Color = Color3.fromRGB(240, 200, 90), Material = Enum.Material.Metal })
+	return m
+end
+
+-- Grand arbre repère : tronc épais, couronne en boules pastel et lanternes dorées qui brillent.
+function Props.greatTree(parent: Instance, base: Vector3, height: number): Model
+	local m = model(parent, "GreatTree")
+	local bark = Color3.fromRGB(170, 130, 90)
+	column(m, base + Vector3.new(0, height * 0.35, 0), height * 0.7, height * 0.2, { Name = "Trunk", Color = bark, Material = Enum.Material.Wood })
+	for i = 0, 3 do
+		local a = i * math.pi / 2
+		column(m, base + Vector3.new(math.cos(a) * height * 0.16, 0.6, math.sin(a) * height * 0.16), 1.2, height * 0.08, { Name = "Root", Color = bark, Material = Enum.Material.Wood })
+	end
+	local top = base + Vector3.new(0, height * 0.75, 0)
+	local greens = { Color3.fromRGB(110, 200, 150), Color3.fromRGB(80, 175, 130), Color3.fromRGB(140, 215, 170) }
+	local offsets = {
+		Vector3.new(0, 0, 0), Vector3.new(5, -1, 1), Vector3.new(-4, -1.5, 3), Vector3.new(1, -1, -5),
+		Vector3.new(-5, -0.5, -2), Vector3.new(3, 2.5, 3), Vector3.new(-2, 3, -1),
+	}
+	for i, o in offsets do
+		local size = height * (if i == 1 then 0.62 else 0.42)
+		local ball = Props.part(m, { Name = "Leaves", Size = Vector3.new(size, size * 0.8, size), Position = top + o * (height / 12), Color = greens[i % 3 + 1], Material = Enum.Material.Grass, CanCollide = false }) :: Part
+		ball.Shape = Enum.PartType.Ball
+	end
+	for i = 0, 8 do
+		local a = i * 2.4
+		local r = height * (0.22 + (i % 3) * 0.06)
+		local orb = Props.part(m, { Name = "Orb", Size = Vector3.new(0.9, 0.9, 0.9), Position = top + Vector3.new(math.cos(a) * r, -height * 0.17 - (i % 2) * 1.2, math.sin(a) * r), Color = Color3.fromRGB(255, 215, 120), Material = Enum.Material.Neon, CanCollide = false }) :: Part
+		orb.Shape = Enum.PartType.Ball
+		if i % 3 == 0 then
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(255, 215, 120)
+			light.Range = 14
+			light.Brightness = 1
+			light.Parent = orb
+		end
+	end
 	return m
 end
 

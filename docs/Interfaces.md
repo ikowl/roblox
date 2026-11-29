@@ -89,7 +89,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 
 - `Ambience.apply(worldId)` : lumière, nuages et eau d'un monde.
 - `ArtGallery.start()` : vitrine de tous les modèles au large (x = 220), dans Studio seulement.
-- `Props.palm`, `Props.lighthouse`, `Props.hut`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.rowboat`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables.
+- `Props.palm`, `Props.lighthouse`, `Props.hut(parent, cf, roofColor, wallColor?)`, `Props.awning`, `Props.dome`, `Props.greatTree`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.rowboat`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables.
 - `Hud.getGui()`, `Hud.toast(text, kind?)`, `Hud.floatText(text, color)`, `Hud.setBadge(menuId, text?, color?)`, `Hud.setHighlight(menuId?)`, `Hud.addMenuButton(...)`, `Hud.getMenuButton(menuId)`.
 - `Menus.open(id)`, `Menus.close()`, `Menus.toggle(id)`, `Menus.current()`, `Menus.opened` (signal). Ids : `Inventory` (affiché « Aquarium »), `Shop`, `Crates`, `Codex`, `Classes`. Pour ajouter une fenêtre : un fichier dans `UI/Menus/` qui renvoie `{ menu = {id, title, icon, accent, build, refresh} }`, puis une ligne dans `UiController.LAYOUT`.
 - `Kit` : couleurs, polices, `Kit.button` (glossy), `Kit.panel`, `Kit.text`, `Kit.frame`, `Kit.bar`, `Kit.hover`, `Kit.shine`, `Kit.appear`, `Kit.number`, `Kit.percent`, `Kit.sound`.
