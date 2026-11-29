@@ -18,7 +18,7 @@ local ArtGallery = {}
 
 local ORIGIN = Vector3.new(220, 2, 0)
 local SPACING = 14
-local RARITIES = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" }
+local RARITIES = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Divine", "Cosmic", "Secret", "Abyssal" }
 local SHAPES = { "Fusiform", "Tall", "Flat", "Eel", "Round", "Shark", "Ray", "Jelly", "Crab", "Octopus", "Squid", "Shell", "Boot", "Bottle", "Chest" }
 
 local DEMO_LOOK: Archetypes.Look = {

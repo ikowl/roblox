@@ -8,7 +8,14 @@ local Catches = require(Data.Catches)
 local Rarities = require(Data.Rarities)
 local Mutations = require(Data.Mutations)
 
+local FishingConfig = require(Data.FishingConfig)
+
 local Odds = {}
+
+-- Bonus de chance appliqué au poids d'une rareté (plafonné). Utilisé aussi par FishingService.rollCatch.
+function Odds.boost(order: number, luck: number): number
+	return math.min(luck ^ (order - 1), FishingConfig.maxLuckBoost)
+end
 
 -- Probabilité (0 à 1) de pêcher cette prise dans son monde, avec la chance et le bonus de trésors du lancer.
 function Odds.catchChance(catchId: string, luck: number?, treasureMultiplier: number?): number
@@ -33,7 +40,7 @@ function Odds.catchChance(catchId: string, luck: number?, treasureMultiplier: nu
 	for _, catch in Catches do
 		if catch.world == target.world then
 			local rarity = Rarities[catch.rarity]
-			local w = rarity.weight * l ^ (rarity.order - 1) / perRarity[catch.rarity]
+			local w = rarity.weight * Odds.boost(rarity.order, l) / perRarity[catch.rarity]
 			if catch.kind == "Treasure" then
 				w *= treasure
 			end

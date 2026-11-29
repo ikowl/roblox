@@ -97,3 +97,10 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Fx.coinBurst(from, to, count)`, `Fx.confetti(origin, colors, count)`, `Fx.flash(color, strength?)`, `Fx.rays(parent, color, size)`, `Hud.levelUp(level)`.
 - `Dialog.say(npc, lines, options?)`, `Thumb.create(parent, catchId, discovered)`.
 - `UiController.start()` : démarre le HUD, les menus et le tutoriel (appelé par `init.client.luau` après `FishingController`).
+
+## Raretés extrêmes (1/N)
+
+- `Rarities` : 4 paliers au-dessus de Mythique : Divin (ordre 7, ~1/1 M), Cosmique (8, ~1/10 M), Secret (9, ~1/100 M), Abyssal (10, ~1/1 milliard). La chance affichée d'une prise est calculée par `Util/Odds.oneIn`, jamais écrite à la main.
+- `Odds.boost(order, luck) -> number` : bonus de chance sur le poids d'une rareté, plafonné par `FishingConfig.maxLuckBoost` (25). `FishingService.rollCatch` et `Odds` l'utilisent tous les deux.
+- `FishingConfig.reveal.global` (10 M) : à partir de cette chance, annonce à tous les serveurs via MessagingService (sujet `AbyssesRareCatch`).
+- 4 prises ajoutées à la Baie des débuts : Dorade céleste (Divin), Méduse nébuleuse (Cosmique), Raie fantôme (Secret), Le Premier Poisson (Abyssal). Art provisoire (forme par défaut).

@@ -31,6 +31,10 @@ local TIERS: { [string]: Tier } = {
 	Epic = { size = 1.25, reflect = 0.2, outline = true, aura = 12, pulse = true },
 	Legendary = { size = 1.45, reflect = 0.2, outline = true, aura = 24, pulse = true, glowEyes = true, light = 2 },
 	Mythic = { size = 1.7, reflect = 0.25, outline = true, aura = 40, pulse = true, glowEyes = true, light = 3, rainbow = true },
+	Divine = { size = 1.9, reflect = 0.3, outline = true, aura = 60, pulse = true, glowEyes = true, light = 4, rainbow = true },
+	Cosmic = { size = 2.1, reflect = 0.3, outline = true, aura = 80, pulse = true, glowEyes = true, light = 5, rainbow = true },
+	Secret = { size = 2.3, reflect = 0.35, outline = true, aura = 100, pulse = true, glowEyes = true, light = 6, rainbow = true },
+	Abyssal = { size = 2.6, reflect = 0.4, outline = true, aura = 140, pulse = true, glowEyes = true, light = 8, rainbow = true },
 }
 
 type MutationLook = { color: Color3?, material: Enum.Material?, transparency: number?, whiten: number?, size: number? }

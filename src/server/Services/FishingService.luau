@@ -8,6 +8,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
+local MessagingService = game:GetService("MessagingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -28,6 +29,15 @@ local DataService = require(script.Parent.DataService)
 local ProductService = require(script.Parent.ProductService)
 
 local FishingService = {}
+
+local GLOBAL_TOPIC = "AbyssesRareCatch"
+
+-- 1000000 -> "1 000 000"
+local function groupDigits(n: number): string
+	local text = tostring(math.floor(n))
+	local grouped = text:reverse():gsub("(%d%d%d)", "%1 "):reverse()
+	return (grouped:gsub("^ ", ""))
+end
 
 type Session = {
 	id: number,
@@ -105,7 +115,7 @@ local function makeBobber(player: Player, position: Vector3): BasePart
 end
 
 -- Tire une prise du monde. Chaque prise pèse le poids de sa rareté, partagé entre les prises
--- de cette rareté ; la chance favorise les raretés hautes (luck ^ (order - 1)).
+-- de cette rareté ; la chance favorise les raretés hautes (Odds.boost, plafonné).
 local function rollCatch(worldId: string, luck: number, treasureMultiplier: number): any
 	local pool = {}
 	local perRarity: { [string]: number } = {}
@@ -117,7 +127,7 @@ local function rollCatch(worldId: string, luck: number, treasureMultiplier: numb
 	end
 	return WeightedRandom.pick(pool, function(catch)
 		local rarity = Rarities[catch.rarity]
-		local w = rarity.weight * luck ^ (rarity.order - 1) / perRarity[catch.rarity]
+		local w = rarity.weight * Odds.boost(rarity.order, luck) / perRarity[catch.rarity]
 		if catch.kind == "Treasure" then
 			w *= treasureMultiplier
 		end
@@ -292,8 +302,19 @@ local function onReelResult(player: Player, success: unknown)
 			end
 		end
 		local mutation = mutationName
-		local odds = if oneIn >= FishingConfig.reveal.badge then ` (1 chance sur {oneIn}) ` else ""
-		Remotes.event("Announce"):FireAllClients(`{player.DisplayName} a pêché : {catch.name}{mutation} ({rarity.name}){odds}!`, rarity.color)
+		local odds = if oneIn >= FishingConfig.reveal.badge then ` (1 chance sur {groupDigits(oneIn)}) ` else ""
+		local text = `{player.DisplayName} a pêché : {catch.name}{mutation} ({rarity.name}){odds}!`
+		Remotes.event("Announce"):FireAllClients(text, rarity.color)
+
+		-- Les prises les plus rares sont annoncées dans tous les serveurs.
+		if oneIn >= FishingConfig.reveal.global then
+			local ok, err = pcall(function()
+				MessagingService:PublishAsync(GLOBAL_TOPIC, { text = text, color = { rarity.color.R, rarity.color.G, rarity.color.B }, jobId = game.JobId })
+			end)
+			if not ok then
+				warn("[FishingService] annonce globale impossible : " .. tostring(err))
+			end
+		end
 	end
 end
 
@@ -368,6 +389,24 @@ local function bindMerchant(counter: Instance)
 end
 
 function FishingService.start()
+	-- Annonces venues des autres serveurs (le serveur d'origine a déjà annoncé en local).
+	task.spawn(function()
+		local ok, err = pcall(function()
+			MessagingService:SubscribeAsync(GLOBAL_TOPIC, function(message)
+				local data = message.Data :: any
+				if type(data) ~= "table" or data.jobId == game.JobId or type(data.text) ~= "string" then
+					return
+				end
+				local c = data.color
+				local color = if type(c) == "table" then Color3.new(c[1], c[2], c[3]) else nil
+				Remotes.event("Announce"):FireAllClients(data.text, color)
+			end)
+		end)
+		if not ok then
+			warn("[FishingService] MessagingService indisponible : " .. tostring(err))
+		end
+	end)
+
 	for _, spot in CollectionService:GetTagged("FishingSpot") do
 		bindSpot(spot)
 	end

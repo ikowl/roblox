@@ -19,7 +19,12 @@ local Rarities: { [string]: Rarity } = {
 	Epic = { id = "Epic", name = "Épique", weight = 4, priceMultiplier = 15, color = Color3.fromRGB(170, 80, 240), announce = false, order = 4 },
 	Legendary = { id = "Legendary", name = "Légendaire", weight = 0.9, priceMultiplier = 50, color = Color3.fromRGB(255, 180, 40), announce = true, order = 5 },
 	Mythic = { id = "Mythic", name = "Mythique", weight = 0.1, priceMultiplier = 200, color = Color3.fromRGB(255, 70, 120), announce = true, order = 6 },
-	Secret = { id = "Secret", name = "Secrète", weight = 0.00002, priceMultiplier = 2000, color = Color3.fromRGB(255, 60, 200), announce = true, order = 7 },
+	-- Paliers extrêmes (poids de tirage ; la chance affichée « 1/N » est calculée par Util/Odds).
+	-- Divin ~ 1/1 M, Cosmique ~ 1/10 M, Secret ~ 1/100 M, Abyssal ~ 1/1 milliard (par lancer, sans bonus de chance).
+	Divine = { id = "Divine", name = "Divin", weight = 0.0001, priceMultiplier = 1000, color = Color3.fromRGB(255, 240, 170), announce = true, order = 7 },
+	Cosmic = { id = "Cosmic", name = "Cosmique", weight = 0.00001, priceMultiplier = 5000, color = Color3.fromRGB(120, 190, 255), announce = true, order = 8 },
+	Secret = { id = "Secret", name = "Secrète", weight = 0.000001, priceMultiplier = 25000, color = Color3.fromRGB(255, 60, 200), announce = true, order = 9 },
+	Abyssal = { id = "Abyssal", name = "Abyssal", weight = 0.0000001, priceMultiplier = 100000, color = Color3.fromRGB(0, 255, 220), announce = true, order = 10 },
 }
 
 return Rarities
