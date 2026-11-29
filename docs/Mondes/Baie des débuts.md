@@ -26,3 +26,10 @@ Prises et prix : `src/shared/Data/Catches.luau` (filtre `world = "StarterBay"`).
 - Pavés clairs : apparition -> place -> ponton (contourne le restaurant), place -> marchand, apparition -> statue.
 - Cabanes blanches à toit bleu et dôme doré, auvent rayé blanc et turquoise au comptoir du marchand.
 - Un panneau « Quai 1, 2, 3 » flotte au-dessus de chaque point de pêche.
+
+## Grande île pour 10 joueurs (lot 4)
+
+- Île de rayon 46 (au lieu de 34), avec haut-fond jusqu'à 64 et trois pelouses éloignées du village.
+- 14 points de pêche (tag `FishingSpot`) : 3 au ponton est (existant), 3 au bout de chacun des pontons ouest, nord et sud (longueur 30, liserés néon), et 2 spots de plage au sud-ouest et au sud-est. Panneaux « Quai N » ou « Plage N ».
+- Palmiers sur le pourtour, rochers plus loin, sentiers de pavés vers les pontons ouest et nord.
+- Le village (place, arbre, restaurant, marchand, statue, spawn) ne bouge pas : contrats avec les autres systèmes.

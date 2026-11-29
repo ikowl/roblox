@@ -49,23 +49,28 @@ local function buildTerrain()
 	terrain:FillBlock(CFrame.new(0, WATER_LEVEL - 10, 0), Vector3.new(512, 20, 512), Enum.Material.Water)
 	terrain:FillBlock(CFrame.new(0, -24, 0), Vector3.new(512, 8, 512), sand)
 	-- Haut-fond turquoise autour de l'île, puis la plage en pente douce.
-	terrain:FillCylinder(CFrame.new(0, -12, 0), 14, 50, sand)
-	terrain:FillCylinder(CFrame.new(0, -7.5, 0), 12, 40, sand)
-	terrain:FillCylinder(CFrame.new(0, -6, 0), 12, 34, sand)
+	terrain:FillCylinder(CFrame.new(0, -12, 0), 14, 64, sand)
+	terrain:FillCylinder(CFrame.new(0, -7.5, 0), 12, 54, sand)
+	terrain:FillCylinder(CFrame.new(0, -6, 0), 12, 46, sand)
 	-- Pelouse du village et petite colline.
 	terrain:FillCylinder(CFrame.new(-8, 0.5, -8), 3, 15, grass)
 	terrain:FillBall(Vector3.new(-18, -4, -14), 9, grass)
+	-- Pelouses de la grande île, loin du village.
+	terrain:FillCylinder(CFrame.new(-30, 0.5, 30), 3, 11, grass)
+	terrain:FillCylinder(CFrame.new(32, 0.5, -30), 3, 11, grass)
+	terrain:FillCylinder(CFrame.new(-36, 0.5, -4), 3, 7, grass)
 	-- Pointe rocheuse du phare.
 	terrain:FillBall(Vector3.new(-24, -3, -24), 7, rock)
 	terrain:FillBall(Vector3.new(-30, -5, -27), 4, rock)
 
 	-- Rochers sur le rivage (tirage fixe : le décor est le même à chaque lancement).
 	local rng = Random.new(7)
-	for i = 1, 16 do
-		local angle = i / 16 * math.pi * 2 + rng:NextNumber(-0.15, 0.15)
-		local nearDock = math.abs(math.atan2(math.sin(angle), math.cos(angle))) < 0.4
-		if not nearDock then
-			local radius = rng:NextNumber(35, 43)
+	for i = 1, 22 do
+		local angle = i / 22 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
+		-- Pas de rochers là où partent les pontons (est, sud, ouest, nord).
+		local toAxis = math.abs(((angle + math.pi / 4) % (math.pi / 2)) - math.pi / 4)
+		if toAxis > 0.3 then
+			local radius = rng:NextNumber(47, 55)
 			terrain:FillBall(Vector3.new(math.cos(angle) * radius, rng:NextNumber(-3.5, -1.5), math.sin(angle) * radius), rng:NextNumber(2, 3.8), rock)
 		end
 	end
@@ -200,6 +205,21 @@ local function buildDecor(model: Model)
 	paveRoute(decor, { Vector3.new(-4, 0, 8), Vector3.new(-8, 0, 12), Vector3.new(-12, 0, 11.5) }, 3.5)
 	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(0, 0, -14) }, 3.5)
 
+	-- Palmiers sur le pourtour de la grande île (tirage fixe), sauf devant les pontons.
+	local ringRng = Random.new(11)
+	for i = 1, 16 do
+		local angle = i / 16 * math.pi * 2 + ringRng:NextNumber(-0.12, 0.12)
+		local toAxis = math.abs(((angle + math.pi / 4) % (math.pi / 2)) - math.pi / 4)
+		local radius = ringRng:NextNumber(37, 43)
+		local x, z = math.cos(angle) * radius, math.sin(angle) * radius
+		if toAxis > 0.3 and Vector2.new(x + 24, z + 24).Magnitude > 14 then
+			Props.palm(decor, Vector3.new(x, groundY(x, z), z), ringRng:NextNumber(7, 11), Vector3.new(math.cos(angle) * 1.5, 0, math.sin(angle) * 1.5))
+		end
+	end
+	-- Sentiers vers les pontons ouest et nord.
+	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(-30, 0, -2), Vector3.new(-44, 0, 0) }, 3.5)
+	paveRoute(decor, { Vector3.new(0, 0, -14), Vector3.new(0, 0, -44) }, 3.5)
+
 	-- Barque amarrée le long du ponton.
 	Props.rowboat(decor, CFrame.new(46, WATER_LEVEL + 0.1, 8.5) * CFrame.Angles(0, math.rad(92), 0))
 
@@ -234,32 +254,31 @@ local function buildModel(): Model
 		end
 	end
 
-	-- Trois points de pêche au bout du ponton.
+	-- Points de pêche : 3 au bout du ponton est, 9 sur trois autres pontons, 2 sur la plage.
+	-- Assez pour 10 joueurs sur le serveur sans se gêner.
 	local spots = Instance.new("Folder")
 	spots.Name = "FishingSpots"
 	spots.Parent = model
-	local spotDefs = {
-		{ pos = Vector3.new(56, 1.1, -3), bobber = Vector3.new(56, WATER_LEVEL, -14) },
-		{ pos = Vector3.new(56, 1.1, 3), bobber = Vector3.new(56, WATER_LEVEL, 14) },
-		{ pos = Vector3.new(57.5, 1.1, 0), bobber = Vector3.new(70, WATER_LEVEL, 0) },
-	}
-	for i, def in spotDefs do
+	local spotCount = 0
+	local function addSpot(pos: Vector3, bobber: Vector3, label: string)
+		spotCount += 1
+		local i = spotCount
 		local spot = part(spots, {
 			Name = `Spot{i}`,
 			Size = Vector3.new(2, 0.2, 2),
-			Position = def.pos,
+			Position = pos,
 			Color = Color3.fromRGB(80, 200, 255),
 			Material = Enum.Material.Neon,
 			Transparency = 0.4,
 			CanCollide = false,
 		})
 		spot:SetAttribute("World", WORLD_ID)
-		spot:SetAttribute("BobberPosition", def.bobber)
+		spot:SetAttribute("BobberPosition", Vector3.new(bobber.X, WATER_LEVEL, bobber.Z))
 		prompt(spot, "Pêcher", "Point de pêche")
-		-- Panneau flottant au-dessus du quai.
+		-- Panneau flottant au-dessus du spot (hauteur décalée pour ne pas se superposer).
 		local sign = Instance.new("BillboardGui")
 		sign.Size = UDim2.fromOffset(150, 34)
-		sign.StudsOffset = Vector3.new(0, 3.5 + i * 2.6, 0)
+		sign.StudsOffset = Vector3.new(0, 3.5 + (i % 3) * 2.6, 0)
 		sign.AlwaysOnTop = false
 		sign.MaxDistance = 60
 		sign.Parent = spot
@@ -270,12 +289,49 @@ local function buildModel(): Model
 		text.TextColor3 = CYAN
 		text.Font = Enum.Font.GothamBold
 		text.TextScaled = true
-		text.Text = `Quai {i}`
+		text.Text = `{label} {i}`
 		text.Parent = sign
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 8)
 		corner.Parent = text
 		CollectionService:AddTag(spot, "FishingSpot")
+	end
+
+	-- Ponton est (existant) : trois spots au bout.
+	addSpot(Vector3.new(56, 1.1, -3), Vector3.new(56, 0, -14), "Quai")
+	addSpot(Vector3.new(56, 1.1, 3), Vector3.new(56, 0, 14), "Quai")
+	addSpot(Vector3.new(57.5, 1.1, 0), Vector3.new(70, 0, 0), "Quai")
+
+	-- Pontons ouest, nord et sud : même plan que le ponton est, plus long.
+	local function buildPier(start: Vector3, dir: Vector3, length: number)
+		local right = dir:Cross(Vector3.yAxis)
+		local center = start + dir * (length / 2) + Vector3.new(0, 0.5, 0)
+		local look = CFrame.lookAt(center, center + dir)
+		part(model, { Name = "Pier", Size = Vector3.new(8, 1, length), CFrame = look, Color = lightWood, Material = Enum.Material.WoodPlanks })
+		for _, side in { -1, 1 } do
+			part(model, { Name = "PierGlow", Size = Vector3.new(0.3, 0.12, length), CFrame = look * CFrame.new(side * 3.85, 0.53, 0), Color = CYAN, Material = Enum.Material.Neon, CanCollide = false })
+		end
+		for d = 4, length - 2, 10 do
+			for _, side in { -3.5, 3.5 } do
+				part(model, { Name = "Post", Size = Vector3.new(1, 8, 1), Position = start + dir * d + right * side + Vector3.new(0, -3, 0), Color = darkWood, Material = Enum.Material.Wood })
+			end
+		end
+		Props.lantern(model, start + dir * (length * 0.45) + right * 4.3 + Vector3.new(0, 1, 0))
+		local tip = start + dir * (length - 1.5) + Vector3.new(0, 1.1, 0)
+		addSpot(tip - right * 3, tip - right * 15, "Quai")
+		addSpot(tip + right * 3, tip + right * 15, "Quai")
+		addSpot(tip + dir * 1.2, tip + dir * 14, "Quai")
+	end
+	buildPier(Vector3.new(-44, 0, 0), Vector3.new(-1, 0, 0), 30)
+	buildPier(Vector3.new(0, 0, -44), Vector3.new(0, 0, -1), 30)
+	buildPier(Vector3.new(0, 0, 44), Vector3.new(0, 0, 1), 30)
+
+	-- Deux spots de plage, au sud-ouest et au sud-est.
+	for _, def in { Vector3.new(-31, 0, 31), Vector3.new(31, 0, 31) } do
+		local out = Vector3.new(def.X, 0, def.Z).Unit
+		local ground = groundY(def.X, def.Z)
+		addSpot(Vector3.new(def.X, ground + 0.15, def.Z), def + out * 15, "Plage")
+		Props.crate(model, Vector3.new(def.X, ground, def.Z) - out * 2.5 + Vector3.new(1, 0, 0), 1.6, 0.4)
 	end
 
 	-- Stand du marchand sur l'île.
