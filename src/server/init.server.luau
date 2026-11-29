@@ -23,8 +23,12 @@ local ORDER = {
 	"FishingService",
 	"ShopService",
 	"CrateService",
+	"ProductService",
+	"DailyService",
 	"TutorialService",
 	"CookingService",
+	"AbilityService",
+	"CompanionService",
 	"RestaurantService",
 	"SirenService",
 }

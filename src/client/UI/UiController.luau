@@ -5,12 +5,15 @@
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Workspace = game:GetService("Workspace")
+local Daily = require(ReplicatedStorage:WaitForChild("Shared").Util.Daily)
 local Aquarium = require(ReplicatedStorage:WaitForChild("Shared").Util.Aquarium)
 
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
 local Menus = require(script.Parent.Menus)
 local KitchenPanel = require(script.Parent.KitchenPanel)
+local AbilityGauge = require(script.Parent.AbilityGauge)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared").Net.Remotes)
 local TutorialController = require(script.Parent.TutorialController)
 
@@ -21,6 +24,9 @@ local ShopMenu = require(script.Parent.Menus.ShopMenu)
 local CratesMenu = require(script.Parent.Menus.CratesMenu)
 local CodexMenu = require(script.Parent.Menus.CodexMenu)
 local ClassesMenu = require(script.Parent.Menus.ClassesMenu)
+local DailyMenu = require(script.Parent.Menus.DailyMenu)
+local PremiumMenu = require(script.Parent.Menus.PremiumMenu)
+local CompanionsMenu = require(script.Parent.Menus.CompanionsMenu)
 
 local UiController = {}
 
@@ -33,9 +39,16 @@ local LAYOUT: { { id: string, menu: any, key: Enum.KeyCode, label: string } } = 
 	{ id = "Crates", menu = CratesMenu.menu, key = Enum.KeyCode.V, label = "Crates" },
 	{ id = "Codex", menu = CodexMenu.menu, key = Enum.KeyCode.C, label = "Codex" },
 	{ id = "Classes", menu = ClassesMenu.menu, key = Enum.KeyCode.K, label = "Classes" },
+	{ id = "Companions", menu = CompanionsMenu.menu, key = Enum.KeyCode.N, label = "Compagnons" },
+	{ id = "Daily", menu = DailyMenu.menu, key = Enum.KeyCode.G, label = "Cadeau" },
+	{ id = "Premium", menu = PremiumMenu.menu, key = Enum.KeyCode.P, label = "Premium" },
 }
 
 local function updateBadges(data: any)
+	if data.dailyStreak ~= nil then
+		local status = Daily.status(data, Workspace:GetServerTimeNow())
+		Hud.setBadge("Daily", if status.canClaim then "!" else nil, c.good)
+	end
 	local count = #data.inventory
 	local max = Aquarium.capacity(data.aquariumLevel or 1)
 	if count >= max then
@@ -50,6 +63,7 @@ end
 function UiController.start()
 	local gui = Hud.getGui()
 	Menus.init(gui, DataController.get)
+	AbilityGauge.create(gui)
 
 	for _, entry in LAYOUT do
 		Menus.register(entry.menu)
@@ -75,6 +89,7 @@ function UiController.start()
 		if data then
 			Hud.setStats(data)
 			updateBadges(data)
+			AbilityGauge.refresh(data)
 			Menus.refresh(data)
 		end
 	end
@@ -92,6 +107,36 @@ function UiController.start()
 	end)
 
 	TutorialController.start(gui, DataController.get, DataController.changed)
+
+	-- Nouveau jour passé pendant que le jeu est ouvert : la pastille « ! » se remet toute seule.
+	task.spawn(function()
+		while true do
+			task.wait(30)
+			local data = DataController.get()
+			if data then
+				updateBadges(data)
+			end
+		end
+	end)
+
+	-- Au lancement, la récompense du jour s'ouvre toute seule (une fois, après le tutoriel).
+	-- On attend la fin du tutoriel et qu'aucune fenêtre ne soit ouverte ; on abandonne si le cadeau est déjà pris.
+	task.spawn(function()
+		task.wait(3)
+		while true do
+			local data = DataController.get()
+			if data and data.dailyStreak ~= nil then
+				if not Daily.status(data, Workspace:GetServerTimeNow()).canClaim then
+					return
+				end
+				if data.tutorialStep == "Done" and not Menus.current() and not KitchenPanel.isOpen() then
+					Menus.open("Daily")
+					return
+				end
+			end
+			task.wait(2)
+		end
+	end)
 end
 
 return UiController

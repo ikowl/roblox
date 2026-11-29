@@ -2,7 +2,7 @@
 -- Icônes dessinées en code (formes arrondies, dégradés, contours), à la place des emojis qui
 -- s'affichent en carrés sur certains appareils. Chaque icône remplit son conteneur.
 --
---   Icons.create(parent, name, size?) -> Frame   name : coin, fish, rod, shop, crate, book, shield,
+--   Icons.create(parent, name, size?) -> Frame   name : coin, fish, rod, shop, crate, book, shield, crown, robux, flame, check,
 --                                                      worm, shrimp, star, lock, chef, gift
 -- Un vrai fichier image pourra remplacer une icône plus tard : il suffira de changer cette fonction.
 
@@ -147,6 +147,37 @@ builders.gift = function(root)
 	grad(box, Color3.fromRGB(255, 130, 145), Color3.fromRGB(205, 50, 75))
 	shape(box, { Position = at(0.5, 0.5), Size = at(0.16, 1), BackgroundColor3 = Color3.fromRGB(255, 225, 120) })
 	shape(root, { Position = at(0.5, 0.28), Size = at(0.84, 0.2), BackgroundColor3 = Color3.fromRGB(245, 95, 115) }, 0.25, 2)
+end
+
+builders.crown = function(root)
+	local base = shape(root, { Position = at(0.5, 0.68), Size = at(0.8, 0.26), BackgroundColor3 = Color3.fromRGB(255, 200, 60) }, 0.2, 2)
+	grad(base, Color3.fromRGB(255, 232, 130), Color3.fromRGB(235, 150, 30))
+	for i, x in { 0.2, 0.5, 0.8 } do
+		local spike = shape(root, { Position = at(x, if i == 2 then 0.34 else 0.42), Size = at(0.22, 0.22), Rotation = 45, BackgroundColor3 = Color3.fromRGB(255, 215, 80) }, 0.12, 2)
+		grad(spike, Color3.fromRGB(255, 240, 150), Color3.fromRGB(240, 165, 40))
+		shape(root, { Position = at(x, if i == 2 then 0.2 else 0.28), Size = at(0.12, 0.12), BackgroundColor3 = Color3.fromRGB(255, 90, 110) }, 0.5, 1)
+	end
+end
+
+-- Robux : hexagone doré stylisé (deux carrés superposés).
+builders.robux = function(root)
+	local a = shape(root, { Position = at(0.5, 0.5), Size = at(0.64, 0.64), BackgroundColor3 = Color3.fromRGB(70, 200, 120) }, 0.12, 2)
+	local b = shape(root, { Position = at(0.5, 0.5), Size = at(0.64, 0.64), Rotation = 45, BackgroundColor3 = Color3.fromRGB(70, 200, 120) }, 0.12, 2)
+	grad(a, Color3.fromRGB(150, 245, 170), Color3.fromRGB(30, 150, 80))
+	grad(b, Color3.fromRGB(150, 245, 170), Color3.fromRGB(30, 150, 80))
+	shape(root, { Position = at(0.5, 0.5), Size = at(0.26, 0.26), BackgroundColor3 = Color3.fromRGB(20, 80, 45) }, 0.2)
+end
+
+builders.flame = function(root)
+	local outer = shape(root, { Position = at(0.5, 0.58), Size = at(0.6, 0.78), BackgroundColor3 = Color3.fromRGB(255, 110, 50) }, 0.5, 2)
+	grad(outer, Color3.fromRGB(255, 190, 60), Color3.fromRGB(235, 60, 40))
+	shape(root, { Position = at(0.5, 0.72), Size = at(0.32, 0.4), BackgroundColor3 = Color3.fromRGB(255, 240, 150) }, 0.5)
+	shape(root, { Position = at(0.5, 0.2), Size = at(0.2, 0.3), Rotation = 12, BackgroundColor3 = Color3.fromRGB(255, 150, 50) }, 0.5)
+end
+
+builders.check = function(root)
+	shape(root, { Position = at(0.4, 0.62), Size = at(0.2, 0.46), Rotation = -45, BackgroundColor3 = Color3.fromRGB(255, 255, 255) }, 0.4, 2)
+	shape(root, { Position = at(0.62, 0.5), Size = at(0.2, 0.74), Rotation = 40, BackgroundColor3 = Color3.fromRGB(255, 255, 255) }, 0.4, 2)
 end
 
 -- Crée l'icône dans `parent`. `size` est en pixels (par défaut 32). Un nom inconnu donne une étoile.

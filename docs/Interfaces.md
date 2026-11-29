@@ -37,7 +37,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 
 - `FishingService.addXp(player, amount)` : ajoute de l'XP et gère les montées de niveau.
 - `FishingService.sellAll(player) -> number` : vend tout le sac, renvoie les pièces gagnées.
-- Lancer : prompt « Pêcher » d'une partie taguée `FishingSpot` (attributs `World`, `BobberPosition`).
+- Lancer : prompt « Pêcher » d'une partie taguée `FishingSpot` (attributs `World`, `BobberPosition`). Pendant une session, le serveur pose l'attribut `Occupant` (UserId) sur le spot et grise son prompt (« Occupé ») : un seul pêcheur par spot.
 - Vente : prompt d'une partie taguée `Merchant`.
 
 ## ShopService, CrateService, TutorialService (serveur)
@@ -108,6 +108,33 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Fx.coinBurst(from, to, count)`, `Fx.confetti(origin, colors, count)`, `Fx.flash(color, strength?)`, `Fx.rays(parent, color, size)`, `Hud.levelUp(level)`.
 - `Dialog.say(npc, lines, options?)`, `Thumb.create(parent, catchId, discovered)`.
 - `UiController.start()` : démarre le HUD, les menus et le tutoriel (appelé par `init.client.luau` après `FishingController`).
+
+## Raretés extrêmes (1/N)
+
+- `Rarities` : 4 paliers au-dessus de Mythique : Divin (ordre 7, ~1/1 M), Cosmique (8, ~1/10 M), Secret (9, ~1/100 M), Abyssal (10, ~1/1 milliard). La chance affichée d'une prise est calculée par `Util/Odds.oneIn`, jamais écrite à la main.
+- `Odds.boost(order, luck) -> number` : bonus de chance sur le poids d'une rareté, plafonné par `FishingConfig.maxLuckBoost` (25). `FishingService.rollCatch` et `Odds` l'utilisent tous les deux.
+- `FishingConfig.reveal.global` (10 M) : à partir de cette chance, annonce à tous les serveurs via MessagingService (sujet `AbyssesRareCatch`).
+- 4 prises ajoutées à la Baie des débuts : Dorade céleste (Divin), Méduse nébuleuse (Cosmique), Raie fantôme (Secret), Le Premier Poisson (Abyssal). Art provisoire (forme par défaut).
+
+## Talents de classe
+
+- `Classes[...].activeAbility` : `{ id, name, description, cooldownSeconds, unit ("Time" | "Catches" | "Sale" | "Cook"), amount, effect }`. Nouveaux bonus passifs : `aquariumIncome`, `ingredientDiscount`.
+- Donnée joueur `abilities` : `{ [abilityId] = { readyAt, expiresAt, charges } }`.
+- Serveur : `AbilityService.multiplier(player, champ) -> number` (champs : `luckMultiplier`, `treasureMultiplier`, `sellMultiplier`, `cookQuality`, `skillWidth`, `xpMultiplier`) ; `AbilityService.consumeUnit(player, "Catches" | "Sale" | "Cook")`.
+- Remote : `UseAbility() -> (ok, message)` ; client : touche R (`AbilityController`).
+
+## Crates v2 et compagnons
+
+- `Companions` (6) ; `Lookup.Companions[id]` ; bonus de `perk` : `luckMultiplier`, `sellMultiplier`, `xpMultiplier`, `treasureMultiplier`. Jamais dans une crate Robux (vérifié par `Lookup` au démarrage).
+- Données joueur : `companions` (possédés), `equippedCompanion` (`""` = aucun), `crateMisses` (pitié par crate).
+- `Crates[...].pity` : après N ouvertures sans récompense `top`, la suivante en donne une. `OpenCrate` renvoie aussi `pityLeft`. À afficher dans la fenêtre des crates (règle : chances et pitié visibles).
+- Nouvelles crates : `Tide` (8 000 pièces, compagnons), `SirenChest` et `KrakenWreck` (événement, ouvertes depuis l'inventaire ; `CrateService.give(player, id, 1)` quand la sirène/le Kraken les donneront).
+- Serveur : `CompanionService.multiplier(player, champ)` ; remote `EquipCompanion(id) -> (ok, message)`.
+- Récompense de type `Companion` dans `OpenCrate` : `refund` = pièces rendues pour un doublon.
+
+## Produits cosmétiques (Robux)
+
+- `Products.cosmeticPacks` : cosmétiques en achat direct ; `Pass.cosmetics` : cosmétiques offerts par une passe. `ProductService` les ajoute à `data.cosmetics`. Style seulement, aucun bonus de jeu.
 
 ## Sirène et bénédictions
 

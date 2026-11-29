@@ -57,7 +57,9 @@ local function fillViewport(viewport: ViewportFrame, catchId: string, discovered
 	local extent = math.max(size.X, size.Y, size.Z)
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 35
-	camera.CFrame = CFrame.lookAt(box.Position + Vector3.new(extent * 1.1, extent * 0.35, extent * 1.2), box.Position)
+	-- Les prises plates (raie) vues de profil ne sont qu'un trait : on monte la caméra pour les voir de dessus.
+	local flat = size.Y < 0.25 * math.max(size.X, size.Z)
+	camera.CFrame = CFrame.lookAt(box.Position + Vector3.new(extent * 0.8, extent * (if flat then 1.1 else 0.35), extent * 0.9), box.Position)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
 	return true

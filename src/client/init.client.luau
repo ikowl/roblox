@@ -11,6 +11,7 @@ local ORDER = {
 	"RestaurantController",
 	"SirenController",
 	"EffectsController",
+	"AbilityController",
 }
 
 for _, name in ORDER do

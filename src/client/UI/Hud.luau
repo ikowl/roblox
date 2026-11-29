@@ -48,6 +48,8 @@ local coinIcon: Frame
 local shownLevel = 0
 local pill: Frame
 
+local rareRevealToken = 0
+
 local function mutationName(id: string?): string?
 	if not id then
 		return nil
@@ -200,10 +202,17 @@ local function buildMenuHolder()
 		Name = "MenuButtons",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 250),
-		Size = UDim2.fromOffset(74, 380),
+		Size = UDim2.fromOffset(156, 300),
 		BackgroundTransparency = 1,
 	})
-	Kit.list(menuHolder, Enum.FillDirection.Vertical, 8)
+	Kit.new("UIGridLayout", {
+		CellSize = UDim2.fromOffset(74, 66),
+		CellPadding = UDim2.fromOffset(8, 8),
+		FillDirectionMaxCells = 2,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = menuHolder,
+	})
 end
 
 function Hud.create(): ScreenGui
@@ -227,6 +236,11 @@ function Hud.create(): ScreenGui
 	buildMenuHolder()
 	Fx.init(gui)
 	return gui
+end
+
+-- Centre du compteur de pièces (pixels d'écran), cible des pluies de pièces.
+function Hud.getCoinPosition(): Vector2
+	return Fx.centerOf(coinIcon)
 end
 
 function Hud.getGui(): ScreenGui
@@ -497,10 +511,106 @@ function Hud.announce(text: string, color: Color3?)
 	end)
 end
 
+-- Révélation plein écran d'une prise très rare : « 1 chance sur N ».
+function Hud.rareReveal(result: any)
+	local item = result.item
+	local catch = Lookup.Catches[item.catchId]
+	if not catch then
+		return
+	end
+	local rarity = Rarities[catch.rarity]
+	local mutation = mutationName(item.mutation)
+	local oneIn: number = result.oneIn
+	local huge = oneIn >= FishingConfig.reveal.huge
+	local accent = if huge then Color3.fromRGB(255, 90, 210) else rarity.color
+	rareRevealToken += 1
+	local token = rareRevealToken
+
+	local overlay = Kit.new("TextButton", {
+		Name = "RareReveal",
+		AutoButtonColor = false,
+		Text = "",
+		BackgroundColor3 = Color3.fromRGB(4, 8, 20),
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 50,
+		Parent = gui,
+	}) :: TextButton
+	TweenService:Create(overlay, TweenInfo.new(0.4), { BackgroundTransparency = 0.25 }):Play()
+
+	local stage = Kit.frame(overlay, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(520, 420), BackgroundTransparency = 1 })
+	Fx.rays(stage, accent, if huge then 900 else 700).Position = UDim2.fromOffset(260, 150)
+
+	local disc = Kit.frame(stage, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(260, 150), Size = UDim2.fromOffset(240, 240), BackgroundColor3 = accent })
+	Kit.corner(disc, 120)
+	Kit.gradient(disc, accent:Lerp(Color3.new(1, 1, 1), 0.55), accent:Lerp(c.night, 0.55))
+	Kit.stroke(disc, Color3.new(1, 1, 1), 5, 0.1)
+	local thumb = Thumb.create(stage, catch.id, true)
+	thumb.AnchorPoint = Vector2.new(0.5, 0.5)
+	thumb.Position = UDim2.fromOffset(260, 150)
+	thumb.Size = UDim2.fromOffset(210, 210)
+	thumb.BackgroundTransparency = 1
+	for _, d in thumb:GetChildren() do
+		if d:IsA("Frame") then
+			d:Destroy()
+		end
+	end
+
+	local ribbon = Kit.frame(stage, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(260, 282), Size = UDim2.fromOffset(240, 34), BackgroundColor3 = accent })
+	Kit.corner(ribbon, 17)
+	Kit.gradient(ribbon, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 165))
+	Kit.stroke(ribbon, Color3.fromRGB(8, 14, 28), 3, 0.1)
+	Kit.text(ribbon, { Size = UDim2.fromScale(1, 1), Text = Kit.upper(if huge then "Prise secrète" else rarity.name), TextSize = 20, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeTransparency = 0.2 })
+
+	Kit.text(stage, { Position = UDim2.fromOffset(0, 322), Size = UDim2.new(1, 0, 0, 44), Text = if mutation then `{catch.name} ({mutation})` else catch.name, TextSize = 38, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeColor3 = Color3.fromRGB(8, 14, 28), TextStrokeTransparency = 0 })
+	local odds = Kit.text(stage, { Position = UDim2.fromOffset(0, 368), Size = UDim2.new(1, 0, 0, 52), Text = `1 chance sur {Kit.number(oneIn)}`, TextSize = if huge then 46 else 40, Font = Kit.fonts.title, TextColor3 = c.gold, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeColor3 = Color3.fromRGB(70, 40, 0), TextStrokeTransparency = 0 })
+	local hint = Kit.text(overlay, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(300, 20), Text = "Clique pour continuer", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.muted, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	hint.TextTransparency = 0.3
+
+	-- Entrée en scène : la vignette tombe, le « 1 sur N » claque.
+	Kit.pop(stage)
+	local oddsScale = Kit.new("UIScale", { Scale = 3, Parent = odds }) :: UIScale
+	odds.TextTransparency = 1
+	task.delay(0.6, function()
+		TweenService:Create(odds, TweenInfo.new(0.3), { TextTransparency = 0 }):Play()
+		TweenService:Create(oddsScale, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		Kit.sound("success")
+		Fx.flash(accent, if huge then 0.7 else 0.5)
+	end)
+	local origin = gui.AbsolutePosition + gui.AbsoluteSize * Vector2.new(0.5, 0.4)
+	local waves = if huge then 3 else 2
+	for i = 1, waves do
+		task.delay(0.5 + (i - 1) * 0.9, function()
+			if rareRevealToken == token then
+				Fx.confetti(origin, { accent, c.gold, Color3.new(1, 1, 1), c.coral }, 45)
+			end
+		end)
+	end
+
+	local function close()
+		if overlay.Parent then
+			TweenService:Create(overlay, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+			task.delay(0.3, function()
+				overlay:Destroy()
+			end)
+		end
+	end
+	overlay.Activated:Connect(close)
+	task.delay(if huge then 9 else 6, function()
+		if rareRevealToken == token then
+			close()
+		end
+	end)
+end
+
 function Hud.showCatch(result: any)
 	local item = result.item
 	local catch = Lookup.Catches[item.catchId]
 	if not catch then
+		return
+	end
+	if (result.oneIn or 0) >= FishingConfig.reveal.big then
+		Hud.rareReveal(result)
 		return
 	end
 	local rarity = Rarities[catch.rarity]
@@ -546,8 +656,14 @@ function Hud.showCatch(result: any)
 	Kit.corner(ribbon, 12)
 	Kit.gradient(ribbon, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 165))
 	Kit.stroke(ribbon, Color3.fromRGB(8, 14, 28), 2, 0.2)
-	Kit.text(ribbon, { Size = UDim2.fromScale(1, 1), Text = string.upper(rarity.name), TextSize = 14, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeTransparency = 0.2 })
+	Kit.text(ribbon, { Size = UDim2.fromScale(1, 1), Text = Kit.upper(rarity.name), TextSize = 14, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeTransparency = 0.2 })
 
+	if (result.oneIn or 0) >= FishingConfig.reveal.badge then
+		local chip = Kit.frame(catchFrame, { Position = UDim2.fromOffset(334, 14), Size = UDim2.fromOffset(112, 24), BackgroundColor3 = c.night })
+		Kit.corner(chip, 12)
+		Kit.stroke(chip, c.gold, 2, 0.1)
+		Kit.text(chip, { Size = UDim2.fromScale(1, 1), Text = `1 / {Kit.number(result.oneIn)}`, TextSize = 14, Font = Kit.fonts.title, TextColor3 = c.gold, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	end
 	Kit.text(catchFrame, {
 		Position = UDim2.fromOffset(176, 42),
 		Size = UDim2.new(1, -190, 0, 42),

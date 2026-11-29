@@ -8,6 +8,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
+local MessagingService = game:GetService("MessagingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,12 +22,25 @@ local Lookup = require(Data.Lookup)
 local WeightedRandom = require(Shared.Util.WeightedRandom)
 local Pricing = require(Shared.Util.Pricing)
 local Aquarium = require(Shared.Util.Aquarium)
+local Odds = require(Shared.Util.Odds)
 local Remotes = require(Shared.Net.Remotes)
 
 local DataService = require(script.Parent.DataService)
+local ProductService = require(script.Parent.ProductService)
+local AbilityService = require(script.Parent.AbilityService)
+local CompanionService = require(script.Parent.CompanionService)
 local SirenService = require(script.Parent.SirenService)
 
 local FishingService = {}
+
+local GLOBAL_TOPIC = "AbyssesRareCatch"
+
+-- 1000000 -> "1 000 000"
+local function groupDigits(n: number): string
+	local text = tostring(math.floor(n))
+	local grouped = text:reverse():gsub("(%d%d%d)", "%1 "):reverse()
+	return (grouped:gsub("^ ", ""))
+end
 
 type Session = {
 	id: number,
@@ -52,11 +66,33 @@ local function classOf(data: any): any
 	return Lookup.Classes[data.classId] or Lookup.Classes.Angler
 end
 
+-- Un spot n'accueille qu'un pêcheur à la fois (attribut Occupant = UserId). Sur un serveur à 10 joueurs,
+-- chacun a ainsi sa place ; le prompt est grisé « Occupé » pour les autres.
+local function setOccupant(spot: BasePart, player: Player?)
+	spot:SetAttribute("Occupant", if player then player.UserId else nil)
+	local pp = spot:FindFirstChildWhichIsA("ProximityPrompt")
+	if pp then
+		if player then
+			pp:SetAttribute("FreeText", pp:GetAttribute("FreeText") or pp.ActionText)
+			pp.ActionText = "Occupé"
+			pp.Enabled = false
+		else
+			pp.ActionText = (pp:GetAttribute("FreeText") :: string?) or pp.ActionText
+			pp.Enabled = true
+		end
+	end
+end
+
 local function endSession(player: Player)
 	local session = sessions[player]
 	sessions[player] = nil
-	if session and session.bobber then
-		session.bobber:Destroy()
+	if session then
+		if session.spot.Parent then
+			setOccupant(session.spot, nil)
+		end
+		if session.bobber then
+			session.bobber:Destroy()
+		end
 	end
 end
 
@@ -66,6 +102,15 @@ local function makeBobber(player: Player, position: Vector3): BasePart
 	bobber.Shape = Enum.PartType.Ball
 	bobber.Size = Vector3.new(0.8, 0.8, 0.8)
 	bobber.Color = Color3.fromRGB(230, 50, 50)
+	-- Cosmétique de bouchon équipé (aucun effet sur le gameplay).
+	local data = DataService.get(player)
+	local cosmetic = data and Lookup.Cosmetics[data.equippedBobber]
+	if cosmetic then
+		bobber.Color = cosmetic.color
+		if cosmetic.neon then
+			bobber.Material = Enum.Material.Neon
+		end
+	end
 	bobber.Anchored = true
 	bobber.CanCollide = false
 	bobber.Position = position + Vector3.new(0, 0.3, 0)
@@ -95,7 +140,7 @@ local function makeBobber(player: Player, position: Vector3): BasePart
 end
 
 -- Tire une prise du monde. Chaque prise pèse le poids de sa rareté, partagé entre les prises
--- de cette rareté ; la chance favorise les raretés hautes (luck ^ (order - 1)).
+-- de cette rareté ; la chance favorise les raretés hautes (Odds.boost, plafonné).
 local function rollCatch(worldId: string, luck: number, treasureMultiplier: number): any
 	local pool = {}
 	local perRarity: { [string]: number } = {}
@@ -107,7 +152,7 @@ local function rollCatch(worldId: string, luck: number, treasureMultiplier: numb
 	end
 	return WeightedRandom.pick(pool, function(catch)
 		local rarity = Rarities[catch.rarity]
-		local w = rarity.weight * luck ^ (rarity.order - 1) / perRarity[catch.rarity]
+		local w = rarity.weight * Odds.boost(rarity.order, luck) / perRarity[catch.rarity]
 		if catch.kind == "Treasure" then
 			w *= treasureMultiplier
 		end
@@ -138,6 +183,11 @@ local function onCast(player: Player, spot: BasePart)
 		send(player, "Message", "Ton aquarium est plein : cuisine ou vends tes prises, ou agrandis-le.")
 		return
 	end
+	local occupant = spot:GetAttribute("Occupant") :: number?
+	if occupant and occupant ~= player.UserId then
+		send(player, "Message", "Ce spot est occupé : essaie un autre coin de l'île.")
+		return
+	end
 	local worldId = spot:GetAttribute("World") :: string?
 	if not worldId or not data.unlockedWorlds[worldId] then
 		send(player, "Message", "Tu n'as pas encore débloqué ce monde.")
@@ -147,7 +197,7 @@ local function onCast(player: Player, spot: BasePart)
 
 	local rod = Lookup.Rods[data.equippedRodId] or Lookup.Rods.Starter
 	local class = classOf(data)
-	local luck = rod.luck * (class.passive.luckMultiplier or 1) * SirenService.multiplier(player, "luckMultiplier")
+	local luck = rod.luck * (class.passive.luckMultiplier or 1) * ProductService.multiplier(player, "luck") * AbilityService.multiplier(player, "luckMultiplier") * CompanionService.multiplier(player, "luckMultiplier") * SirenService.multiplier(player, "luckMultiplier")
 	local lureSpeed = rod.lureSpeed
 
 	-- Utilise un appât s'il en reste (le premier disponible dans l'ordre de la table).
@@ -180,6 +230,7 @@ local function onCast(player: Player, spot: BasePart)
 		bobber = makeBobber(player, (spot:GetAttribute("BobberPosition") :: Vector3?) or spot.Position),
 	}
 	sessions[player] = session
+	setOccupant(spot, player)
 	send(player, "Waiting")
 
 	task.delay(delay, function()
@@ -200,7 +251,7 @@ local function onCast(player: Player, spot: BasePart)
 		session.biteAt = os.clock()
 		session.reelParams = {
 			duration = FishingConfig.reelTimeout,
-			zoneWidth = math.clamp(cfg.zoneWidth * rod.control / hookDifficulty * SirenService.multiplier(player, "skillWidth"), 0.1, 0.6),
+			zoneWidth = math.clamp(cfg.zoneWidth * rod.control / hookDifficulty * AbilityService.multiplier(player, "skillWidth") * SirenService.multiplier(player, "skillWidth"), 0.1, 0.6),
 			fishSpeed = cfg.fishSpeed * (1 + 0.15 * (luck - 1)),
 			startProgress = cfg.startProgress,
 			gainPerSecond = cfg.gainPerSecond,
@@ -236,7 +287,8 @@ local function onReelResult(player: Player, success: unknown)
 		return
 	end
 	local class = classOf(data)
-	local catch = rollCatch(session.worldId, session.luck, class.passive.treasureMultiplier or 1)
+	local treasure = (class.passive.treasureMultiplier or 1) * AbilityService.multiplier(player, "treasureMultiplier") * CompanionService.multiplier(player, "treasureMultiplier")
+	local catch = rollCatch(session.worldId, session.luck, treasure)
 	if not catch then
 		send(player, "Escaped")
 		return
@@ -268,15 +320,37 @@ local function onReelResult(player: Player, success: unknown)
 			return records
 		end)
 	end
+	local xp = math.floor((FishingConfig.xpByRarity[catch.rarity] or 0) * (class.passive.xpMultiplier or 1) * ProductService.multiplier(player, "xp") * AbilityService.multiplier(player, "xpMultiplier") * CompanionService.multiplier(player, "xpMultiplier"))
+	AbilityService.consumeUnit(player, "Catches")
 	SirenService.consumeUnit(player, "Catches")
-	local xp = math.floor((FishingConfig.xpByRarity[catch.rarity] or 0) * (class.passive.xpMultiplier or 1))
 	FishingService.addXp(player, xp)
 
-	send(player, "Result", { item = item, isNew = isNew, isRecord = isRecord, xp = xp })
+	-- « 1 chance sur N » de cette prise (mutation comprise), affichée au joueur et à tout le serveur.
+	local oneIn = Odds.oneIn(catch.id, item.mutation, session.luck, treasure)
+	send(player, "Result", { item = item, isNew = isNew, isRecord = isRecord, xp = xp, oneIn = oneIn })
 
 	local rarity = Rarities[catch.rarity]
-	if rarity.announce then
-		Remotes.event("Announce"):FireAllClients(`{player.DisplayName} a pêché : {catch.name} ({rarity.name}) !`, rarity.color)
+	if rarity.announce or oneIn >= FishingConfig.reveal.big then
+		local mutationName = ""
+		for _, m in Mutations do
+			if m.id == item.mutation then
+				mutationName = ` {m.name}`
+			end
+		end
+		local mutation = mutationName
+		local odds = if oneIn >= FishingConfig.reveal.badge then ` (1 chance sur {groupDigits(oneIn)}) ` else ""
+		local text = `{player.DisplayName} a pêché : {catch.name}{mutation} ({rarity.name}){odds}!`
+		Remotes.event("Announce"):FireAllClients(text, rarity.color)
+
+		-- Les prises les plus rares sont annoncées dans tous les serveurs.
+		if oneIn >= FishingConfig.reveal.global then
+			local ok, err = pcall(function()
+				MessagingService:PublishAsync(GLOBAL_TOPIC, { text = text, color = { rarity.color.R, rarity.color.G, rarity.color.B }, jobId = game.JobId })
+			end)
+			if not ok then
+				warn("[FishingService] annonce globale impossible : " .. tostring(err))
+			end
+		end
 	end
 end
 
@@ -313,7 +387,7 @@ function FishingService.sellAll(player: Player): number
 	for _, item in data.inventory do
 		total += Pricing.catchValue(item)
 	end
-	total = math.floor(total * FishingConfig.rawSellMultiplier * (class.passive.sellMultiplier or 1))
+	total = math.floor(total * FishingConfig.rawSellMultiplier * (class.passive.sellMultiplier or 1) * ProductService.multiplier(player, "sell") * AbilityService.multiplier(player, "sellMultiplier") * CompanionService.multiplier(player, "sellMultiplier"))
 	-- Vider le sac et créditer dans la même étape serveur, sans attente entre les deux.
 	DataService.update(player, "inventory", function()
 		return {}
@@ -321,6 +395,7 @@ function FishingService.sellAll(player: Player): number
 	DataService.update(player, "coins", function(coins)
 		return coins + total
 	end)
+	AbilityService.consumeUnit(player, "Sale")
 	return total
 end
 
@@ -351,6 +426,24 @@ local function bindMerchant(counter: Instance)
 end
 
 function FishingService.start()
+	-- Annonces venues des autres serveurs (le serveur d'origine a déjà annoncé en local).
+	task.spawn(function()
+		local ok, err = pcall(function()
+			MessagingService:SubscribeAsync(GLOBAL_TOPIC, function(message)
+				local data = message.Data :: any
+				if type(data) ~= "table" or data.jobId == game.JobId or type(data.text) ~= "string" then
+					return
+				end
+				local c = data.color
+				local color = if type(c) == "table" then Color3.new(c[1], c[2], c[3]) else nil
+				Remotes.event("Announce"):FireAllClients(data.text, color)
+			end)
+		end)
+		if not ok then
+			warn("[FishingService] MessagingService indisponible : " .. tostring(err))
+		end
+	end)
+
 	for _, spot in CollectionService:GetTagged("FishingSpot") do
 		bindSpot(spot)
 	end

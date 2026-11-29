@@ -18,8 +18,12 @@ local EVENTS = {
 }
 
 local FUNCTIONS = {
+	"ClaimDaily", -- client -> serveur : () -> (ok: boolean, message: string, reward: table?)
+	"EquipCosmetic", -- client -> serveur : (cosmeticId: string) -> (ok: boolean, message: string) ; "" = bouchon de base
 	"ShopBuy", -- client -> serveur : (kind: "Rod" | "Bait", id, amount?) -> (ok: boolean, message: string)
 	"EquipRod", -- client -> serveur : (rodId) -> (ok: boolean, message: string)
+	"EquipCompanion", -- client -> serveur : (companionId: string) -> (ok: boolean, message: string) ("" = retirer)
+	"UseAbility", -- client -> serveur : () -> (ok: boolean, message: string) active le talent de la classe
 	"ChooseClass", -- client -> serveur : (classId) -> (ok: boolean, message: string)
 	"OpenCrate", -- client -> serveur : (crateId) -> (reward | nil, message: string)
 	"TutorialAdvance", -- client -> serveur : (stepId) -> boolean ; seulement les étapes "talk" et "ui"

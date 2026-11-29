@@ -27,8 +27,20 @@ local FishingConfig = {
 		acceleration = 3.2, -- accélération de la zone quand on maintient / relâche
 	},
 
+	-- Révélation d'une prise rare : à partir de « 1 chance sur N ».
+	reveal = {
+		badge = 100, -- la fenêtre de prise affiche « 1/N »
+		big = 2000, -- révélation plein écran
+		huge = 100000, -- révélation plein écran en grand, avec annonce
+		global = 10000000, -- annonce à tous les serveurs (MessagingService)
+	},
+
 	-- XP gagnée par rareté.
-	xpByRarity = { Common = 5, Uncommon = 10, Rare = 25, Epic = 60, Legendary = 200, Mythic = 1000 },
+	-- La chance (cannes, appâts, potions, bénédictions) multiplie le poids d'une rareté par luck^(ordre-1),
+	-- sans dépasser ce plafond : les paliers extrêmes ne deviennent jamais « faciles ».
+	maxLuckBoost = 25,
+
+	xpByRarity = { Common = 5, Uncommon = 10, Rare = 25, Epic = 60, Legendary = 200, Mythic = 1000, Divine = 5000, Cosmic = 20000, Secret = 60000, Abyssal = 250000 },
 }
 
 -- XP nécessaire pour passer du niveau `level` au suivant.
