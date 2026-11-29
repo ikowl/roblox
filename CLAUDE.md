@@ -22,7 +22,7 @@ Jeu de pêche Roblox en Luau, synchronisé dans Studio avec Rojo. Répondre en f
 | `src/server/Services`, `src/shared/Net` | Systèmes et données, gameplay pêche |
 | `src/client/Controllers` | Gameplay pêche |
 | `src/client/UI` | Interface |
-| `src/server/Worlds` | Mondes, art et sons |
+| `src/server/Worlds`, `src/shared/Art` | Mondes, art et sons |
 | `docs/` | Tous (chacun ses notes) |
 
 Utiliser le code d'un autre agent seulement via `docs/Interfaces.md`. Une nouvelle fonction publique s'ajoute à cette note dans la même PR.
