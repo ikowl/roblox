@@ -64,7 +64,7 @@ local function buildStats()
 	pill = Kit.panel(gui, {
 		Name = "Stats",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 8),
+		Position = UDim2.new(0.5, 70, 0, 8),
 		Size = UDim2.fromOffset(430, 70),
 		BackgroundColor3 = c.deep,
 	}, c.gold)
@@ -198,8 +198,8 @@ end
 local function buildMenuHolder()
 	menuHolder = Kit.frame(gui, {
 		Name = "MenuButtons",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 60),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 250),
 		Size = UDim2.fromOffset(74, 380),
 		BackgroundTransparency = 1,
 	})
@@ -417,7 +417,7 @@ end
 function Hud.floatText(text: string, color: Color3)
 	local label = Kit.text(gui, {
 		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.new(0.5, 90, 0, 78),
+		Position = UDim2.new(0.5, 160, 0, 78),
 		Size = UDim2.fromOffset(140, 26),
 		Text = text,
 		TextSize = 22,
@@ -428,7 +428,7 @@ function Hud.floatText(text: string, color: Color3)
 		ZIndex = 8,
 	})
 	TweenService:Create(label, TweenInfo.new(1.1, Enum.EasingStyle.Quad), {
-		Position = UDim2.new(0.5, 90, 0, 54),
+		Position = UDim2.new(0.5, 160, 0, 54),
 		TextTransparency = 1,
 		TextStrokeTransparency = 1,
 	}):Play()

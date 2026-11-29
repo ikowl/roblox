@@ -159,8 +159,11 @@ local function renderDetail(data: any)
 		return
 	end
 	openButton.Text = "Ouvrir"
-	Kit.setEnabled(openButton, isCoins and data.coins >= crate.price, c.gold)
-	openButton.TextColor3 = Color3.fromRGB(60, 40, 0)
+	local canOpen = isCoins and data.coins >= crate.price
+	Kit.setEnabled(openButton, canOpen, c.gold)
+	if canOpen then
+		openButton.TextColor3 = Color3.fromRGB(60, 40, 0)
+	end
 	if isCoins and data.coins < crate.price then
 		openButton.Text = `Il te manque {Kit.number(crate.price - data.coins)}`
 	end

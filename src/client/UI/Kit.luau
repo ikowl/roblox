@@ -281,7 +281,9 @@ function Kit.setEnabled(b: TextButton, enabled: boolean, color: Color3?)
 	b.Active = enabled
 	b.AutoButtonColor = false
 	b.BackgroundColor3 = if enabled then (color or Kit.colors.foam) else Kit.colors.locked
-	b.TextTransparency = if enabled then 0 else 0.35
+	-- Grisé : texte clair et lisible sur fond gris (pas de texte sombre).
+	b.TextColor3 = if enabled then Kit.colors.text else Color3.fromRGB(215, 222, 235)
+	b.TextTransparency = 0
 end
 
 -- Barre de progression. Renvoie la barre et une fonction set(fraction).
