@@ -1,5 +1,5 @@
 --!strict
--- Décor provisoire de la Baie des débuts, construit au lancement du serveur.
+-- Décor voxel de la Baie des débuts, construit au lancement du serveur.
 -- Si un modèle « StarterBay » existe déjà dans Workspace (décor fait à la main dans Studio),
 -- on ne construit rien et on utilise ses points de pêche (parties taguées « FishingSpot »).
 --
@@ -10,6 +10,9 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
+
+local Ambience = require(script.Parent.Ambience)
+local Props = require(script.Parent.Props)
 
 local StarterBay = {}
 
@@ -41,11 +44,92 @@ end
 
 local function buildTerrain()
 	local terrain = Workspace.Terrain
-	-- Mer autour de l'île, puis l'île de sable par-dessus.
+	local sand, grass, rock = Enum.Material.Sand, Enum.Material.Grass, Enum.Material.Rock
+	-- Mer, fond de sable, puis l'île ronde par-dessus.
 	terrain:FillBlock(CFrame.new(0, WATER_LEVEL - 10, 0), Vector3.new(512, 20, 512), Enum.Material.Water)
-	terrain:FillBlock(CFrame.new(0, -24, 0), Vector3.new(512, 8, 512), Enum.Material.Sand)
-	terrain:FillBlock(CFrame.new(0, -6, 0), Vector3.new(64, 12, 64), Enum.Material.Sand)
-	terrain:FillBlock(CFrame.new(-8, 1, -8), Vector3.new(24, 2, 24), Enum.Material.Grass)
+	terrain:FillBlock(CFrame.new(0, -24, 0), Vector3.new(512, 8, 512), sand)
+	-- Haut-fond turquoise autour de l'île, puis la plage en pente douce.
+	terrain:FillCylinder(CFrame.new(0, -12, 0), 14, 50, sand)
+	terrain:FillCylinder(CFrame.new(0, -7.5, 0), 12, 40, sand)
+	terrain:FillCylinder(CFrame.new(0, -6, 0), 12, 34, sand)
+	-- Pelouse du village et petite colline.
+	terrain:FillCylinder(CFrame.new(-8, 0.5, -8), 3, 15, grass)
+	terrain:FillBall(Vector3.new(-18, -4, -14), 9, grass)
+	-- Pointe rocheuse du phare.
+	terrain:FillBall(Vector3.new(-24, -3, -24), 7, rock)
+	terrain:FillBall(Vector3.new(-30, -5, -27), 4, rock)
+
+	-- Rochers sur le rivage (tirage fixe : le décor est le même à chaque lancement).
+	local rng = Random.new(7)
+	for i = 1, 16 do
+		local angle = i / 16 * math.pi * 2 + rng:NextNumber(-0.15, 0.15)
+		local nearDock = math.abs(math.atan2(math.sin(angle), math.cos(angle))) < 0.4
+		if not nearDock then
+			local radius = rng:NextNumber(35, 43)
+			terrain:FillBall(Vector3.new(math.cos(angle) * radius, rng:NextNumber(-3.5, -1.5), math.sin(angle) * radius), rng:NextNumber(2, 3.8), rock)
+		end
+	end
+end
+
+local function buildDecor(model: Model)
+	local decor = Instance.new("Folder")
+	decor.Name = "Decor"
+	decor.Parent = model
+
+	-- Le phare éteint, sur sa pointe rocheuse, porte tournée vers le village.
+	Props.lighthouse(decor, Vector3.new(-24, 2, -24), Vector3.new(0, 0, 0))
+
+	-- Palmiers (position, hauteur, inclinaison).
+	local palms = {
+		{ Vector3.new(14, 0, -20), 9, Vector3.new(1.5, 0, -1) },
+		{ Vector3.new(22, 0, -15), 7, Vector3.new(2, 0, 0) },
+		{ Vector3.new(10, 0, 24), 10, Vector3.new(0.5, 0, 2) },
+		{ Vector3.new(20, 0, 18), 8, Vector3.new(1.5, 0, 1) },
+		{ Vector3.new(-26, 0, 4), 9, Vector3.new(-2, 0, 0) },
+		{ Vector3.new(-20, 0, 22), 7, Vector3.new(-1, 0, 1.5) },
+		{ Vector3.new(2, 0, -27), 8, Vector3.new(0, 0, -2) },
+		{ Vector3.new(-12, 2, -16), 6, Vector3.new(-1, 0, -1) },
+	}
+	for _, palm in palms do
+		Props.palm(decor, palm[1], palm[2], palm[3])
+	end
+
+	-- Le village : deux cabanes tournées vers le centre, un feu de camp, un séchoir à poissons.
+	local function facingCenter(pos: Vector3): CFrame
+		return CFrame.lookAt(pos, Vector3.new(0, pos.Y, 0))
+	end
+	Props.hut(decor, facingCenter(Vector3.new(-25, 0, 10)), Color3.fromRGB(60, 110, 170))
+	Props.hut(decor, facingCenter(Vector3.new(2, 0, 21)), Color3.fromRGB(210, 150, 60))
+	Props.campfire(decor, Vector3.new(-14, 2, 4))
+	Props.dryingRack(decor, facingCenter(Vector3.new(12, 0, 11)), { "Sardine", "Mackerel", "Sardine", "Perch" })
+
+	-- Tonneaux et caisses autour du marchand et au départ du ponton.
+	Props.barrel(decor, Vector3.new(-5.5, 0, 13))
+	Props.barrel(decor, Vector3.new(-5, 0, 15.5))
+	Props.crate(decor, Vector3.new(-19, 0, 12), 2, 0.3)
+	Props.crate(decor, Vector3.new(-19, 2, 12), 1.5, 0.9)
+	Props.crate(decor, Vector3.new(32, 1, 3), 1.6, 0.2)
+	Props.barrel(decor, Vector3.new(32, 1, -3))
+
+	-- Lanternes le long du ponton (juste à côté du bord, pour ne pas gêner les points de pêche).
+	for i, x in { 34, 44, 54 } do
+		Props.lantern(decor, Vector3.new(x, 1, if i % 2 == 0 then -4.3 else 4.3))
+	end
+	Props.lantern(decor, Vector3.new(-9, 0, 9))
+	Props.lantern(decor, Vector3.new(26, 0, -6))
+
+	-- Barque amarrée le long du ponton.
+	Props.rowboat(decor, CFrame.new(46, WATER_LEVEL + 0.1, 8.5) * CFrame.Angles(0, math.rad(92), 0))
+
+	-- La statue du Vieux Brochet, bien en vue depuis le point d'apparition.
+	Props.trophy(
+		decor,
+		CFrame.lookAt(Vector3.new(0, 2, -18), Vector3.new(-8, 2, -8)),
+		"OldPike",
+		13,
+		"Le Vieux Brochet",
+		"Il hante la baie depuis que le phare s'est éteint. Personne ne l'a jamais remonté deux fois."
+	)
 end
 
 local function buildModel(): Model
@@ -108,11 +192,14 @@ local function buildModel(): Model
 	spawn.Material = Enum.Material.Sand
 	spawn.Parent = model
 
+	buildDecor(model)
+
 	model.Parent = Workspace
 	return model
 end
 
 function StarterBay.start()
+	Ambience.apply(WORLD_ID)
 	if Workspace:FindFirstChild("StarterBay") then
 		return
 	end

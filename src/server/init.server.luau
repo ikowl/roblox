@@ -13,6 +13,7 @@ require(ReplicatedStorage.Shared.Data.Lookup)
 -- Décors des mondes (avant les services, qui s'abonnent aux points de pêche).
 require(script.Worlds.StarterBay).start()
 require(script.Worlds.Restaurant).start()
+require(script.Worlds.ArtGallery).start()
 
 local Services = script.Services
 
