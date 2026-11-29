@@ -40,9 +40,9 @@ local function label(parent: Instance, position: Vector3, text: string)
 	p.Position = position
 	p.Parent = parent
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(160, 30)
+	gui.Size = UDim2.fromOffset(200, 36)
 	gui.AlwaysOnTop = true
-	gui.MaxDistance = 120
+	gui.MaxDistance = 400
 	gui.Parent = p
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
