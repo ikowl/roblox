@@ -1,0 +1,366 @@
+--!strict
+-- Pêche, côté serveur. Le serveur décide de tout : touche, prise, poids, mutation, prix.
+-- Le client ne joue que le mini-jeu et dit s'il l'a réussi ; une réussite trop rapide
+-- ou trop tardive est refusée.
+--
+-- Déroulé : prompt « Pêcher » -> Waiting -> (délai) Bite -> client ReelResult -> Result ou Escaped.
+-- Le marchand (prompt « Vendre tout ») vend tout le sac.
+
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = Shared.Data
+local Rarities = require(Data.Rarities)
+local Mutations = require(Data.Mutations)
+local Catches = require(Data.Catches)
+local FishingConfig = require(Data.FishingConfig)
+local Lookup = require(Data.Lookup)
+local WeightedRandom = require(Shared.Util.WeightedRandom)
+local Pricing = require(Shared.Util.Pricing)
+local Remotes = require(Shared.Net.Remotes)
+
+local DataService = require(script.Parent.DataService)
+
+local FishingService = {}
+
+type Session = {
+	id: number,
+	state: "Waiting" | "Bite",
+	spot: BasePart,
+	worldId: string,
+	luck: number,
+	biteAt: number,
+	reelParams: { [string]: any }?,
+	bobber: BasePart,
+}
+
+local sessions: { [Player]: Session } = {}
+local lastCast: { [Player]: number } = {}
+local nextSessionId = 0
+local rng = Random.new()
+
+local function send(player: Player, state: string, payload: any?)
+	Remotes.event("FishingState"):FireClient(player, state, payload)
+end
+
+local function classOf(data: any): any
+	return Lookup.Classes[data.classId] or Lookup.Classes.Angler
+end
+
+local function endSession(player: Player)
+	local session = sessions[player]
+	sessions[player] = nil
+	if session and session.bobber then
+		session.bobber:Destroy()
+	end
+end
+
+local function makeBobber(player: Player, position: Vector3): BasePart
+	local bobber = Instance.new("Part")
+	bobber.Name = `Bobber_{player.Name}`
+	bobber.Shape = Enum.PartType.Ball
+	bobber.Size = Vector3.new(0.8, 0.8, 0.8)
+	bobber.Color = Color3.fromRGB(230, 50, 50)
+	bobber.Anchored = true
+	bobber.CanCollide = false
+	bobber.Position = position + Vector3.new(0, 0.3, 0)
+	bobber.Parent = workspace
+
+	-- Ligne entre la main du joueur et le bouchon.
+	local character = player.Character
+	local hand = character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
+	if hand then
+		local a0 = Instance.new("Attachment")
+		a0.Parent = hand
+		local a1 = Instance.new("Attachment")
+		a1.Parent = bobber
+		local beam = Instance.new("Beam")
+		beam.Attachment0 = a0
+		beam.Attachment1 = a1
+		beam.Width0 = 0.05
+		beam.Width1 = 0.05
+		beam.Color = ColorSequence.new(Color3.fromRGB(240, 240, 240))
+		beam.FaceCamera = true
+		beam.Parent = bobber
+		bobber.Destroying:Connect(function()
+			a0:Destroy()
+		end)
+	end
+	return bobber
+end
+
+-- Tire une prise du monde. Chaque prise pèse le poids de sa rareté, partagé entre les prises
+-- de cette rareté ; la chance favorise les raretés hautes (luck ^ (order - 1)).
+local function rollCatch(worldId: string, luck: number, treasureMultiplier: number): any
+	local pool = {}
+	local perRarity: { [string]: number } = {}
+	for _, catch in Catches do
+		if catch.world == worldId then
+			table.insert(pool, catch)
+			perRarity[catch.rarity] = (perRarity[catch.rarity] or 0) + 1
+		end
+	end
+	return WeightedRandom.pick(pool, function(catch)
+		local rarity = Rarities[catch.rarity]
+		local w = rarity.weight * luck ^ (rarity.order - 1) / perRarity[catch.rarity]
+		if catch.kind == "Treasure" then
+			w *= treasureMultiplier
+		end
+		return w
+	end, rng)
+end
+
+local function rollMutation(): string?
+	for _, mutation in Mutations do
+		if rng:NextNumber() < mutation.chance then
+			return mutation.id
+		end
+	end
+	return nil
+end
+
+local function onCast(player: Player, spot: BasePart)
+	local data = DataService.get(player)
+	if not data or sessions[player] then
+		return
+	end
+	if os.clock() - (lastCast[player] or 0) < FishingConfig.castCooldown then
+		return
+	end
+	if #data.inventory >= FishingConfig.maxInventory then
+		send(player, "Message", "Ton sac est plein : va vendre tes prises au marchand.")
+		return
+	end
+	local worldId = spot:GetAttribute("World") :: string?
+	if not worldId or not data.unlockedWorlds[worldId] then
+		send(player, "Message", "Tu n'as pas encore débloqué ce monde.")
+		return
+	end
+	lastCast[player] = os.clock()
+
+	local rod = Lookup.Rods[data.equippedRodId] or Lookup.Rods.Starter
+	local class = classOf(data)
+	local luck = rod.luck * (class.passive.luckMultiplier or 1)
+	local lureSpeed = rod.lureSpeed
+
+	-- Utilise un appât s'il en reste (le premier disponible dans l'ordre de la table).
+	for baitId, count in data.baits do
+		if count > 0 then
+			local bait = Lookup.Baits[baitId]
+			if bait then
+				luck *= bait.luck
+				lureSpeed *= bait.lureSpeed
+				DataService.update(player, "baits", function(baits)
+					baits[baitId] -= 1
+					return baits
+				end)
+				break
+			end
+		end
+	end
+
+	local delayRange = FishingConfig.biteDelay
+	local delay = rng:NextNumber(delayRange.min, delayRange.max) / lureSpeed
+	nextSessionId += 1
+	local session: Session = {
+		id = nextSessionId,
+		state = "Waiting",
+		spot = spot,
+		worldId = worldId,
+		luck = luck,
+		biteAt = os.clock() + delay,
+		reelParams = nil,
+		bobber = makeBobber(player, (spot:GetAttribute("BobberPosition") :: Vector3?) or spot.Position),
+	}
+	sessions[player] = session
+	send(player, "Waiting")
+
+	task.delay(delay, function()
+		if sessions[player] ~= session then
+			return
+		end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root or (root.Position - spot.Position).Magnitude > FishingConfig.maxDistanceFromSpot then
+			endSession(player)
+			send(player, "Message", "Tu t'es trop éloigné : la ligne est rentrée.")
+			return
+		end
+
+		local cfg = FishingConfig.minigame
+		local hookDifficulty = class.passive.hookDifficulty or 1
+		session.state = "Bite"
+		session.biteAt = os.clock()
+		session.reelParams = {
+			duration = FishingConfig.reelTimeout,
+			zoneWidth = math.clamp(cfg.zoneWidth * rod.control / hookDifficulty, 0.1, 0.6),
+			fishSpeed = cfg.fishSpeed * (1 + 0.15 * (luck - 1)),
+			startProgress = cfg.startProgress,
+			gainPerSecond = cfg.gainPerSecond,
+			lossPerSecond = cfg.lossPerSecond,
+			acceleration = cfg.acceleration,
+		}
+		session.bobber.Position -= Vector3.new(0, 0.4, 0)
+		send(player, "Bite", session.reelParams)
+
+		task.delay(FishingConfig.reelTimeout + 3, function()
+			if sessions[player] == session then
+				endSession(player)
+				send(player, "Escaped")
+			end
+		end)
+	end)
+end
+
+local function onReelResult(player: Player, success: unknown)
+	local session = sessions[player]
+	if not session or session.state ~= "Bite" then
+		return
+	end
+	local elapsed = os.clock() - session.biteAt
+	endSession(player)
+	if success ~= true or elapsed < FishingConfig.minReelSeconds or elapsed > FishingConfig.reelTimeout + 2 then
+		send(player, "Escaped")
+		return
+	end
+
+	local data = DataService.get(player)
+	if not data then
+		return
+	end
+	local class = classOf(data)
+	local catch = rollCatch(session.worldId, session.luck, class.passive.treasureMultiplier or 1)
+	if not catch then
+		send(player, "Escaped")
+		return
+	end
+
+	local item = {
+		uid = HttpService:GenerateGUID(false),
+		catchId = catch.id,
+		weightKg = math.floor(rng:NextNumber(catch.weightKg.min, catch.weightKg.max) * 100 + 0.5) / 100,
+		mutation = rollMutation(),
+		caughtAt = os.time(),
+	}
+	local isNew = not data.codex[catch.id]
+	local isRecord = item.weightKg > (data.records[catch.id] or 0)
+
+	DataService.update(player, "inventory", function(inventory)
+		table.insert(inventory, item)
+		return inventory
+	end)
+	if isNew then
+		DataService.update(player, "codex", function(codex)
+			codex[catch.id] = true
+			return codex
+		end)
+	end
+	if isRecord then
+		DataService.update(player, "records", function(records)
+			records[catch.id] = item.weightKg
+			return records
+		end)
+	end
+	local xp = math.floor((FishingConfig.xpByRarity[catch.rarity] or 0) * (class.passive.xpMultiplier or 1))
+	FishingService.addXp(player, xp)
+
+	send(player, "Result", { item = item, isNew = isNew, isRecord = isRecord, xp = xp })
+
+	local rarity = Rarities[catch.rarity]
+	if rarity.announce then
+		Remotes.event("Announce"):FireAllClients(`{player.DisplayName} a pêché : {catch.name} ({rarity.name}) !`, rarity.color)
+	end
+end
+
+function FishingService.addXp(player: Player, amount: number)
+	local data = DataService.get(player)
+	if not data or amount <= 0 then
+		return
+	end
+	local xp = data.xp + amount
+	local level = data.level
+	while xp >= FishingConfig.xpToNextLevel(level) do
+		xp -= FishingConfig.xpToNextLevel(level)
+		level += 1
+	end
+	DataService.update(player, "xp", function()
+		return xp
+	end)
+	if level ~= data.level then
+		DataService.update(player, "level", function()
+			return level
+		end)
+		send(player, "Message", `Niveau {level} !`)
+	end
+end
+
+-- Vend tout le sac. Renvoie le total gagné.
+function FishingService.sellAll(player: Player): number
+	local data = DataService.get(player)
+	if not data or #data.inventory == 0 then
+		return 0
+	end
+	local class = classOf(data)
+	local total = 0
+	for _, item in data.inventory do
+		total += Pricing.catchValue(item)
+	end
+	total = math.floor(total * (class.passive.sellMultiplier or 1))
+	-- Vider le sac et créditer dans la même étape serveur, sans attente entre les deux.
+	DataService.update(player, "inventory", function()
+		return {}
+	end)
+	DataService.update(player, "coins", function(coins)
+		return coins + total
+	end)
+	return total
+end
+
+local function bindSpot(spot: Instance)
+	if not spot:IsA("BasePart") then
+		return
+	end
+	local pp = spot:FindFirstChildWhichIsA("ProximityPrompt")
+	if pp then
+		pp.Triggered:Connect(function(player)
+			onCast(player, spot)
+		end)
+	end
+end
+
+local function bindMerchant(counter: Instance)
+	local pp = counter:FindFirstChildWhichIsA("ProximityPrompt")
+	if pp then
+		pp.Triggered:Connect(function(player)
+			local total = FishingService.sellAll(player)
+			if total > 0 then
+				send(player, "Message", `Vendu pour {total} pièces.`)
+			else
+				send(player, "Message", "Ton sac est vide.")
+			end
+		end)
+	end
+end
+
+function FishingService.start()
+	for _, spot in CollectionService:GetTagged("FishingSpot") do
+		bindSpot(spot)
+	end
+	CollectionService:GetInstanceAddedSignal("FishingSpot"):Connect(bindSpot)
+	for _, counter in CollectionService:GetTagged("Merchant") do
+		bindMerchant(counter)
+	end
+	CollectionService:GetInstanceAddedSignal("Merchant"):Connect(bindMerchant)
+
+	Remotes.event("ReelResult").OnServerEvent:Connect(onReelResult)
+
+	Players.PlayerRemoving:Connect(function(player)
+		endSession(player)
+		lastCast[player] = nil
+	end)
+end
+
+return FishingService

@@ -9,6 +9,8 @@ local RunService = game:GetService("RunService")
 local EVENTS = {
 	"DataChanged", -- serveur -> client : (key: string, value: any)
 	"Announce", -- serveur -> clients : (message: string, color: Color3?)
+	"FishingState", -- serveur -> client : (state: "Waiting" | "Bite" | "Result" | "Escaped" | "Message", payload: any?)
+	"ReelResult", -- client -> serveur : (success: boolean) à la fin du mini-jeu
 }
 
 local FUNCTIONS = {
