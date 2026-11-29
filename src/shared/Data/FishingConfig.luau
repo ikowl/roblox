@@ -12,8 +12,6 @@ local FishingConfig = {
 	castCooldown = 1,
 	-- Distance max entre le joueur et son point de pêche pendant la pêche.
 	maxDistanceFromSpot = 25,
-	-- Taille max du sac.
-	maxInventory = 50,
 
 	-- Mini-jeu : la zone du joueur doit suivre le poisson.
 	minigame = {

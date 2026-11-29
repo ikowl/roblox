@@ -1,5 +1,5 @@
 --!strict
--- HUD provisoire : pièces, niveau, sac, messages, fenêtre de prise et liste du sac.
+-- HUD provisoire : pièces, niveau, aquarium, messages, fenêtre de prise et liste de l'aquarium.
 -- Construit en code pour le prototype ; sera remplacé par les maquettes Figma.
 
 local Players = game:GetService("Players")
@@ -12,6 +12,7 @@ local Mutations = require(Shared.Data.Mutations)
 local FishingConfig = require(Shared.Data.FishingConfig)
 local Lookup = require(Shared.Data.Lookup)
 local Pricing = require(Shared.Util.Pricing)
+local Aquarium = require(Shared.Util.Aquarium)
 
 local Hud = {}
 
@@ -69,7 +70,7 @@ function Hud.create(): ScreenGui
 		Name = "Stats",
 		AnchorPoint = Vector2.new(0, 0),
 		Position = UDim2.new(0, 12, 0, 12),
-		Size = UDim2.new(0, 320, 0, 28),
+		Size = UDim2.new(0, 480, 0, 28),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "",
 	})
@@ -114,12 +115,12 @@ function Hud.create(): ScreenGui
 	bagButton.Name = "BagButton"
 	bagButton.AnchorPoint = Vector2.new(1, 0)
 	bagButton.Position = UDim2.new(1, -12, 0, 12)
-	bagButton.Size = UDim2.new(0, 130, 0, 40)
+	bagButton.Size = UDim2.new(0, 180, 0, 40)
 	bagButton.BackgroundColor3 = Color3.fromRGB(40, 90, 140)
 	bagButton.Font = Enum.Font.GothamBold
 	bagButton.TextColor3 = Color3.new(1, 1, 1)
 	bagButton.TextScaled = true
-	bagButton.Text = "Sac"
+	bagButton.Text = "Aquarium"
 	bagButton.Parent = gui
 	corner(bagButton)
 
@@ -158,7 +159,10 @@ function Hud.setStats(data: any)
 		return
 	end
 	statsLabel.Text = `{data.coins} pièces   Niv. {data.level} ({data.xp}/{FishingConfig.xpToNextLevel(data.level)} XP)`
-	bagButton.Text = `Sac {#data.inventory}/{FishingConfig.maxInventory}`
+	bagButton.Text = `Aquarium {#data.inventory}/{Aquarium.capacity(data.aquariumLevel)}`
+	if #data.dishes > 0 then
+		statsLabel.Text ..= `   Sushis prêts : {#data.dishes}`
+	end
 end
 
 function Hud.setInventory(items: { any })
@@ -168,7 +172,7 @@ function Hud.setInventory(items: { any })
 		end
 	end
 	if #items == 0 then
-		label(bagFrame, { Size = UDim2.new(1, 0, 0, 24), Font = Enum.Font.Gotham, Text = "Sac vide" })
+		label(bagFrame, { Size = UDim2.new(1, 0, 0, 24), Font = Enum.Font.Gotham, Text = "Aquarium vide" })
 		return
 	end
 	-- Plus récentes en haut.
