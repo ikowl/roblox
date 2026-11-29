@@ -120,3 +120,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - Nouvelles crates : `Tide` (8 000 pièces, compagnons), `SirenChest` et `KrakenWreck` (événement, ouvertes depuis l'inventaire ; `CrateService.give(player, id, 1)` quand la sirène/le Kraken les donneront).
 - Serveur : `CompanionService.multiplier(player, champ)` ; remote `EquipCompanion(id) -> (ok, message)`.
 - Récompense de type `Companion` dans `OpenCrate` : `refund` = pièces rendues pour un doublon.
+
+## Produits cosmétiques (Robux)
+
+- `Products.cosmeticPacks` : cosmétiques en achat direct ; `Pass.cosmetics` : cosmétiques offerts par une passe. `ProductService` les ajoute à `data.cosmetics`. Style seulement, aucun bonus de jeu.

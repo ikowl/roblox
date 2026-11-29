@@ -22,7 +22,19 @@ local CrateService = require(script.Parent.CrateService)
 
 local ProductService = {}
 
+local Lookup = require(Shared.Data.Lookup)
+
 local owned: { [Player]: { [string]: boolean } } = {}
+
+-- Donne des cosmétiques (sans doublon : on ne fait qu'ajouter ce qui manque).
+local function giveCosmetics(player: Player, ids: { string })
+	DataService.update(player, "cosmetics", function(cosmetics)
+		for _, id in ids do
+			cosmetics[id] = true
+		end
+		return cosmetics
+	end)
+end
 
 local function setOwned(player: Player, passKey: string)
 	local set = owned[player]
@@ -32,6 +44,11 @@ local function setOwned(player: Player, passKey: string)
 	end
 	set[passKey] = true
 	player:SetAttribute(`Pass_{passKey}`, true)
+	for _, pass in Products.passes do
+		if pass.id == passKey and pass.cosmetics then
+			giveCosmetics(player, pass.cosmetics)
+		end
+	end
 end
 
 local function loadPasses(player: Player)
@@ -76,6 +93,12 @@ local function grant(player: Player, productId: number): boolean
 			return true
 		end
 	end
+	for _, pack in Products.cosmeticPacks do
+		if pack.productId == productId then
+			giveCosmetics(player, pack.cosmetics)
+			return true
+		end
+	end
 	for _, pack in Products.cratePacks do
 		if pack.productId == productId then
 			for crateId, amount in pack.crates do
@@ -114,6 +137,17 @@ end
 function ProductService.start()
 	for _, pack in Products.coinPacks do
 		assert(pack.productId == 0 or pack.coins > 0, `pack {pack.id} invalide`)
+	end
+
+	for _, pack in Products.cosmeticPacks do
+		for _, id in pack.cosmetics do
+			assert(Lookup.Cosmetics[id], `pack {pack.id} : cosmétique inconnu {id}`)
+		end
+	end
+	for _, pass in Products.passes do
+		for _, id in pass.cosmetics or {} do
+			assert(Lookup.Cosmetics[id], `passe {pass.id} : cosmétique inconnu {id}`)
+		end
 	end
 
 	MarketplaceService.ProcessReceipt = processReceipt

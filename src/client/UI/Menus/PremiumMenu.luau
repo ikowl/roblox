@@ -188,11 +188,35 @@ local function renderCollection(data: any)
 	local p = pages.Collection
 	clear(p)
 	local cards: { GuiObject } = {}
+	-- Cosmétiques en achat direct (sans hasard), puis la collection du joueur.
+	for i, pack in Products.cosmeticPacks do
+		local all = true
+		for _, id in pack.cosmetics do
+			all = all and data.cosmetics[id] == true
+		end
+		local first = Lookup.Cosmetics[pack.cosmetics[1]]
+		local f = card(p, 76, i, c.gold)
+		table.insert(cards, f)
+		local ball = Kit.frame(f, { Position = UDim2.fromOffset(14, 14), Size = UDim2.fromOffset(48, 48), BackgroundColor3 = if first then first.color else c.night })
+		Kit.corner(ball, 24)
+		Kit.stroke(ball, Color3.fromRGB(8, 14, 28), 3, 0.1)
+		Kit.text(f, { Position = UDim2.fromOffset(76, 10), Size = UDim2.new(1, -260, 0, 26), Text = pack.name, TextSize = 20, Font = Kit.fonts.title, TextWrapped = false })
+		Kit.text(f, { Position = UDim2.fromOffset(76, 40), Size = UDim2.new(1, -260, 0, 20), Text = "Achat direct, sans hasard · style seulement", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.gold, TextWrapped = false })
+		if all then
+			local tag = Kit.button(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(170, 48), Text = "Possédé", BackgroundColor3 = c.good })
+			Kit.setEnabled(tag, false, c.good)
+			tag.BackgroundColor3 = c.good
+		else
+			robuxButton(f, pack.robux, pack.productId, function()
+				MarketplaceService:PromptProductPurchase(player, pack.productId)
+			end)
+		end
+	end
 	for i, cosmetic in Cosmetics do
 		local has = data.cosmetics[cosmetic.id] == true
 		local equipped = data.equippedBobber == cosmetic.id
 		local rarity = Rarities[cosmetic.rarity]
-		local f = card(p, 76, i, if equipped then c.good elseif has then rarity.color else c.locked)
+		local f = card(p, 76, 100 + i, if equipped then c.good elseif has then rarity.color else c.locked)
 		table.insert(cards, f)
 		local ball = Kit.frame(f, { Position = UDim2.fromOffset(14, 14), Size = UDim2.fromOffset(48, 48), BackgroundColor3 = if has then cosmetic.color else c.night })
 		Kit.corner(ball, 24)
