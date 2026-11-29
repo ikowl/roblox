@@ -16,10 +16,7 @@ local Lookup = require(Shared.Data.Lookup)
 local Rarities = require(Shared.Data.Rarities)
 local FishArt = require(Shared.Art.FishArt)
 local VoxelModel = require(Shared.Art.VoxelModel)
-<<<<<<< HEAD
 local RarityFx = require(Shared.Art.RarityFx)
-=======
->>>>>>> 163945398ccdaa94dc51128aa89ee2dbf77792bf
 local Sounds = require(Shared.Art.Sounds)
 
 local player = Players.LocalPlayer
@@ -76,7 +73,6 @@ local function splash(position: Vector3, amount: number, big: boolean)
 	Sounds.play(if big then "BigSplash" else "Splash", p)
 end
 
-<<<<<<< HEAD
 local function catchLength(weightKg: number): number
 	return math.clamp(1.5 + math.sqrt(weightKg) * 1.2, 2, 10)
 end
@@ -98,14 +94,6 @@ local function shakeCamera(duration: number, strength: number)
 		local k = strength * (1 - t / duration)
 		camera.CFrame *= CFrame.Angles(math.rad(math.random(-10, 10) / 10 * k), math.rad(math.random(-10, 10) / 10 * k), 0)
 	end)
-=======
-local function catchLength(catchId: string, weightKg: number): number
-	local catch = Lookup.Catches[catchId]
-	local rarity = catch and Rarities[catch.rarity]
-	local boss = rarity ~= nil and rarity.order >= 5
-	local length = (1.5 + math.sqrt(weightKg) * 1.2) * (if boss then 1.5 else 1)
-	return math.clamp(length, 2, 14)
->>>>>>> 163945398ccdaa94dc51128aa89ee2dbf77792bf
 end
 
 -- La prise jaillit de l'eau au bouchon, monte devant le joueur, tourne, puis replonge.
@@ -122,11 +110,7 @@ local function showcase(result: any)
 		return
 	end
 
-<<<<<<< HEAD
 	local length = catchLength(item.weightKg) * RarityFx.sizeMultiplier(catch.rarity, item.mutation)
-=======
-	local length = catchLength(catch.id, item.weightKg)
->>>>>>> 163945398ccdaa94dc51128aa89ee2dbf77792bf
 	local big = rarity.order >= 4
 	local origin = lastBobber or (root.Position + root.CFrame.LookVector * 12)
 	origin = Vector3.new(origin.X, WATER_Y - 1, origin.Z)
@@ -136,7 +120,6 @@ local function showcase(result: any)
 
 	local model = FishArt.build(catch.id, length)
 	model.Parent = Workspace
-<<<<<<< HEAD
 	local stopFx = RarityFx.apply(model, catch.rarity, item.mutation)
 
 	splash(origin, if big then 60 else 25, big)
@@ -144,28 +127,6 @@ local function showcase(result: any)
 	if rarity.order >= 6 then
 		shakeCamera(0.8, 0.6)
 	end
-=======
-	local primary = model.PrimaryPart :: BasePart
-	local attachment = Instance.new("Attachment")
-	attachment.Parent = primary
-	local sparkle = Instance.new("ParticleEmitter")
-	sparkle.Color = ColorSequence.new(rarity.color)
-	sparkle.LightEmission = 1
-	sparkle.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
-	sparkle.Lifetime = NumberRange.new(0.5, 1)
-	sparkle.Speed = NumberRange.new(2, 5)
-	sparkle.SpreadAngle = Vector2.new(180, 180)
-	sparkle.Rate = 10 + rarity.order * 8
-	sparkle.Parent = attachment
-	local glow = Instance.new("PointLight")
-	glow.Color = rarity.color
-	glow.Range = 6 + length
-	glow.Brightness = if big then 3 else 1.5
-	glow.Parent = primary
-
-	splash(origin, if big then 60 else 25, big)
-	Sounds.play(if rarity.order >= 5 then "Legendary" else "Catch")
->>>>>>> 163945398ccdaa94dc51128aa89ee2dbf77792bf
 
 	-- Orientation : le poisson regarde de côté pour le joueur (profil), le nez suit la trajectoire.
 	local side = faceDir:Cross(Vector3.yAxis)
@@ -194,10 +155,7 @@ local function showcase(result: any)
 		else
 			connection:Disconnect()
 			splash(origin, 15, false)
-<<<<<<< HEAD
 			stopFx()
-=======
->>>>>>> 163945398ccdaa94dc51128aa89ee2dbf77792bf
 			model:Destroy()
 			return
 		end
