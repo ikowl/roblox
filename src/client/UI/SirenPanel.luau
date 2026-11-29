@@ -24,7 +24,10 @@ local function label(parent: Instance, props: { [string]: any }): TextLabel
 	l.BackgroundTransparency = 1
 	l.Font = Enum.Font.Gotham
 	l.TextColor3 = Color3.new(1, 1, 1)
-	l.TextScaled = true
+	l.TextScaled = false
+	l.TextWrapped = true
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextYAlignment = Enum.TextYAlignment.Top
 	for key, value in props do
 		(l :: any)[key] = value
 	end
@@ -49,8 +52,8 @@ function SirenPanel.create(gui: ScreenGui, callback: (string) -> ())
 	stroke.Thickness = 2
 	stroke.Parent = panel
 
-	label(panel, { Position = UDim2.new(0, 14, 0, 10), Size = UDim2.new(1, -28, 0, 30), Font = Enum.Font.GothamBold, Text = "La sirène accepte ton offrande" })
-	label(panel, { Position = UDim2.new(0, 14, 0, 44), Size = UDim2.new(1, -28, 0, 20), TextColor3 = Color3.fromRGB(190, 230, 235), Text = "Choisis ta bénédiction (le plat est offert)." })
+	label(panel, { Position = UDim2.new(0, 14, 0, 10), Size = UDim2.new(1, -28, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, Text = "La sirène accepte ton offrande" })
+	label(panel, { Position = UDim2.new(0, 14, 0, 44), Size = UDim2.new(1, -28, 0, 20), TextSize = 15, TextColor3 = Color3.fromRGB(190, 230, 235), Text = "Choisis ta bénédiction (le plat est offert)." })
 
 	list = Instance.new("Frame")
 	list.BackgroundTransparency = 1
@@ -74,13 +77,13 @@ function SirenPanel.show(ids: { string })
 		if blessing then
 			local b = Instance.new("TextButton")
 			b.LayoutOrder = i
-			b.Size = UDim2.new(1, 0, 0, 62)
+			b.Size = UDim2.new(1, 0, 0, 68)
 			b.BackgroundColor3 = Color3.fromRGB(30, 110, 130)
 			b.Text = ""
 			b.Parent = list
 			corner(b, 10)
-			label(b, { Position = UDim2.new(0, 12, 0, 6), Size = UDim2.new(1, -24, 0, 22), Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Text = blessing.name })
-			label(b, { Position = UDim2.new(0, 12, 0, 32), Size = UDim2.new(1, -24, 0, 24), TextColor3 = Color3.fromRGB(205, 240, 240), TextXAlignment = Enum.TextXAlignment.Left, Text = blessing.description })
+			label(b, { Position = UDim2.new(0, 12, 0, 6), Size = UDim2.new(1, -24, 0, 22), Font = Enum.Font.GothamBold, TextSize = 18, Text = blessing.name })
+			label(b, { Position = UDim2.new(0, 12, 0, 34), Size = UDim2.new(1, -24, 0, 28), TextSize = 14, TextColor3 = Color3.fromRGB(205, 240, 240), Text = blessing.description })
 			b.Activated:Connect(function()
 				onChoose(id)
 			end)
