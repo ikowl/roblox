@@ -18,6 +18,12 @@ export type Dish = {
 	price: number, -- fixé à la cuisson
 }
 
+export type AbilityState = {
+	readyAt: number, -- os.time() où le talent est de nouveau disponible
+	expiresAt: number, -- fin de l'effet (talents à durée)
+	charges: number, -- usages restants (talents à usages)
+}
+
 export type PlayerData = {
 	coins: number,
 	tutorialStep: string, -- id de l'étape en cours (Data/Tutorial), "Done" une fois fini
@@ -25,6 +31,7 @@ export type PlayerData = {
 	xp: number,
 	classId: string,
 	classLevels: { [string]: number },
+	abilities: { [string]: AbilityState }, -- talents de classe (recharge et effet en cours)
 	equippedRodId: string,
 	ownedRods: { [string]: boolean },
 	baits: { [string]: number },
@@ -50,6 +57,7 @@ local PlayerTemplate: PlayerData = {
 	xp = 0,
 	classId = "Angler",
 	classLevels = { Angler = 1 },
+	abilities = {},
 	equippedRodId = "Starter",
 	ownedRods = { Starter = true },
 	baits = { Worm = 10 },

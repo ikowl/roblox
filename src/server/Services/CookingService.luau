@@ -22,6 +22,7 @@ local Remotes = require(Shared.Net.Remotes)
 
 local DataService = require(script.Parent.DataService)
 local ProductService = require(script.Parent.ProductService)
+local AbilityService = require(script.Parent.AbilityService)
 local FishingService = require(script.Parent.FishingService)
 
 local CookingService = {}
@@ -76,11 +77,12 @@ local function buyIngredient(player: Player, ingredientId: unknown): (boolean, s
 	if not data or not ingredient then
 		return false, "Ingrédient inconnu."
 	end
-	if data.coins < ingredient.price then
-		return false, `Il faut {ingredient.price} pièces.`
+	local price = math.max(1, math.floor(ingredient.price * (classOf(data).passive.ingredientDiscount or 1) + 0.5))
+	if data.coins < price then
+		return false, `Il faut {price} pièces.`
 	end
 	DataService.update(player, "coins", function(coins)
-		return coins - ingredient.price
+		return coins - price
 	end)
 	DataService.update(player, "ingredients", function(ingredients)
 		ingredients[ingredient.id] = (ingredients[ingredient.id] or 0) + ingredient.buyAmount
@@ -154,7 +156,8 @@ local function finishCooking(player: Player, scores: unknown): (any, string?)
 
 	local class = classOf(data)
 	local quality = CookingConfig.minQuality + (CookingConfig.maxQuality - CookingConfig.minQuality) * rating
-	quality = math.min(quality * (class.passive.cookQuality or 1), CookingConfig.maxQuality)
+	quality = math.min(quality * (class.passive.cookQuality or 1) * AbilityService.multiplier(player, "cookQuality"), CookingConfig.maxQuality)
+	AbilityService.consumeUnit(player, "Cook")
 	quality = math.floor(quality * 100 + 0.5) / 100
 	local dish = {
 		uid = HttpService:GenerateGUID(false),
@@ -191,7 +194,8 @@ function CookingService.sellDishes(player: Player): number
 	for _, dish in data.dishes do
 		total += dish.price
 	end
-	total = math.floor(total * (classOf(data).passive.sellMultiplier or 1) * ProductService.multiplier(player, "sell"))
+	total = math.floor(total * (classOf(data).passive.sellMultiplier or 1) * ProductService.multiplier(player, "sell") * AbilityService.multiplier(player, "sellMultiplier"))
+	AbilityService.consumeUnit(player, "Sale")
 	DataService.update(player, "dishes", function()
 		return {}
 	end)

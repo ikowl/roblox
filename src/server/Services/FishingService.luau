@@ -27,6 +27,7 @@ local Remotes = require(Shared.Net.Remotes)
 
 local DataService = require(script.Parent.DataService)
 local ProductService = require(script.Parent.ProductService)
+local AbilityService = require(script.Parent.AbilityService)
 
 local FishingService = {}
 
@@ -192,7 +193,7 @@ local function onCast(player: Player, spot: BasePart)
 
 	local rod = Lookup.Rods[data.equippedRodId] or Lookup.Rods.Starter
 	local class = classOf(data)
-	local luck = rod.luck * (class.passive.luckMultiplier or 1) * ProductService.multiplier(player, "luck")
+	local luck = rod.luck * (class.passive.luckMultiplier or 1) * ProductService.multiplier(player, "luck") * AbilityService.multiplier(player, "luckMultiplier")
 	local lureSpeed = rod.lureSpeed
 
 	-- Utilise un appât s'il en reste (le premier disponible dans l'ordre de la table).
@@ -246,7 +247,7 @@ local function onCast(player: Player, spot: BasePart)
 		session.biteAt = os.clock()
 		session.reelParams = {
 			duration = FishingConfig.reelTimeout,
-			zoneWidth = math.clamp(cfg.zoneWidth * rod.control / hookDifficulty, 0.1, 0.6),
+			zoneWidth = math.clamp(cfg.zoneWidth * rod.control / hookDifficulty * AbilityService.multiplier(player, "skillWidth"), 0.1, 0.6),
 			fishSpeed = cfg.fishSpeed * (1 + 0.15 * (luck - 1)),
 			startProgress = cfg.startProgress,
 			gainPerSecond = cfg.gainPerSecond,
@@ -282,7 +283,8 @@ local function onReelResult(player: Player, success: unknown)
 		return
 	end
 	local class = classOf(data)
-	local catch = rollCatch(session.worldId, session.luck, class.passive.treasureMultiplier or 1)
+	local treasure = (class.passive.treasureMultiplier or 1) * AbilityService.multiplier(player, "treasureMultiplier")
+	local catch = rollCatch(session.worldId, session.luck, treasure)
 	if not catch then
 		send(player, "Escaped")
 		return
@@ -314,11 +316,12 @@ local function onReelResult(player: Player, success: unknown)
 			return records
 		end)
 	end
-	local xp = math.floor((FishingConfig.xpByRarity[catch.rarity] or 0) * (class.passive.xpMultiplier or 1) * ProductService.multiplier(player, "xp"))
+	local xp = math.floor((FishingConfig.xpByRarity[catch.rarity] or 0) * (class.passive.xpMultiplier or 1) * ProductService.multiplier(player, "xp") * AbilityService.multiplier(player, "xpMultiplier"))
+	AbilityService.consumeUnit(player, "Catches")
 	FishingService.addXp(player, xp)
 
 	-- « 1 chance sur N » de cette prise (mutation comprise), affichée au joueur et à tout le serveur.
-	local oneIn = Odds.oneIn(catch.id, item.mutation, session.luck, class.passive.treasureMultiplier or 1)
+	local oneIn = Odds.oneIn(catch.id, item.mutation, session.luck, treasure)
 	send(player, "Result", { item = item, isNew = isNew, isRecord = isRecord, xp = xp, oneIn = oneIn })
 
 	local rarity = Rarities[catch.rarity]
@@ -379,7 +382,7 @@ function FishingService.sellAll(player: Player): number
 	for _, item in data.inventory do
 		total += Pricing.catchValue(item)
 	end
-	total = math.floor(total * FishingConfig.rawSellMultiplier * (class.passive.sellMultiplier or 1) * ProductService.multiplier(player, "sell"))
+	total = math.floor(total * FishingConfig.rawSellMultiplier * (class.passive.sellMultiplier or 1) * ProductService.multiplier(player, "sell") * AbilityService.multiplier(player, "sellMultiplier"))
 	-- Vider le sac et créditer dans la même étape serveur, sans attente entre les deux.
 	DataService.update(player, "inventory", function()
 		return {}
@@ -387,6 +390,7 @@ function FishingService.sellAll(player: Player): number
 	DataService.update(player, "coins", function(coins)
 		return coins + total
 	end)
+	AbilityService.consumeUnit(player, "Sale")
 	return total
 end
 

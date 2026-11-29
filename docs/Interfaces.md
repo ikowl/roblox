@@ -104,3 +104,10 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Odds.boost(order, luck) -> number` : bonus de chance sur le poids d'une rareté, plafonné par `FishingConfig.maxLuckBoost` (25). `FishingService.rollCatch` et `Odds` l'utilisent tous les deux.
 - `FishingConfig.reveal.global` (10 M) : à partir de cette chance, annonce à tous les serveurs via MessagingService (sujet `AbyssesRareCatch`).
 - 4 prises ajoutées à la Baie des débuts : Dorade céleste (Divin), Méduse nébuleuse (Cosmique), Raie fantôme (Secret), Le Premier Poisson (Abyssal). Art provisoire (forme par défaut).
+
+## Talents de classe
+
+- `Classes[...].activeAbility` : `{ id, name, description, cooldownSeconds, unit ("Time" | "Catches" | "Sale" | "Cook"), amount, effect }`. Nouveaux bonus passifs : `aquariumIncome`, `ingredientDiscount`.
+- Donnée joueur `abilities` : `{ [abilityId] = { readyAt, expiresAt, charges } }`.
+- Serveur : `AbilityService.multiplier(player, champ) -> number` (champs : `luckMultiplier`, `treasureMultiplier`, `sellMultiplier`, `cookQuality`, `skillWidth`, `xpMultiplier`) ; `AbilityService.consumeUnit(player, "Catches" | "Sale" | "Cook")`.
+- Remote : `UseAbility() -> (ok, message)` ; client : touche R (`AbilityController`).

@@ -19,7 +19,7 @@ local ClassesMenu = {}
 local grid: ScrollingFrame
 local busy = false
 
-local ICONS: { [string]: string } = { Angler = "rod", DeepHunter = "fish", Merchant = "coin", TreasureSeeker = "crate", Chef = "chef", Alchemist = "gift" }
+local ICONS: { [string]: string } = { Angler = "rod", DeepHunter = "fish", Merchant = "coin", TreasureSeeker = "crate", Chef = "chef", Alchemist = "gift", Pirate = "crate", Lunar = "star", Tamer = "fish", Explorer = "star" }
 
 -- Lignes lisibles pour chaque bonus passif de la classe.
 local function bonusLines(passive: { [string]: number }): { string }
@@ -50,6 +50,12 @@ local function bonusLines(passive: { [string]: number }): { string }
 	end)
 	add("hookDifficulty", function(v)
 		return `Ferrage {Kit.bonus(v)} plus dur`
+	end)
+	add("aquariumIncome", function(v)
+		return `Aquarium : {v} pièce/min par prise`
+	end)
+	add("ingredientDiscount", function(v)
+		return `Ingrédients {math.floor((1 - v) * 100 + 0.5)} % moins chers`
 	end)
 	return lines
 end
@@ -94,7 +100,7 @@ local function render(data: any)
 
 		Kit.text(card, { Position = UDim2.fromOffset(12, 58), Size = UDim2.new(1, -24, 0, 34), Text = class.description, TextSize = 14, TextColor3 = c.sand })
 		local lines = bonusLines(class.passive :: any)
-		table.insert(lines, `Talent : {class.activeAbility.name} (bientôt)`)
+		table.insert(lines, `Talent (R) : {class.activeAbility.name}`)
 		Kit.text(card, { Position = UDim2.fromOffset(12, 96), Size = UDim2.new(1, -24, 0, 56), Text = "• " .. table.concat(lines, "\n• "), TextSize = 13, Font = Kit.fonts.bold, TextColor3 = c.gold })
 
 		local b = Kit.button(card, {
