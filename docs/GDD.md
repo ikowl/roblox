@@ -10,15 +10,15 @@ Cette note garde seulement les **décisions validées** par Arthur ; le reste vi
 
 ## Vision
 
-Un jeu de pêche où l'on voyage de monde en monde pour compléter un grand codex de prises, avec une classe qui change la façon de pêcher et des crates pour l'équipement et les cosmétiques.
+Pêche et plongée le jour, restaurant de sushis le soir. On remplit son aquarium, on cuisine ses prises en sushis et on les vend pour s'équiper, agrandir son restaurant et débloquer de nouveaux mondes.
 
 ## Boucle principale
 
-1. Lancer la ligne dans un point de pêche.
-2. Attendre la touche, réussir le mini-jeu de ferrage.
-3. Obtenir une prise : poisson, déchet, trésor ou créature, selon monde, appât, météo et heure.
-4. Vendre ou garder, gagner pièces et XP de classe.
-5. Acheter cannes, appâts, crates ; débloquer le monde suivant.
+1. Pêcher (ligne) ou plonger (harpon, à venir).
+2. Les prises vont dans l'aquarium.
+3. Cuisiner les poissons en sushis (mini-jeu de gestes) avec riz et algues.
+4. Vendre les sushis au comptoir (plus tard : servir des clients le soir).
+5. Investir : cannes, aquarium, restaurant, nouveaux mondes.
 
 ## Direction artistique
 
@@ -27,10 +27,11 @@ Poissons et créatures en voxel ou low-poly (Meshy AI, Blender). Une palette par
 ## Décisions validées
 
 - 2026-11-29 : dépôt `ikowl/roblox`, chaîne Rojo + Git + Studio MCP + ProfileStore.
+- 2026-11-29 : boucle pêche/plongée -> aquarium -> cuisine de sushis -> vente. Plongée après le restaurant, en version simple d'abord. L'Alchimiste devient Chef.
 
 ## En attente de décision
 
 - Crates payantes en Robux limitées aux cosmétiques ?
 - Nom « Abysses » et les six mondes ?
 
-Voir aussi : [[Classes]], [[Crates]], [[Economie]], [[Interfaces]], [[Mondes/Baie des débuts]].
+Voir aussi : [[Recettes]], [[Classes]], [[Crates]], [[Economie]], [[Interfaces]], [[Mondes/Baie des débuts]].

@@ -1,6 +1,5 @@
 --!strict
--- Sac : les prises du joueur, en cartes, avec tri et valeur totale.
--- (Quand l'aquarium sera fusionné, ce menu en affichera aussi la capacité.)
+-- Aquarium : les prises crues du joueur, en cartes, avec tri, capacité et sushis prêts.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,7 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Lookup = require(Shared.Data.Lookup)
 local Rarities = require(Shared.Data.Rarities)
 local Mutations = require(Shared.Data.Mutations)
-local FishingConfig = require(Shared.Data.FishingConfig)
+local Aquarium = require(Shared.Util.Aquarium)
 local Pricing = require(Shared.Util.Pricing)
 
 local Kit = require(script.Parent.Parent.Kit)
@@ -78,8 +77,10 @@ local function render(data: any)
 		return a.order > b.order -- récent d'abord
 	end)
 
-	local max = FishingConfig.maxInventory
-	summary.Text = `{#items} / {max} prises   •   valeur totale : {Kit.number(total)} pièces`
+	local max = Aquarium.capacity(data.aquariumLevel or 1)
+	local dishes = data.dishes or {}
+	local dishText = if #dishes > 0 then `   •   {#dishes} sushis prêts` else ""
+	summary.Text = `{#items} / {max} prises   •   valeur : {Kit.number(total)} pièces{dishText}`
 	capacityBar(#items / max)
 	for id, b in sortButtons do
 		b.BackgroundColor3 = if id == sortMode then c.foam else c.sea
@@ -186,7 +187,7 @@ local function build(body: Frame)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.new(0.8, 0, 0, 80),
-		Text = "Ton sac est vide.\nPêche au bout du ponton, puis vends tes prises à Margot !",
+		Text = "Ton aquarium est vide.\nPêche au bout du ponton, puis cuisine tes prises ou vends-les à Margot !",
 		TextSize = 20,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextColor3 = c.muted,
@@ -196,8 +197,8 @@ end
 
 InventoryMenu.menu = {
 	id = "Inventory",
-	title = "Mon sac",
-	icon = "🎒",
+	title = "Mon aquarium",
+	icon = "🐟",
 	accent = c.foam,
 	build = build,
 	refresh = function(data: any)

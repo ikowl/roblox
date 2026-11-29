@@ -35,7 +35,7 @@ local Tutorial = {
 			target = "npc:Captain",
 			lines = {
 				"Ahoy, matelot ! Bienvenue dans la Baie des débuts.",
-				"Ici, on pêche, on remplit son sac, et on vend sa pêche pour s'équiper.",
+				"Ici, on pêche, on remplit son aquarium, et on vend sa pêche pour s'équiper.",
 				"Je vais te montrer. Tu pourras passer le tutoriel quand tu veux.",
 			},
 		},
@@ -54,13 +54,13 @@ local Tutorial = {
 		{
 			id = "Bag",
 			npc = "Captain",
-			objective = "Ouvre ton sac",
+			objective = "Ouvre ton aquarium",
 			complete = "ui",
 			menu = "Inventory",
 			target = "menu:Inventory",
 			lines = {
-				"Belle prise ! Tout ce que tu pêches va dans ton sac.",
-				"Ouvre-le avec le bouton Sac, à gauche de l'écran.",
+				"Belle prise ! Tout ce que tu pêches va dans ton aquarium.",
+				"Ouvre-le avec le bouton Aquarium, à droite de l'écran.",
 			},
 		},
 		{
@@ -71,7 +71,7 @@ local Tutorial = {
 			target = "tag:Merchant",
 			lines = {
 				"Le Capitaine m'envoie un client ? Viens à mon comptoir, sur la plage.",
-				"Je t'achète tout ton sac d'un coup. Les gros et les rares valent plus cher !",
+				"Je t'achète tout ton poisson d'un coup. Les gros et les rares valent plus cher !",
 			},
 		},
 		{
@@ -117,6 +117,7 @@ local Tutorial = {
 			target = "npc:Captain",
 			lines = {
 				"Tu as tout compris, matelot ! Voici de quoi bien démarrer.",
+				"Au restaurant, à l'est du village, tu peux cuisiner tes prises en sushis : ils valent bien plus cher !",
 				"Quand tu seras prêt, vise les crates d'Hector... et le Vieux Brochet. Bonne pêche !",
 			},
 		},

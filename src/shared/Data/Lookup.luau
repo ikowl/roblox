@@ -20,6 +20,8 @@ local Lookup = {
 	Baits = byId(require(Data.Baits)),
 	Classes = byId(require(Data.Classes)),
 	Crates = byId(require(Data.Crates)),
+	Recipes = byId(require(Data.Recipes)),
+	Ingredients = byId(require(Data.Ingredients)),
 }
 
 -- Vérifie au chargement que les tables se référencent correctement : une faute de frappe
@@ -37,6 +39,13 @@ for id, crate in Lookup.Crates do
 		elseif reward.itemType == "Rod" then
 			assert(Lookup.Rods[reward.itemId], `crate {id} : canne inconnue {reward.itemId}`)
 		end
+	end
+end
+
+for id, recipe in Lookup.Recipes do
+	assert(Lookup.Catches[recipe.fish], `recette {id} : poisson inconnu {recipe.fish}`)
+	for ingredientId in recipe.ingredients do
+		assert(Lookup.Ingredients[ingredientId], `recette {id} : ingrédient inconnu {ingredientId}`)
 	end
 end
 

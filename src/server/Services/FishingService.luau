@@ -20,6 +20,7 @@ local FishingConfig = require(Data.FishingConfig)
 local Lookup = require(Data.Lookup)
 local WeightedRandom = require(Shared.Util.WeightedRandom)
 local Pricing = require(Shared.Util.Pricing)
+local Aquarium = require(Shared.Util.Aquarium)
 local Remotes = require(Shared.Net.Remotes)
 
 local DataService = require(script.Parent.DataService)
@@ -130,8 +131,8 @@ local function onCast(player: Player, spot: BasePart)
 	if os.clock() - (lastCast[player] or 0) < FishingConfig.castCooldown then
 		return
 	end
-	if #data.inventory >= FishingConfig.maxInventory then
-		send(player, "Message", "Ton sac est plein : va vendre tes prises au marchand.")
+	if #data.inventory >= Aquarium.capacity(data.aquariumLevel) then
+		send(player, "Message", "Ton aquarium est plein : cuisine ou vends tes prises, ou agrandis-le.")
 		return
 	end
 	local worldId = spot:GetAttribute("World") :: string?
@@ -297,7 +298,7 @@ function FishingService.addXp(player: Player, amount: number)
 	end
 end
 
--- Vend tout le sac. Renvoie le total gagné.
+-- Vend tout le poisson cru de l'aquarium. Renvoie le total gagné.
 function FishingService.sellAll(player: Player): number
 	local data = DataService.get(player)
 	if not data or #data.inventory == 0 then
@@ -308,7 +309,7 @@ function FishingService.sellAll(player: Player): number
 	for _, item in data.inventory do
 		total += Pricing.catchValue(item)
 	end
-	total = math.floor(total * (class.passive.sellMultiplier or 1))
+	total = math.floor(total * FishingConfig.rawSellMultiplier * (class.passive.sellMultiplier or 1))
 	-- Vider le sac et créditer dans la même étape serveur, sans attente entre les deux.
 	DataService.update(player, "inventory", function()
 		return {}
@@ -339,7 +340,7 @@ local function bindMerchant(counter: Instance)
 			if total > 0 then
 				send(player, "Message", `Vendu pour {total} pièces.`)
 			else
-				send(player, "Message", "Ton sac est vide.")
+				send(player, "Message", "Ton aquarium est vide.")
 			end
 		end)
 	end

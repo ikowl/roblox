@@ -53,10 +53,10 @@ local Npcs: { Npc } = {
 		lines = {
 			"Plus le poisson est lourd, plus je paie !",
 			"Une prise dorée ? Je te l'achète cinq fois plus cher.",
-			"Utilise le comptoir pour me vendre tout ton sac d'un coup.",
+			"Utilise le comptoir pour me vendre tout ton poisson cru d'un coup. Cuisiné, il vaut plus !",
 		},
 		action = "Inventory",
-		actionLabel = "Voir mon sac",
+		actionLabel = "Voir l'aquarium",
 	},
 	{
 		id = "Hector",

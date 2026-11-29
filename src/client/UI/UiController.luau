@@ -5,7 +5,7 @@
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local FishingConfig = require(ReplicatedStorage:WaitForChild("Shared").Data.FishingConfig)
+local Aquarium = require(ReplicatedStorage:WaitForChild("Shared").Util.Aquarium)
 
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
@@ -26,7 +26,7 @@ local c = Kit.colors
 
 -- id, menu, touche, libellé court du bouton
 local LAYOUT: { { id: string, menu: any, key: Enum.KeyCode, label: string } } = {
-	{ id = "Inventory", menu = InventoryMenu.menu, key = Enum.KeyCode.Q, label = "Sac" },
+	{ id = "Inventory", menu = InventoryMenu.menu, key = Enum.KeyCode.Q, label = "Aquarium" },
 	{ id = "Shop", menu = ShopMenu.menu, key = Enum.KeyCode.B, label = "Boutique" },
 	{ id = "Crates", menu = CratesMenu.menu, key = Enum.KeyCode.V, label = "Crates" },
 	{ id = "Codex", menu = CodexMenu.menu, key = Enum.KeyCode.C, label = "Codex" },
@@ -35,7 +35,7 @@ local LAYOUT: { { id: string, menu: any, key: Enum.KeyCode, label: string } } = 
 
 local function updateBadges(data: any)
 	local count = #data.inventory
-	local max = FishingConfig.maxInventory
+	local max = Aquarium.capacity(data.aquariumLevel or 1)
 	if count >= max then
 		Hud.setBadge("Inventory", "PLEIN", c.bad)
 	elseif count > 0 then

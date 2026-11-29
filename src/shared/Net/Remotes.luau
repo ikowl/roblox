@@ -12,6 +12,7 @@ local EVENTS = {
 	"Announce", -- serveur -> clients : (message: string, color: Color3?)
 	"FishingState", -- serveur -> client : (state: "Waiting" | "Bite" | "Result" | "Escaped" | "Message", payload: any?)
 	"ReelResult", -- client -> serveur : (success: boolean) à la fin du mini-jeu
+	"OpenKitchen", -- serveur -> client : () le joueur a utilisé le plan de travail
 }
 
 local FUNCTIONS = {
@@ -22,6 +23,9 @@ local FUNCTIONS = {
 	"TutorialAdvance", -- client -> serveur : (stepId) -> boolean ; seulement les étapes "talk" et "ui"
 	"TutorialSkip", -- client -> serveur : () -> boolean
 	"GetData", -- client -> serveur : () -> PlayerData
+	"BuyIngredient", -- client -> serveur : (ingredientId) -> (ok: boolean, message: string)
+	"StartCooking", -- client -> serveur : (recipeId) -> (params | nil, message: string?)
+	"FinishCooking", -- client -> serveur : (scores: { number }) -> (dish | nil, message: string?)
 }
 
 local FOLDER_NAME = "Remotes"

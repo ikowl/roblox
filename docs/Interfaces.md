@@ -17,6 +17,10 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `OpenCrate` | client → serveur | `(crateId) -> (reward?, message)` ; `reward = {itemType, itemId, amount, refund?}` |
 | `TutorialAdvance` | client → serveur | `(stepId) -> boolean` ; seulement les étapes `talk` et `ui` |
 | `TutorialSkip` | client → serveur | `() -> boolean` |
+| `OpenKitchen` | serveur → client | `()` : le joueur a utilisé le plan de travail |
+| `BuyIngredient` | client → serveur | `(ingredientId) -> (ok, message)` |
+| `StartCooking` | client → serveur | `(recipeId) -> (params?, erreur?)` ; réserve le meilleur poisson |
+| `FinishCooking` | client → serveur | `(scores) -> (plat?, erreur?)` ; une note 0-1 par geste |
 | `ReelResult` | client → serveur | `(success: boolean)` ; refusé si moins de `minReelSeconds` ou après `reelTimeout` |
 
 ## DataService (serveur)
@@ -38,12 +42,18 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `ShopService.buy(player, kind, id, amount?) -> (ok, message)`, `ShopService.equipRod(player, rodId)`, `ShopService.chooseClass(player, classId)`.
 - `CrateService.open(player, crateId) -> (reward?, message)` : paie en pièces, tire avec `WeightedRandom`, donne la récompense.
 - `TutorialService` : étape en cours dans `PlayerData.tutorialStep` (étapes dans `Data/Tutorial.luau`). Les étapes `catch`, `sell`, `buyBait` se valident toutes seules d'après les données du joueur.
+## CookingService (serveur)
+
+- `CookingService.sellDishes(player) -> number` : vend tous les plats prêts.
+- `CookingService.upgradeAquarium(player) -> (ok, message)`.
+- Tags avec ProximityPrompt : `Kitchen`, `SushiCounter`, `AquariumTank`.
 
 ## Mondes (`src/server/Worlds`)
 
 - `Guides.start()` : construit les PNJ de `Data/Npcs.luau` (appelé par `TutorialService`). Un modèle `Npc_<id>` posé dans Workspace, ou `ReplicatedStorage.Assets.Npcs.<id>`, remplace le PNJ généré. Tag `Npc`, attribut `NpcId`, prompt « Parler ».
 
 - `StarterBay.start()` : construit le décor provisoire, sauf si un modèle `StarterBay` existe déjà dans Workspace.
+- `Restaurant.start()` : plan de travail, comptoir et aquarium (plateforme 15 x 13 en (19,5 ; 2,5), à l'est du village), sauf si un modèle `Restaurant` existe déjà.
 
 ## DataController (client)
 
@@ -55,25 +65,33 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Lookup.Catches[id]`, `Lookup.Worlds[id]`, `Lookup.Rods[id]`, `Lookup.Baits[id]`, `Lookup.Classes[id]`, `Lookup.Crates[id]`.
 - `Rarities[id]` (avec `order`), `Mutations` (liste), `FishingConfig` (réglages de pêche, `xpToNextLevel(level)`).
 - `Util/Pricing.catchValue(item) -> number` : valeur d'une prise, sans bonus de classe.
+- `Util/Aquarium.capacity(level)`, `Util/Aquarium.upgradePrice(level)`.
+- `Recipes`, `Ingredients`, `CookingConfig` ; `Lookup.Recipes[id]`, `Lookup.Ingredients[id]`.
 
 ## UI (client)
 
 - `Hud.create()`, `Hud.setStats(data)`, `Hud.setInventory(items)`, `Hud.setStatus(text, duration?)`, `Hud.announce(text, color?)`, `Hud.showCatch(result)`.
 - `ReelMinigame.run(gui, params) -> boolean`.
+- `CookingMinigame.run(gui, params) -> { number }`.
+- `KitchenPanel.create(gui, { onBuy, onCook })`, `show(data)`, `hide()`, `refresh(data)`, `isOpen()`.
 
 ## Art (`src/shared/Art`, client et serveur)
 
 - `FishArt.build(catchId, length?) -> Model` : modèle 3D d'une prise, tête vers -Z, à la longueur voulue en studs. Un mesh placé dans `ReplicatedStorage.Assets.Catches.<Id>` remplace le modèle voxel.
 - `FishArt.hasCustomModel(catchId) -> boolean`
+- `Archetypes.<Forme>(look) -> Spec` : 15 formes de base (Fusiform, Tall, Flat, Eel, Round, Shark, Ray, Jelly, Crab, Octopus, Squid, Shell, Boot, Bottle, Chest).
+- `Looks[catchId]` : forme + couleurs + motif de chaque prise ; `Looks.default[kind]` sinon.
+- `RarityFx.apply(model, rarityId, mutationId?) -> stop()` : contour, aura, lumière, yeux lumineux, arc-en-ciel selon la rareté ; couleur ou matière selon la mutation. `RarityFx.sizeMultiplier(rarityId, mutationId?)`.
 - `VoxelModel.build(name, boxes, scale?) -> Model`, `VoxelModel.mirror(boxes, box)`, `VoxelModel.silhouette(model, color, transparency)`, `VoxelModel.fade(model, alpha)`.
 - `Sounds.play(name, at?)`, `Sounds.loop(name)`, `Sounds.stop(name)` : sons par nom, définis dans `Sounds.luau` (id vide = ignoré).
 
 ## Décor (`src/server/Worlds`, serveur)
 
 - `Ambience.apply(worldId)` : lumière, nuages et eau d'un monde.
+- `ArtGallery.start()` : vitrine de tous les modèles au large (x = 220), dans Studio seulement.
 - `Props.palm`, `Props.lighthouse`, `Props.hut`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.rowboat`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables.
 - `Hud.getGui()`, `Hud.toast(text, kind?)`, `Hud.floatText(text, color)`, `Hud.setBadge(menuId, text?, color?)`, `Hud.setHighlight(menuId?)`, `Hud.addMenuButton(...)`, `Hud.getMenuButton(menuId)`.
-- `Menus.open(id)`, `Menus.close()`, `Menus.toggle(id)`, `Menus.current()`, `Menus.opened` (signal). Ids : `Inventory`, `Shop`, `Crates`, `Codex`, `Classes`. Pour ajouter une fenêtre : un fichier dans `UI/Menus/` qui renvoie `{ menu = {id, title, icon, accent, build, refresh} }`, puis une ligne dans `UiController.LAYOUT`.
+- `Menus.open(id)`, `Menus.close()`, `Menus.toggle(id)`, `Menus.current()`, `Menus.opened` (signal). Ids : `Inventory` (affiché « Aquarium »), `Shop`, `Crates`, `Codex`, `Classes`. Pour ajouter une fenêtre : un fichier dans `UI/Menus/` qui renvoie `{ menu = {id, title, icon, accent, build, refresh} }`, puis une ligne dans `UiController.LAYOUT`.
 - `Kit` : couleurs, polices, `Kit.button`, `Kit.text`, `Kit.frame`, `Kit.bar`, `Kit.number`, `Kit.percent`, `Kit.sound`.
 - `Dialog.say(npc, lines, options?)`, `Thumb.create(parent, catchId, discovered)`.
 - `UiController.start()` : démarre le HUD, les menus et le tutoriel (appelé par `init.client.luau` après `FishingController`).
