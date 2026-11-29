@@ -19,7 +19,7 @@ pr: claude/project-thread-v0rczj
 ## Décisions prises
 
 - Le serveur valide lui-même les étapes qui ont de la valeur (prise, vente, achat). Seules « parler » et « ouvrir un menu » sont déclarées par le client, et seulement pour l'étape en cours, après un vrai dialogue pour « parler ».
-- Les raccourcis : I sac, B boutique, V crates, C codex, K classes (F pour parler).
+- Les raccourcis : Q sac, B boutique, V crates, C codex, K classes (F pour parler).
 - Les PNJ peuvent être remplacés par des modèles faits main (`Npc_<id>` ou `ReplicatedStorage.Assets.Npcs.<id>`) sans toucher au code.
 - Le sac affiche toujours `FishingConfig.maxInventory`. Quand l'aquarium (PR 3) sera fusionné, il faudra y brancher `Aquarium.capacity(data.aquariumLevel)` et afficher les sushis.
 

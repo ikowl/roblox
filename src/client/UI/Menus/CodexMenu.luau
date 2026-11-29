@@ -32,23 +32,24 @@ local function render(data: any)
 			child:Destroy()
 		end
 	end
+	local soon = 0
 	for i, world in Worlds do
-		local b = Kit.button(tabs, {
+		if not world.enabled then
+			soon += 1
+			continue
+		end
+		Kit.button(tabs, {
 			Size = UDim2.fromOffset(150, 32),
 			Text = world.name,
 			LayoutOrder = i,
 			BackgroundColor3 = if world.id == currentWorld then c.foam else c.sea,
 		}, function()
-			if world.enabled then
-				currentWorld = world.id
-				render(lastData)
-			end
+			currentWorld = world.id
+			render(lastData)
 		end)
-		if not world.enabled then
-			Kit.setEnabled(b, false)
-			b.Text = `{world.name} (bientôt)`
-			b.Size = UDim2.fromOffset(190, 32)
-		end
+	end
+	if soon > 0 then
+		Kit.text(tabs, { Size = UDim2.fromOffset(200, 32), Text = `+ {soon} mondes bientôt`, TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.muted, TextYAlignment = Enum.TextYAlignment.Center, LayoutOrder = 99 })
 	end
 
 	for _, child in grid:GetChildren() do

@@ -1,5 +1,5 @@
 --!strict
--- HUD : pièces et niveau (en haut au centre, pour ne pas gêner le chat), boutons de menu (à gauche),
+-- HUD : pièces et niveau (en haut au centre, pour ne pas gêner le chat), boutons de menu (à droite, le chat reste libre),
 -- messages, annonces, notifications et fenêtre de prise.
 -- Les fenêtres (sac, boutique, ...) sont dans Menus.luau ; le tutoriel dans TutorialController.luau.
 
@@ -189,8 +189,8 @@ end
 local function buildMenuHolder()
 	menuHolder = Kit.frame(gui, {
 		Name = "MenuButtons",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 10, 0.5, 20),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 60),
 		Size = UDim2.fromOffset(74, 320),
 		BackgroundTransparency = 1,
 	})

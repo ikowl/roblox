@@ -26,7 +26,7 @@ local c = Kit.colors
 
 -- id, menu, touche, libellé court du bouton
 local LAYOUT: { { id: string, menu: any, key: Enum.KeyCode, label: string } } = {
-	{ id = "Inventory", menu = InventoryMenu.menu, key = Enum.KeyCode.I, label = "Sac" },
+	{ id = "Inventory", menu = InventoryMenu.menu, key = Enum.KeyCode.Q, label = "Sac" },
 	{ id = "Shop", menu = ShopMenu.menu, key = Enum.KeyCode.B, label = "Boutique" },
 	{ id = "Crates", menu = CratesMenu.menu, key = Enum.KeyCode.V, label = "Crates" },
 	{ id = "Codex", menu = CodexMenu.menu, key = Enum.KeyCode.C, label = "Codex" },

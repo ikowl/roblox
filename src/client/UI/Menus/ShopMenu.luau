@@ -11,6 +11,7 @@ local ShopConfig = require(Shared.Data.ShopConfig)
 local Remotes = require(Shared.Net.Remotes)
 
 local Hud = require(script.Parent.Parent.Hud)
+local DataController = require(script.Parent.Parent.Parent.Controllers.DataController)
 local Kit = require(script.Parent.Parent.Kit)
 
 local c = Kit.colors
@@ -85,7 +86,7 @@ local function renderRods(data: any)
 
 		local icon = Kit.frame(card, { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(76, 76), BackgroundColor3 = c.night })
 		Kit.corner(icon, 10)
-		Kit.text(icon, { Size = UDim2.fromScale(1, 1), Text = "🎣", TextSize = 40, TextXAlignment = Enum.TextXAlignment.Center, Font = Kit.fonts.bold })
+		Kit.text(icon, { Size = UDim2.fromScale(1, 1), Text = "Canne", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Center, Font = Kit.fonts.bold })
 
 		Kit.text(card, { Position = UDim2.fromOffset(100, 8), Size = UDim2.new(1, -330, 0, 24), Text = rod.name, TextSize = 21, Font = Kit.fonts.title, TextWrapped = false })
 		local stats = Kit.frame(card, { Position = UDim2.fromOffset(100, 38), Size = UDim2.new(1, -330, 0, 50), BackgroundTransparency = 1 })
@@ -125,7 +126,7 @@ local function renderBaits(data: any)
 		Kit.stroke(card, c.sea, 2, 0.2)
 		local icon = Kit.frame(card, { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(64, 64), BackgroundColor3 = c.night })
 		Kit.corner(icon, 10)
-		Kit.text(icon, { Size = UDim2.fromScale(1, 1), Text = if bait.id == "Worm" then "🪱" else "🦐", TextSize = 36, TextXAlignment = Enum.TextXAlignment.Center, Font = Kit.fonts.bold })
+		Kit.text(icon, { Size = UDim2.fromScale(1, 1), Text = if bait.id == "Worm" then "Ver" else "Crev.", TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center, Font = Kit.fonts.bold })
 
 		Kit.text(card, { Position = UDim2.fromOffset(88, 8), Size = UDim2.new(1, -420, 0, 24), Text = bait.name, TextSize = 21, Font = Kit.fonts.title, TextWrapped = false })
 		Kit.text(card, {
@@ -215,6 +216,13 @@ ShopMenu.menu = {
 	icon = "🛒",
 	accent = c.gold,
 	build = build,
+	onOpen = function()
+		-- Pendant l'étape « achète des appâts » du tutoriel, on ouvre directement l'onglet Appâts.
+		local data = DataController.get()
+		if data and data.tutorialStep == "Shop" then
+			currentTab = "Baits"
+		end
+	end,
 	refresh = function(data: any)
 		if data then
 			render(data)

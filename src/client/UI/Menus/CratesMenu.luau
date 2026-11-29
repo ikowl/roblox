@@ -32,6 +32,7 @@ local priceLabel: TextLabel
 local stage: Frame
 local strip: Frame
 local resultLabel: TextLabel
+local showOdds: (boolean) -> ()
 
 local TILE = 96
 local TILE_GAP = 8
@@ -58,14 +59,14 @@ end
 local function rewardName(reward: { itemType: string, itemId: string, amount: number }): (string, string)
 	if reward.itemType == "Bait" then
 		local bait = Lookup.Baits[reward.itemId]
-		return `{reward.amount} x {bait and bait.name or reward.itemId}`, "🪱"
+		return `{reward.amount} x {bait and bait.name or reward.itemId}`, "Appât"
 	elseif reward.itemType == "Rod" then
 		local rod = Lookup.Rods[reward.itemId]
-		return rod and rod.name or reward.itemId, "🎣"
+		return rod and rod.name or reward.itemId, "Canne"
 	elseif reward.itemType == "Coins" then
-		return `{Kit.number(reward.amount)} pièces`, "💰"
+		return `{Kit.number(reward.amount)} pièces`, "$"
 	end
-	return reward.itemId, "🎁"
+	return reward.itemId, "Cadeau"
 end
 
 local function makeTile(parent: Instance, crate: Crates.Crate, reward: Reward, order: number): Frame
@@ -74,7 +75,7 @@ local function makeTile(parent: Instance, crate: Crates.Crate, reward: Reward, o
 	local tile = Kit.frame(parent, { Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = c.deep, LayoutOrder = order })
 	Kit.corner(tile, 10)
 	Kit.stroke(tile, color, 3, 0)
-	Kit.text(tile, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 44), Text = icon, TextSize = 34, TextXAlignment = Enum.TextXAlignment.Center, Font = Kit.fonts.bold })
+	Kit.text(tile, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 44), Text = icon, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, Font = Kit.fonts.bold })
 	Kit.text(tile, { Position = UDim2.fromOffset(4, 52), Size = UDim2.new(1, -8, 0, 40), Text = name, TextSize = 13, Font = Kit.fonts.bold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color })
 	return tile
 end
@@ -119,6 +120,7 @@ local function renderList(data: any)
 			if not busy then
 				selected = crate.id
 				stage.Visible = false
+				showOdds(true)
 				resultLabel.Text = ""
 				resultLabel.BackgroundTransparency = 1
 				if lastData then
@@ -126,7 +128,7 @@ local function renderList(data: any)
 				end
 			end
 		end)
-		Kit.text(b, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 26), Text = `📦 {crate.name}`, TextSize = 17, Font = Kit.fonts.title, TextWrapped = false })
+		Kit.text(b, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 26), Text = crate.name, TextSize = 17, Font = Kit.fonts.title, TextWrapped = false })
 		local affordable = crate.currency == "Coins" and data.coins >= crate.price
 		Kit.text(b, {
 			Position = UDim2.fromOffset(10, 36),
@@ -187,6 +189,7 @@ local function animate(crate: Crates.Crate, won: any)
 		end
 	end
 	stage.Visible = true
+	showOdds(false)
 	resultLabel.Text = ""
 	local viewWidth = stage.AbsoluteSize.X
 	local target = -((winIndex - 1) * (TILE + TILE_GAP) + TILE / 2) + viewWidth / 2
@@ -228,9 +231,9 @@ local function open()
 		if ok and reward then
 			animate(crate, reward)
 			local name, icon = rewardName(reward)
-			local text = `{icon} {name} !`
+			local text = `{name} !`
 			if reward.refund then
-				text = `{icon} {name} (déjà possédée) : {Kit.number(reward.refund)} pièces rendues`
+				text = `{name} (déjà possédée) : {Kit.number(reward.refund)} pièces rendues`
 			end
 			resultLabel.Text = text
 			resultLabel.BackgroundTransparency = 0
@@ -244,6 +247,14 @@ local function open()
 		if lastData then
 			CratesMenu.menu.refresh(lastData)
 		end
+		task.delay(3.5, function()
+			if not busy and stage.Visible then
+				stage.Visible = false
+				showOdds(true)
+				resultLabel.Text = ""
+				resultLabel.BackgroundTransparency = 1
+			end
+		end)
 	end)
 end
 
@@ -286,6 +297,9 @@ local function build(body: Frame)
 		Parent = detail,
 	}) :: ScrollingFrame
 	Kit.list(oddsFrame, Enum.FillDirection.Vertical, 2)
+	showOdds = function(visible: boolean)
+		oddsFrame.Visible = visible
+	end
 
 	-- Scène d'ouverture : bande de lots qui défile derrière un repère doré.
 	stage = Kit.frame(detail, {
@@ -333,6 +347,7 @@ CratesMenu.menu = {
 	onOpen = function()
 		if not busy and stage then
 			stage.Visible = false
+			showOdds(true)
 			resultLabel.Text = ""
 			resultLabel.BackgroundTransparency = 1
 		end

@@ -155,7 +155,7 @@ local function buildTracker()
 	tracker = Kit.frame(gui, {
 		Name = "TutorialTracker",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 150),
+		Position = UDim2.new(1, -12, 0, 120),
 		Size = UDim2.fromOffset(280, 118),
 		BackgroundColor3 = c.night,
 		BackgroundTransparency = 0.08,
