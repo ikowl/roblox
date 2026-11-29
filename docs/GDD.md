@@ -17,7 +17,7 @@ Pêche et plongée le jour, restaurant de sushis le soir. On remplit son aquariu
 1. Pêcher (ligne) ou plonger (harpon, à venir).
 2. Les prises vont dans l'aquarium.
 3. Cuisiner les poissons en sushis (mini-jeu de gestes) avec riz et algues.
-4. Vendre les sushis au comptoir (plus tard : servir des clients le soir).
+4. Vendre les sushis au comptoir, ou ouvrir le restaurant et les servir à des clients (mieux payé, avec pourboires et réputation).
 5. Investir : cannes, aquarium, restaurant, nouveaux mondes.
 
 ## Direction artistique
@@ -34,4 +34,4 @@ Poissons et créatures en voxel ou low-poly (Meshy AI, Blender). Une palette par
 - Crates payantes en Robux limitées aux cosmétiques ?
 - Nom « Abysses » et les six mondes ?
 
-Voir aussi : [[Recettes]], [[Classes]], [[Crates]], [[Economie]], [[Interfaces]], [[Mondes/Baie des débuts]].
+Voir aussi : [[Restaurant]], [[Recettes]], [[Classes]], [[Crates]], [[Economie]], [[Interfaces]], [[Mondes/Baie des débuts]].

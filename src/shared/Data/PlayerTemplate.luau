@@ -24,6 +24,11 @@ export type AbilityState = {
 	charges: number, -- usages restants (talents à usages)
 }
 
+export type Blessing = {
+	expiresAt: number, -- os.time() de fin (bénédictions à durée)
+	charges: number, -- prises ou services restants (bénédictions à usages)
+}
+
 export type PlayerData = {
 	coins: number,
 	tutorialStep: string, -- id de l'étape en cours (Data/Tutorial), "Done" une fois fini
@@ -51,6 +56,8 @@ export type PlayerData = {
 	crateMisses: { [string]: number }, -- ouvertures sans grosse récompense, par crate (compteur de pitié)
 	equippedBobber: string, -- id de cosmétique, "" = bouchon de base
 	receipts: { [string]: boolean }, -- achats Robux déjà traités (ProcessReceipt)
+	reputation: number, -- points de réputation du restaurant
+	blessings: { [string]: Blessing }, -- bénédictions de la sirène en cours
 }
 
 local PlayerTemplate: PlayerData = {
@@ -80,6 +87,8 @@ local PlayerTemplate: PlayerData = {
 	crateMisses = {},
 	equippedBobber = "",
 	receipts = {},
+	reputation = 0,
+	blessings = {},
 }
 
 return PlayerTemplate

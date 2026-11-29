@@ -16,6 +16,7 @@ local Lookup = require(Shared.Data.Lookup)
 local Rarities = require(Shared.Data.Rarities)
 local FishArt = require(Shared.Art.FishArt)
 local VoxelModel = require(Shared.Art.VoxelModel)
+local FishAnim = require(Shared.Art.FishAnim)
 local RarityFx = require(Shared.Art.RarityFx)
 local Sounds = require(Shared.Art.Sounds)
 
@@ -121,6 +122,7 @@ local function showcase(result: any)
 	local model = FishArt.build(catch.id, length)
 	model.Parent = Workspace
 	local stopFx = RarityFx.apply(model, catch.rarity, item.mutation)
+	local anim = FishAnim.new(model)
 
 	splash(origin, if big then 60 else 25, big)
 	Sounds.play(if rarity.order >= 5 then "Legendary" else "Catch")
@@ -138,6 +140,7 @@ local function showcase(result: any)
 		local position: Vector3
 		local pitch = 0
 		local spin = 0
+		local mode = "struggle"
 		if t < LEAP_TIME then
 			local a = t / LEAP_TIME
 			local eased = 1 - (1 - a) ^ 3
@@ -151,6 +154,7 @@ local function showcase(result: any)
 			local a = (t - LEAP_TIME - HOVER_TIME) / DIVE_TIME
 			position = peak:Lerp(origin, a * a)
 			pitch = math.rad(-80 * a)
+			mode = "swim"
 			VoxelModel.fade(model, a * 0.6)
 		else
 			connection:Disconnect()
@@ -161,7 +165,7 @@ local function showcase(result: any)
 		end
 		local look = if side.Magnitude > 0.1 then side.Unit else Vector3.xAxis
 		local cf = CFrame.lookAt(position, position + look) * CFrame.Angles(pitch, spin, 0)
-		model:PivotTo(cf)
+		anim:pivotTo(cf, t, mode)
 	end)
 end
 
@@ -173,6 +177,7 @@ local function startLurker()
 	end
 	local shadow = FishArt.build("OldPike", 22)
 	VoxelModel.silhouette(shadow, Color3.fromRGB(8, 28, 34), 0.45)
+	local shadowAnim = FishAnim.new(shadow, 0.5)
 	shadow.Name = "OldPikeShadow"
 	shadow.Parent = Workspace
 	local RADIUS, DEPTH, PERIOD = 60, WATER_Y - 7, 75
@@ -182,7 +187,46 @@ local function startLurker()
 		-- Tangente au cercle = direction de nage.
 		local ahead = Vector3.new(-math.sin(angle), 0, math.cos(angle))
 		local wiggle = math.sin(os.clock() * 2.2) * math.rad(8)
-		shadow:PivotTo(CFrame.lookAt(pos, pos + ahead) * CFrame.Angles(0, wiggle, 0))
+		shadowAnim:pivotTo(CFrame.lookAt(pos, pos + ahead) * CFrame.Angles(0, wiggle, 0), os.clock(), "swim")
+	end)
+end
+
+-- Bancs de poissons qui nagent sous l'eau autour de l'île : la baie vit même quand personne ne pêche.
+local SHOAL_SPECIES = { "Sardine", "Mackerel", "Perch", "SeaBass", "Sardine", "Mackerel" }
+
+local function startShoals()
+	local fishes = {}
+	local rng = Random.new(5)
+	for i = 1, 14 do
+		local id = SHOAL_SPECIES[i % #SHOAL_SPECIES + 1]
+		local model = FishArt.build(id, rng:NextNumber(3, 5))
+		model.Name = `Shoal{i}`
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CastShadow = false
+				d.Transparency = math.max(d.Transparency, 0.25)
+			end
+		end
+		model.Parent = Workspace
+		table.insert(fishes, {
+			model = model,
+			anim = FishAnim.new(model, rng:NextNumber(0.8, 1.2)),
+			radius = rng:NextNumber(78, 105),
+			depth = WATER_Y - rng:NextNumber(3, 7),
+			period = rng:NextNumber(50, 90),
+			offset = rng:NextNumber(0, math.pi * 2),
+			dir = if i % 2 == 0 then 1 else -1,
+			bob = rng:NextNumber(0, 6),
+		})
+	end
+	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		for _, f in fishes do
+			local angle = f.offset + f.dir * now / f.period * math.pi * 2
+			local pos = Vector3.new(math.cos(angle) * f.radius, f.depth + math.sin(now * 0.7 + f.bob) * 0.6, math.sin(angle) * f.radius)
+			local ahead = Vector3.new(-math.sin(angle) * f.dir, 0, math.cos(angle) * f.dir)
+			f.anim:pivotTo(CFrame.lookAt(pos, pos + ahead), now, "swim")
+		end
 	end)
 end
 
@@ -192,6 +236,7 @@ function EffectsController.start()
 	Sounds.loop("Wind")
 	Sounds.loop("Music")
 	task.spawn(startLurker)
+	task.spawn(startShoals)
 
 	Remotes.event("FishingState").OnClientEvent:Connect(function(state: string, payload: any)
 		if state == "Waiting" then

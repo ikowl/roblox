@@ -21,6 +21,9 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `BuyIngredient` | client → serveur | `(ingredientId) -> (ok, message)` |
 | `StartCooking` | client → serveur | `(recipeId) -> (params?, erreur?)` ; réserve le meilleur poisson |
 | `FinishCooking` | client → serveur | `(scores) -> (plat?, erreur?)` ; une note 0-1 par geste |
+| `ServiceEvent` | serveur → client | `(kind, payload)` : `Started` (`endsAt`, `duration`, `level`), `Arrive` (`id`, `typeId`, `recipeId`, `seat`, `readyAt`, `patience`), `Leave` (`id`, `reason` = served / angry / closing), `Ended` (bilan) |
+| `ToggleService` | client → serveur | `() -> (state, message)` ; ouvre ou ferme le service |
+| `ServeCustomer` | client → serveur | `(customerId) -> (ok, message, {pay, tip}?)` |
 | `ReelResult` | client → serveur | `(success: boolean)` ; refusé si moins de `minReelSeconds` ou après `reelTimeout` |
 
 ## DataService (serveur)
@@ -48,12 +51,16 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `CookingService.upgradeAquarium(player) -> (ok, message)`.
 - Tags avec ProximityPrompt : `Kitchen`, `SushiCounter`, `AquariumTank`.
 
+## RestaurantService (serveur)
+
+- Service du soir par joueur ; tag `RestaurantSign` (prompt « Ouvrir / fermer », touche F). Voir `docs/Restaurant.md`.
+
 ## Mondes (`src/server/Worlds`)
 
 - `Guides.start()` : construit les PNJ de `Data/Npcs.luau` (appelé par `TutorialService`). Un modèle `Npc_<id>` posé dans Workspace, ou `ReplicatedStorage.Assets.Npcs.<id>`, remplace le PNJ généré. Tag `Npc`, attribut `NpcId`, prompt « Parler ».
 
 - `StarterBay.start()` : construit le décor provisoire, sauf si un modèle `StarterBay` existe déjà dans Workspace.
-- `Restaurant.start()` : plan de travail, comptoir et aquarium (plateforme 15 x 13 en (19,5 ; 2,5), à l'est du village), sauf si un modèle `Restaurant` existe déjà.
+- `Restaurant.start()` : plan de travail, comptoir et aquarium (plateforme 15 x 13 en (19,5 ; 2,5), à l'est du village) et terrasse de 3 tables au nord, sauf si un modèle `Restaurant` existe déjà.
 
 ## DataController (client)
 
@@ -66,6 +73,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Rarities[id]` (avec `order`), `Mutations` (liste), `FishingConfig` (réglages de pêche, `xpToNextLevel(level)`).
 - `Util/Pricing.catchValue(item) -> number` : valeur d'une prise, sans bonus de classe.
 - `Util/Aquarium.capacity(level)`, `Util/Aquarium.upgradePrice(level)`.
+- `RestaurantConfig`, `Customers` ; `Lookup.Customers[id]` ; `Util/Reputation.levelOf(points) -> (niveau, début, prochain?)`, `Util/Reputation.seatLimit(niveau)`.
 - `Recipes`, `Ingredients`, `CookingConfig` ; `Lookup.Recipes[id]`, `Lookup.Ingredients[id]`.
 
 ## UI (client)
@@ -73,6 +81,8 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Hud.create()`, `Hud.setStats(data)`, `Hud.setInventory(items)`, `Hud.setStatus(text, duration?)`, `Hud.announce(text, color?)`, `Hud.showCatch(result)`.
 - `ReelMinigame.run(gui, params) -> boolean`.
 - `CookingMinigame.run(gui, params) -> { number }`.
+- `ServiceHud.create(gui)`, `showBar(duration)`, `updateBar(...)`, `hideBar()`, `makeBubble(head, customerName, recipeName) -> Bubble`, `showSummary(bilan)`.
+- `CustomerArt.build(typeId) -> Model` (`src/shared/Art`) : silhouette voxel d'un client, provisoire.
 - `KitchenPanel.create(gui, { onBuy, onCook })`, `show(data)`, `hide()`, `refresh(data)`, `isOpen()`.
 
 ## Art (`src/shared/Art`, client et serveur)
@@ -83,6 +93,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Looks[catchId]` : forme + couleurs + motif de chaque prise ; `Looks.default[kind]` sinon.
 - `RarityFx.apply(model, rarityId, mutationId?) -> stop()` : contour, aura, lumière, yeux lumineux, arc-en-ciel selon la rareté ; couleur ou matière selon la mutation. `RarityFx.sizeMultiplier(rarityId, mutationId?)`.
 - `VoxelModel.build(name, boxes, scale?) -> Model`, `VoxelModel.mirror(boxes, box)`, `VoxelModel.silhouette(model, color, transparency)`, `VoxelModel.fade(model, alpha)`.
+- `FishAnim.new(model, speed?) -> anim` puis `anim:pivotTo(cf, t, mode?)` à chaque image (client) : place le modèle et anime queue, nageoires, tentacules, mâchoire d'après le nom des pièces. Modes : `swim`, `struggle`, `idle`.
 - `Sounds.play(name, at?)`, `Sounds.loop(name)`, `Sounds.stop(name)` : sons par nom, définis dans `Sounds.luau` (id vide = ignoré).
 
 ## Décor (`src/server/Worlds`, serveur)
@@ -124,3 +135,12 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 ## Produits cosmétiques (Robux)
 
 - `Products.cosmeticPacks` : cosmétiques en achat direct ; `Pass.cosmetics` : cosmétiques offerts par une passe. `ProductService` les ajoute à `data.cosmetics`. Style seulement, aucun bonus de jeu.
+
+## Sirène et bénédictions
+
+- `Data/Blessings` (5 bénédictions, `unit` Time / Catches / Service, `enabled`), `Data/SirenConfig` ; `Lookup.Blessings[id]`.
+- Donnée joueur `blessings` : `{ [blessingId] = { expiresAt, charges } }`.
+- Serveur : `SirenService.multiplier(player, champ) -> number` (champs : `luckMultiplier`, `goldenChanceMultiplier`, `tipMultiplier`, `skillWidth`, `diveOxygen`) ; `SirenService.consumeUnit(player, "Catches" | "Service")`.
+- Remotes : `SirenEvent("Offer", { ids, timeout })` (serveur -> client), `ChooseBlessing(id) -> (ok, message)`.
+- Décor : `Worlds/Siren.build() -> Model` (prompt « Offrir un plat »), montré par `SirenService` pendant ses visites.
+- UI : `SirenPanel.create(gui, onChoose)`, `show(ids)`, `hide()`, `isOpen()` ; `BlessingHud.create(gui)` (bénédictions actives et temps restant, à gauche de l'écran).

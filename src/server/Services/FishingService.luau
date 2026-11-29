@@ -29,6 +29,7 @@ local DataService = require(script.Parent.DataService)
 local ProductService = require(script.Parent.ProductService)
 local AbilityService = require(script.Parent.AbilityService)
 local CompanionService = require(script.Parent.CompanionService)
+local SirenService = require(script.Parent.SirenService)
 
 local FishingService = {}
 
@@ -159,9 +160,11 @@ local function rollCatch(worldId: string, luck: number, treasureMultiplier: numb
 	end, rng)
 end
 
-local function rollMutation(): string?
+-- goldenMultiplier : bénédiction « Écailles dorées » (x chance de la mutation Dorée).
+local function rollMutation(goldenMultiplier: number): string?
 	for _, mutation in Mutations do
-		if rng:NextNumber() < mutation.chance then
+		local chance = if mutation.id == "Golden" then mutation.chance * goldenMultiplier else mutation.chance
+		if rng:NextNumber() < chance then
 			return mutation.id
 		end
 	end
@@ -194,7 +197,7 @@ local function onCast(player: Player, spot: BasePart)
 
 	local rod = Lookup.Rods[data.equippedRodId] or Lookup.Rods.Starter
 	local class = classOf(data)
-	local luck = rod.luck * (class.passive.luckMultiplier or 1) * ProductService.multiplier(player, "luck") * AbilityService.multiplier(player, "luckMultiplier") * CompanionService.multiplier(player, "luckMultiplier")
+	local luck = rod.luck * (class.passive.luckMultiplier or 1) * ProductService.multiplier(player, "luck") * AbilityService.multiplier(player, "luckMultiplier") * CompanionService.multiplier(player, "luckMultiplier") * SirenService.multiplier(player, "luckMultiplier")
 	local lureSpeed = rod.lureSpeed
 
 	-- Utilise un appât s'il en reste (le premier disponible dans l'ordre de la table).
@@ -248,7 +251,7 @@ local function onCast(player: Player, spot: BasePart)
 		session.biteAt = os.clock()
 		session.reelParams = {
 			duration = FishingConfig.reelTimeout,
-			zoneWidth = math.clamp(cfg.zoneWidth * rod.control / hookDifficulty * AbilityService.multiplier(player, "skillWidth"), 0.1, 0.6),
+			zoneWidth = math.clamp(cfg.zoneWidth * rod.control / hookDifficulty * AbilityService.multiplier(player, "skillWidth") * SirenService.multiplier(player, "skillWidth"), 0.1, 0.6),
 			fishSpeed = cfg.fishSpeed * (1 + 0.15 * (luck - 1)),
 			startProgress = cfg.startProgress,
 			gainPerSecond = cfg.gainPerSecond,
@@ -295,7 +298,7 @@ local function onReelResult(player: Player, success: unknown)
 		uid = HttpService:GenerateGUID(false),
 		catchId = catch.id,
 		weightKg = math.floor(rng:NextNumber(catch.weightKg.min, catch.weightKg.max) * 100 + 0.5) / 100,
-		mutation = rollMutation(),
+		mutation = rollMutation(SirenService.multiplier(player, "goldenChanceMultiplier")),
 		caughtAt = os.time(),
 	}
 	local isNew = not data.codex[catch.id]
@@ -319,6 +322,7 @@ local function onReelResult(player: Player, success: unknown)
 	end
 	local xp = math.floor((FishingConfig.xpByRarity[catch.rarity] or 0) * (class.passive.xpMultiplier or 1) * ProductService.multiplier(player, "xp") * AbilityService.multiplier(player, "xpMultiplier") * CompanionService.multiplier(player, "xpMultiplier"))
 	AbilityService.consumeUnit(player, "Catches")
+	SirenService.consumeUnit(player, "Catches")
 	FishingService.addXp(player, xp)
 
 	-- « 1 chance sur N » de cette prise (mutation comprise), affichée au joueur et à tout le serveur.

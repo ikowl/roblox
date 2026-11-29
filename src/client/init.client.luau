@@ -8,6 +8,8 @@ local ORDER = {
 	"FishingController",
 	"KitchenController",
 	"AquariumController",
+	"RestaurantController",
+	"SirenController",
 	"EffectsController",
 	"AbilityController",
 }
