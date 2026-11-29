@@ -63,11 +63,33 @@ local function classOf(data: any): any
 	return Lookup.Classes[data.classId] or Lookup.Classes.Angler
 end
 
+-- Un spot n'accueille qu'un pêcheur à la fois (attribut Occupant = UserId). Sur un serveur à 10 joueurs,
+-- chacun a ainsi sa place ; le prompt est grisé « Occupé » pour les autres.
+local function setOccupant(spot: BasePart, player: Player?)
+	spot:SetAttribute("Occupant", if player then player.UserId else nil)
+	local pp = spot:FindFirstChildWhichIsA("ProximityPrompt")
+	if pp then
+		if player then
+			pp:SetAttribute("FreeText", pp:GetAttribute("FreeText") or pp.ActionText)
+			pp.ActionText = "Occupé"
+			pp.Enabled = false
+		else
+			pp.ActionText = (pp:GetAttribute("FreeText") :: string?) or pp.ActionText
+			pp.Enabled = true
+		end
+	end
+end
+
 local function endSession(player: Player)
 	local session = sessions[player]
 	sessions[player] = nil
-	if session and session.bobber then
-		session.bobber:Destroy()
+	if session then
+		if session.spot.Parent then
+			setOccupant(session.spot, nil)
+		end
+		if session.bobber then
+			session.bobber:Destroy()
+		end
 	end
 end
 
@@ -156,6 +178,11 @@ local function onCast(player: Player, spot: BasePart)
 		send(player, "Message", "Ton aquarium est plein : cuisine ou vends tes prises, ou agrandis-le.")
 		return
 	end
+	local occupant = spot:GetAttribute("Occupant") :: number?
+	if occupant and occupant ~= player.UserId then
+		send(player, "Message", "Ce spot est occupé : essaie un autre coin de l'île.")
+		return
+	end
 	local worldId = spot:GetAttribute("World") :: string?
 	if not worldId or not data.unlockedWorlds[worldId] then
 		send(player, "Message", "Tu n'as pas encore débloqué ce monde.")
@@ -198,6 +225,7 @@ local function onCast(player: Player, spot: BasePart)
 		bobber = makeBobber(player, (spot:GetAttribute("BobberPosition") :: Vector3?) or spot.Position),
 	}
 	sessions[player] = session
+	setOccupant(spot, player)
 	send(player, "Waiting")
 
 	task.delay(delay, function()

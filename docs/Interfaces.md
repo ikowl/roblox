@@ -34,7 +34,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 
 - `FishingService.addXp(player, amount)` : ajoute de l'XP et gère les montées de niveau.
 - `FishingService.sellAll(player) -> number` : vend tout le sac, renvoie les pièces gagnées.
-- Lancer : prompt « Pêcher » d'une partie taguée `FishingSpot` (attributs `World`, `BobberPosition`).
+- Lancer : prompt « Pêcher » d'une partie taguée `FishingSpot` (attributs `World`, `BobberPosition`). Pendant une session, le serveur pose l'attribut `Occupant` (UserId) sur le spot et grise son prompt (« Occupé ») : un seul pêcheur par spot.
 - Vente : prompt d'une partie taguée `Merchant`.
 
 ## ShopService, CrateService, TutorialService (serveur)
