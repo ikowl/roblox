@@ -1,0 +1,46 @@
+--!strict
+-- Données sauvegardées d'un joueur. Toute nouvelle clé ajoutée ici est remplie
+-- automatiquement pour les anciens joueurs (Reconcile de ProfileStore).
+-- Ne jamais renommer une clé existante sans migration.
+
+export type InventoryCatch = {
+	uid: string,
+	catchId: string,
+	weightKg: number,
+	mutation: string?,
+	caughtAt: number,
+}
+
+export type PlayerData = {
+	coins: number,
+	level: number,
+	xp: number,
+	classId: string,
+	classLevels: { [string]: number },
+	equippedRodId: string,
+	ownedRods: { [string]: boolean },
+	baits: { [string]: number },
+	inventory: { InventoryCatch },
+	codex: { [string]: boolean }, -- prises déjà découvertes
+	records: { [string]: number }, -- poids record par prise
+	unlockedWorlds: { [string]: boolean },
+	cosmetics: { [string]: boolean },
+}
+
+local PlayerTemplate: PlayerData = {
+	coins = 0,
+	level = 1,
+	xp = 0,
+	classId = "Angler",
+	classLevels = { Angler = 1 },
+	equippedRodId = "Starter",
+	ownedRods = { Starter = true },
+	baits = { Worm = 10 },
+	inventory = {},
+	codex = {},
+	records = {},
+	unlockedWorlds = { StarterBay = true },
+	cosmetics = {},
+}
+
+return PlayerTemplate

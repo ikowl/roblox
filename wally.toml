@@ -1,0 +1,9 @@
+[package]
+name = "ikowl/abysses"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+[server-dependencies]
+# Sauvegarde avec verrouillage de session (anti-duplication). Paquet serveur : installé dans ServerPackages/.
+ProfileStore = "lm-loleris/profilestore@1.0.3"
