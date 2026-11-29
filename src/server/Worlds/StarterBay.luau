@@ -31,12 +31,12 @@ local function part(parent: Instance, props: { [string]: any }): Part
 	return p
 end
 
-local function prompt(parent: Instance, action: string, object: string): ProximityPrompt
+local function prompt(parent: Instance, action: string, object: string, distance: number?): ProximityPrompt
 	local pp = Instance.new("ProximityPrompt")
 	pp.ActionText = action
 	pp.ObjectText = object
 	pp.HoldDuration = 0
-	pp.MaxActivationDistance = 10
+	pp.MaxActivationDistance = distance or 10
 	pp.RequiresLineOfSight = false
 	pp.Parent = parent
 	return pp
@@ -274,7 +274,8 @@ local function buildModel(): Model
 		})
 		spot:SetAttribute("World", WORLD_ID)
 		spot:SetAttribute("BobberPosition", Vector3.new(bobber.X, WATER_LEVEL, bobber.Z))
-		prompt(spot, "Pêcher", "Point de pêche")
+		-- Portée courte : un seul prompt « Pêcher » à la fois, celui du spot sous les pieds du joueur.
+		prompt(spot, "Pêcher", "Point de pêche", 4.5)
 		-- Panneau flottant au-dessus du spot (hauteur décalée pour ne pas se superposer).
 		local sign = Instance.new("BillboardGui")
 		sign.Size = UDim2.fromOffset(150, 34)
@@ -298,11 +299,12 @@ local function buildModel(): Model
 	end
 
 	-- Ponton est (existant) : trois spots au bout.
-	addSpot(Vector3.new(56, 1.1, -3), Vector3.new(56, 0, -14), "Quai")
-	addSpot(Vector3.new(56, 1.1, 3), Vector3.new(56, 0, 14), "Quai")
-	addSpot(Vector3.new(57.5, 1.1, 0), Vector3.new(70, 0, 0), "Quai")
+	-- Les spots sont à plus de 7 studs les uns des autres (portée du prompt : 4,5).
+	addSpot(Vector3.new(47, 1.1, -3), Vector3.new(47, 0, -15), "Quai")
+	addSpot(Vector3.new(52.5, 1.1, 3), Vector3.new(52.5, 0, 15), "Quai")
+	addSpot(Vector3.new(57.5, 1.1, -3), Vector3.new(71, 0, -3), "Quai")
 
-	-- Pontons ouest, nord et sud : même plan que le ponton est, plus long.
+	-- Pontons ouest, nord et sud : même plan que le ponton est, plus long (34).
 	local function buildPier(start: Vector3, dir: Vector3, length: number)
 		local right = dir:Cross(Vector3.yAxis)
 		local center = start + dir * (length / 2) + Vector3.new(0, 0.5, 0)
@@ -317,14 +319,17 @@ local function buildModel(): Model
 			end
 		end
 		Props.lantern(model, start + dir * (length * 0.45) + right * 4.3 + Vector3.new(0, 1, 0))
-		local tip = start + dir * (length - 1.5) + Vector3.new(0, 1.1, 0)
-		addSpot(tip - right * 3, tip - right * 15, "Quai")
-		addSpot(tip + right * 3, tip + right * 15, "Quai")
-		addSpot(tip + dir * 1.2, tip + dir * 14, "Quai")
+		-- Trois spots en quinconce, à plus de 7 studs les uns des autres.
+		local function at(along: number, across: number): Vector3
+			return start + dir * along + right * across + Vector3.new(0, 1.1, 0)
+		end
+		addSpot(at(length - 9, -2.8), at(length - 9, -17), "Quai")
+		addSpot(at(length - 4.5, 2.8), at(length - 4.5, 17), "Quai")
+		addSpot(at(length - 1, -2.8), at(length + 12, -2.8), "Quai")
 	end
-	buildPier(Vector3.new(-44, 0, 0), Vector3.new(-1, 0, 0), 30)
-	buildPier(Vector3.new(0, 0, -44), Vector3.new(0, 0, -1), 30)
-	buildPier(Vector3.new(0, 0, 44), Vector3.new(0, 0, 1), 30)
+	buildPier(Vector3.new(-44, 0, 0), Vector3.new(-1, 0, 0), 34)
+	buildPier(Vector3.new(0, 0, -44), Vector3.new(0, 0, -1), 34)
+	buildPier(Vector3.new(0, 0, 44), Vector3.new(0, 0, 1), 34)
 
 	-- Deux spots de plage, au sud-ouest et au sud-est.
 	for _, def in { Vector3.new(-31, 0, 31), Vector3.new(31, 0, 31) } do

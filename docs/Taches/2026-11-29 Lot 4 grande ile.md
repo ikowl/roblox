@@ -22,3 +22,8 @@ pr: claude/project-thread-sach98 (lot 4)
 
 - Tester dans Studio (pas d'outil Luau dans le cloud) : spots atteignables, bobbers dans l'eau, panneaux lisibles.
 - Spots de nuit, zones supplémentaires (marché, plage de plongée).
+
+## Correction après le test (spots du milieu)
+
+- Bug : sur les spots du milieu, le lancer partait du mauvais spot (spots à ~3,5 studs, prompts de portée 10).
+- Correctif : spots en quinconce à plus de 7 studs les uns des autres (pontons de 34), portée du prompt « Pêcher » réduite à 4,5 studs ; ponton est : spots en (47,-3), (52,5, 3), (57,5, -3).
