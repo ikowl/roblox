@@ -44,3 +44,15 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 
 - `Hud.create()`, `Hud.setStats(data)`, `Hud.setInventory(items)`, `Hud.setStatus(text, duration?)`, `Hud.announce(text, color?)`, `Hud.showCatch(result)`.
 - `ReelMinigame.run(gui, params) -> boolean`.
+
+## Art (`src/shared/Art`, client et serveur)
+
+- `FishArt.build(catchId, length?) -> Model` : modèle 3D d'une prise, tête vers -Z, à la longueur voulue en studs. Un mesh placé dans `ReplicatedStorage.Assets.Catches.<Id>` remplace le modèle voxel.
+- `FishArt.hasCustomModel(catchId) -> boolean`
+- `VoxelModel.build(name, boxes, scale?) -> Model`, `VoxelModel.mirror(boxes, box)`, `VoxelModel.silhouette(model, color, transparency)`, `VoxelModel.fade(model, alpha)`.
+- `Sounds.play(name, at?)`, `Sounds.loop(name)`, `Sounds.stop(name)` : sons par nom, définis dans `Sounds.luau` (id vide = ignoré).
+
+## Décor (`src/server/Worlds`, serveur)
+
+- `Ambience.apply(worldId)` : lumière, nuages et eau d'un monde.
+- `Props.palm`, `Props.lighthouse`, `Props.hut`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.rowboat`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables.
