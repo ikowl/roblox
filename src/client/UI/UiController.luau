@@ -120,10 +120,21 @@ function UiController.start()
 	end)
 
 	-- Au lancement, la récompense du jour s'ouvre toute seule (une fois, après le tutoriel).
-	task.delay(3, function()
-		local data = DataController.get()
-		if data and data.tutorialStep == "Done" and Daily.status(data, Workspace:GetServerTimeNow()).canClaim and not Menus.current() then
-			Menus.open("Daily")
+	-- On attend la fin du tutoriel et qu'aucune fenêtre ne soit ouverte ; on abandonne si le cadeau est déjà pris.
+	task.spawn(function()
+		task.wait(3)
+		while true do
+			local data = DataController.get()
+			if data and data.dailyStreak ~= nil then
+				if not Daily.status(data, Workspace:GetServerTimeNow()).canClaim then
+					return
+				end
+				if data.tutorialStep == "Done" and not Menus.current() and not KitchenPanel.isOpen() then
+					Menus.open("Daily")
+					return
+				end
+			end
+			task.wait(2)
 		end
 	end)
 end

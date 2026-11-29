@@ -111,8 +111,8 @@ function KitchenPanel.refresh(data: any)
 			label ..= `  (-{math.floor((1 - discount) * 100 + 0.5)} %)`
 		end
 		text(r, { Position = UDim2.new(0, 10, 0, 8), Size = UDim2.new(0.55, 0, 0, 24), Text = label })
-		local priceText = if price < ingredient.price then `{price} p (au lieu de {ingredient.price})` else `{price} p`
-		button(r, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.new(0.4, 0, 0, 28), Text = `+{ingredient.buyAmount} ({priceText})`, TextScaled = price < ingredient.price, BackgroundColor3 = Kit.colors.good }, function()
+		local priceText = if price < ingredient.price then `{price} p, avant {ingredient.price}` else `{price} p`
+		button(r, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.new(0.4, 0, 0, 28), Text = `+{ingredient.buyAmount} : {priceText}`, TextScaled = price < ingredient.price, BackgroundColor3 = Kit.colors.good }, function()
 			callbacks.onBuy(ingredient.id)
 		end)
 	end

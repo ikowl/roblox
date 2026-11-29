@@ -304,6 +304,18 @@ function Kit.bar(parent: Instance, props: { [string]: any }?, color: Color3?): (
 	return track, set
 end
 
+-- Majuscules qui gèrent les accents français (string.upper les laisse en minuscules : « SECRèTE »).
+local ACCENTS = {
+	["à"] = "À", ["â"] = "Â", ["ä"] = "Ä", ["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["ë"] = "Ë",
+	["î"] = "Î", ["ï"] = "Ï", ["ô"] = "Ô", ["ö"] = "Ö", ["ù"] = "Ù", ["û"] = "Û", ["ü"] = "Ü", ["ç"] = "Ç", ["œ"] = "Œ",
+}
+function Kit.upper(text: string): string
+	local out = string.gsub(string.upper(text), "[\195-\197][\128-\191]", function(ch)
+		return ACCENTS[ch]
+	end)
+	return out
+end
+
 -- 12345 -> "12 345".
 function Kit.number(n: number): string
 	local s = tostring(math.floor(n))

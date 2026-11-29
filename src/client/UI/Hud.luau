@@ -560,7 +560,7 @@ function Hud.rareReveal(result: any)
 	Kit.corner(ribbon, 17)
 	Kit.gradient(ribbon, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 165))
 	Kit.stroke(ribbon, Color3.fromRGB(8, 14, 28), 3, 0.1)
-	Kit.text(ribbon, { Size = UDim2.fromScale(1, 1), Text = string.upper(if huge then "Prise secrète" else rarity.name), TextSize = 20, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeTransparency = 0.2 })
+	Kit.text(ribbon, { Size = UDim2.fromScale(1, 1), Text = Kit.upper(if huge then "Prise secrète" else rarity.name), TextSize = 20, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeTransparency = 0.2 })
 
 	Kit.text(stage, { Position = UDim2.fromOffset(0, 322), Size = UDim2.new(1, 0, 0, 44), Text = if mutation then `{catch.name} ({mutation})` else catch.name, TextSize = 38, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeColor3 = Color3.fromRGB(8, 14, 28), TextStrokeTransparency = 0 })
 	local odds = Kit.text(stage, { Position = UDim2.fromOffset(0, 368), Size = UDim2.new(1, 0, 0, 52), Text = `1 chance sur {Kit.number(oneIn)}`, TextSize = if huge then 46 else 40, Font = Kit.fonts.title, TextColor3 = c.gold, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeColor3 = Color3.fromRGB(70, 40, 0), TextStrokeTransparency = 0 })
@@ -656,7 +656,7 @@ function Hud.showCatch(result: any)
 	Kit.corner(ribbon, 12)
 	Kit.gradient(ribbon, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 165))
 	Kit.stroke(ribbon, Color3.fromRGB(8, 14, 28), 2, 0.2)
-	Kit.text(ribbon, { Size = UDim2.fromScale(1, 1), Text = string.upper(rarity.name), TextSize = 14, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeTransparency = 0.2 })
+	Kit.text(ribbon, { Size = UDim2.fromScale(1, 1), Text = Kit.upper(rarity.name), TextSize = 14, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeTransparency = 0.2 })
 
 	if (result.oneIn or 0) >= FishingConfig.reveal.badge then
 		local chip = Kit.frame(catchFrame, { Position = UDim2.fromOffset(334, 14), Size = UDim2.fromOffset(112, 24), BackgroundColor3 = c.night })

@@ -114,8 +114,9 @@ function RarityFx.apply(model: Model, rarityId: string, mutationId: string?): ()
 	if primary and tier.light then
 		local l = Instance.new("PointLight")
 		l.Color = color
-		l.Brightness = tier.light
-		l.Range = 8 + model:GetExtentsSize().Magnitude * 0.5
+		-- Plafonné : plusieurs prises extrêmes dans l'aquarium ne doivent pas teinter tout le décor.
+		l.Brightness = math.min(tier.light, 1.5)
+		l.Range = math.min(8 + model:GetExtentsSize().Magnitude * 0.5, 10)
 		l.Parent = primary
 		light = l
 		table.insert(created, l)
