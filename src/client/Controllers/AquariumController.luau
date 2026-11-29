@@ -1,7 +1,7 @@
 --!strict
 -- Affiche les poissons du joueur dans la cuve de l'aquarium (partie taguée « AquariumTank »).
--- Purement visuel et local : chaque joueur voit ses propres poissons. Style voxel provisoire,
--- en attendant les modèles 3D.
+-- Purement visuel et local : chaque joueur voit ses propres poissons, avec les modèles et les
+-- effets de rareté et de mutation de src/shared/Art.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,63 +11,51 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rarities = require(Shared.Data.Rarities)
 local Lookup = require(Shared.Data.Lookup)
+local FishArt = require(Shared.Art.FishArt)
+local RarityFx = require(Shared.Art.RarityFx)
 local DataController = require(script.Parent.DataController)
 
 local AquariumController = {}
 
-local MAX_SHOWN = 24
+local MAX_SHOWN = 20
+local MAX_LENGTH = 3.4 -- studs : la cuve est petite, les gros poissons sont réduits
+local FX_FROM_ORDER = 3 -- contour et aura à partir de Rare (économise le rendu)
 
-type Swimmer = { model: Model, root: BasePart, speed: number, phase: number, depth: number, lane: number }
+type Swimmer = { model: Model, stop: () -> (), speed: number, phase: number, depth: number, lane: number }
 
 local folder: Folder
 local swimmers: { Swimmer } = {}
 
--- Couleur stable par espèce, tirée de son id.
-local function speciesColor(catchId: string): Color3
-	local hash = 0
-	for i = 1, #catchId do
-		hash = (hash * 31 + string.byte(catchId, i)) % 360
-	end
-	return Color3.fromHSV(hash / 360, 0.55, 0.95)
-end
-
-local function makeFish(item: any): (Model?, BasePart?)
+local function makeSwimmer(item: any, rng: Random): Swimmer?
 	local catch = Lookup.Catches[item.catchId]
 	if not catch or catch.kind == "Junk" or catch.kind == "Treasure" then
-		return nil, nil
+		return nil
 	end
 	local rarity = Rarities[catch.rarity]
 	local range = catch.weightKg.max - catch.weightKg.min
-	local t = if range > 0 then (item.weightKg - catch.weightKg.min) / range else 0.5
-	local size = 0.5 + 0.25 * rarity.order + 0.3 * t
+	local t = if range > 0 then math.clamp((item.weightKg - catch.weightKg.min) / range, 0, 1) else 0.5
+	local length = math.min((1.1 + 0.9 * t) * RarityFx.sizeMultiplier(catch.rarity, item.mutation), MAX_LENGTH)
 
-	local model = Instance.new("Model")
-	local body = Instance.new("Part")
-	body.Name = "Body"
-	body.Anchored = true
-	body.CanCollide = false
-	body.CanQuery = false
-	body.Size = Vector3.new(size, size * 0.6, size * 0.35)
-	body.Color = speciesColor(item.catchId)
-	body.Material = Enum.Material.SmoothPlastic
-	body.Parent = model
-	local tail = Instance.new("Part")
-	tail.Name = "Tail"
-	tail.Anchored = true
-	tail.CanCollide = false
-	tail.CanQuery = false
-	tail.Size = Vector3.new(size * 0.35, size * 0.5, size * 0.1)
-	tail.Color = if rarity.order >= 3 then rarity.color else body.Color:Lerp(Color3.new(0, 0, 0), 0.25)
-	tail.Material = if rarity.order >= 3 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	tail.Parent = model
-	model.PrimaryPart = body
+	local model = FishArt.build(catch.id, length)
 	model.Parent = folder
-	return model, body
+	local stop = function() end
+	if rarity.order >= FX_FROM_ORDER or item.mutation then
+		stop = RarityFx.apply(model, catch.rarity, item.mutation)
+	end
+	return {
+		model = model,
+		stop = stop,
+		speed = rng:NextNumber(0.25, 0.6),
+		phase = rng:NextNumber(0, math.pi * 2),
+		depth = rng:NextNumber(-0.3, 0.3),
+		lane = rng:NextNumber(-0.25, 0.25),
+	}
 end
 
 local function rebuild()
-	for _, s in swimmers do
-		s.model:Destroy()
+	for _, swimmer in swimmers do
+		swimmer.stop()
+		swimmer.model:Destroy()
 	end
 	swimmers = {}
 	local data = DataController.get()
@@ -75,22 +63,14 @@ local function rebuild()
 		return
 	end
 	local rng = Random.new(#data.inventory)
-	local shown = 0
+	-- Les prises les plus récentes d'abord.
 	for i = #data.inventory, 1, -1 do
-		if shown >= MAX_SHOWN then
+		if #swimmers >= MAX_SHOWN then
 			break
 		end
-		local model, root = makeFish(data.inventory[i])
-		if model and root then
-			shown += 1
-			table.insert(swimmers, {
-				model = model,
-				root = root,
-				speed = rng:NextNumber(0.25, 0.6),
-				phase = rng:NextNumber(0, math.pi * 2),
-				depth = rng:NextNumber(-0.35, 0.35),
-				lane = rng:NextNumber(-0.3, 0.3),
-			})
+		local swimmer = makeSwimmer(data.inventory[i], rng)
+		if swimmer then
+			table.insert(swimmers, swimmer)
 		end
 	end
 end
@@ -115,17 +95,15 @@ function AquariumController.start()
 			return
 		end
 		local half = tank.Size / 2
-		for _, s in swimmers do
+		for _, swimmer in swimmers do
 			-- Va-et-vient dans la longueur de la cuve, avec une petite ondulation.
-			local a = clock * s.speed + s.phase
-			local x = math.sin(a) * (half.X - 0.8)
-			local dir = if math.cos(a) >= 0 then 1 else -1
-			local y = s.depth * half.Y + math.sin(a * 3) * 0.15
-			local z = s.lane * half.Z
-			local cf = tank.CFrame * CFrame.new(x, y, z) * CFrame.Angles(0, if dir > 0 then 0 else math.pi, 0)
-			s.root.CFrame = cf
-			local tail = s.model:FindFirstChild("Tail") :: BasePart
-			tail.CFrame = cf * CFrame.new(-s.root.Size.X * 0.6, 0, 0) * CFrame.Angles(0, math.sin(clock * 8) * 0.4, 0)
+			-- Les modèles ont la tête vers -Z : on les tourne pour qu'elle suive le sens de nage.
+			local a = clock * swimmer.speed + swimmer.phase
+			local x = math.sin(a) * (half.X - 1.2)
+			local y = swimmer.depth * half.Y + math.sin(a * 3) * 0.15
+			local z = swimmer.lane * half.Z
+			local yaw = if math.cos(a) >= 0 then -math.pi / 2 else math.pi / 2
+			swimmer.model:PivotTo(tank.CFrame * CFrame.new(x, y, z) * CFrame.Angles(0, yaw + math.sin(clock * 6 + swimmer.phase) * 0.12, 0))
 		end
 	end)
 end

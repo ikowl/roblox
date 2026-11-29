@@ -38,7 +38,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 ## Mondes (`src/server/Worlds`)
 
 - `StarterBay.start()` : construit le décor provisoire, sauf si un modèle `StarterBay` existe déjà dans Workspace.
-- `Restaurant.start()` : plan de travail, comptoir et aquarium, sauf si un modèle `Restaurant` existe déjà.
+- `Restaurant.start()` : plan de travail, comptoir et aquarium (plateforme 15 x 13 en (19,5 ; 2,5), à l'est du village), sauf si un modèle `Restaurant` existe déjà.
 
 ## DataController (client)
 

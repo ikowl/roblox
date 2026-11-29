@@ -11,7 +11,9 @@ local Workspace = game:GetService("Workspace")
 
 local Restaurant = {}
 
-local ORIGIN = Vector3.new(14, 0, 20)
+-- Emplacement libre sur l'île, à l'est du village : entre le séchoir (12, 11), la lanterne
+-- (26, -6) et le début du ponton (x = 30). Ne pas le déplacer sans vérifier le décor de StarterBay.
+local ORIGIN = Vector3.new(19.5, 0, 2.5)
 
 local function part(parent: Instance, props: { [string]: any }): Part
 	local p = Instance.new("Part")
@@ -44,25 +46,25 @@ function Restaurant.start()
 	model.Name = "Restaurant"
 
 	local wood = Color3.fromRGB(150, 110, 70)
-	part(model, { Name = "Floor", Size = Vector3.new(18, 1, 16), Position = ORIGIN + Vector3.new(0, 0.5, 0), Color = wood, Material = Enum.Material.WoodPlanks })
+	part(model, { Name = "Floor", Size = Vector3.new(15, 1, 13), Position = ORIGIN + Vector3.new(0, 0.5, 0), Color = wood, Material = Enum.Material.WoodPlanks })
 
-	local kitchen = part(model, { Name = "Kitchen", Size = Vector3.new(6, 3, 3), Position = ORIGIN + Vector3.new(-4, 2.5, 3), Color = Color3.fromRGB(220, 220, 215), Material = Enum.Material.Marble })
-	part(model, { Name = "CuttingBoard", Size = Vector3.new(2.5, 0.2, 1.6), Position = ORIGIN + Vector3.new(-4, 4.1, 3), Color = Color3.fromRGB(190, 150, 100), Material = Enum.Material.Wood })
+	local kitchen = part(model, { Name = "Kitchen", Size = Vector3.new(6, 3, 3), Position = ORIGIN + Vector3.new(-3.5, 2.5, -1), Color = Color3.fromRGB(220, 220, 215), Material = Enum.Material.Marble })
+	part(model, { Name = "CuttingBoard", Size = Vector3.new(2.5, 0.2, 1.6), Position = ORIGIN + Vector3.new(-3.5, 4.1, -1), Color = Color3.fromRGB(190, 150, 100), Material = Enum.Material.Wood })
 	station(kitchen, "Kitchen", "Cuisiner", "Plan de travail")
 
-	local counter = part(model, { Name = "SushiCounter", Size = Vector3.new(7, 3, 2), Position = ORIGIN + Vector3.new(4, 2.5, -4), Color = Color3.fromRGB(170, 40, 40), Material = Enum.Material.Wood })
-	part(model, { Name = "Noren", Size = Vector3.new(7, 2, 0.2), Position = ORIGIN + Vector3.new(4, 7, -5), Color = Color3.fromRGB(30, 40, 90), Material = Enum.Material.Fabric })
-	for _, dx in { 0.5, 7.5 } do
+	local counter = part(model, { Name = "SushiCounter", Size = Vector3.new(6, 3, 2), Position = ORIGIN + Vector3.new(4, 2.5, -3.5), Color = Color3.fromRGB(170, 40, 40), Material = Enum.Material.Wood })
+	part(model, { Name = "Noren", Size = Vector3.new(6, 2, 0.2), Position = ORIGIN + Vector3.new(4, 7, -5), Color = Color3.fromRGB(30, 40, 90), Material = Enum.Material.Fabric })
+	for _, dx in { 1, 7 } do
 		part(model, { Name = "Pole", Size = Vector3.new(0.4, 7, 0.4), Position = ORIGIN + Vector3.new(dx, 4.5, -5), Color = Color3.fromRGB(60, 40, 25) })
 	end
 	station(counter, "SushiCounter", "Vendre les sushis", "Comptoir")
 
 	-- Aquarium : une cuve de verre ; les poissons du joueur y sont affichés côté client.
-	part(model, { Name = "TankBase", Size = Vector3.new(12, 1.5, 3), Position = ORIGIN + Vector3.new(0, 1.75, 6.5), Color = Color3.fromRGB(60, 45, 30), Material = Enum.Material.Wood })
+	part(model, { Name = "TankBase", Size = Vector3.new(9, 1.5, 2), Position = ORIGIN + Vector3.new(0, 1.75, 5), Color = Color3.fromRGB(60, 45, 30), Material = Enum.Material.Wood })
 	local tank = part(model, {
 		Name = "AquariumTank",
-		Size = Vector3.new(12, 5, 3),
-		Position = ORIGIN + Vector3.new(0, 5, 6.5),
+		Size = Vector3.new(9, 5, 2),
+		Position = ORIGIN + Vector3.new(0, 5, 5),
 		Color = Color3.fromRGB(120, 200, 255),
 		Material = Enum.Material.Glass,
 		Transparency = 0.65,
