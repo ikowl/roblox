@@ -107,3 +107,12 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Fx.coinBurst(from, to, count)`, `Fx.confetti(origin, colors, count)`, `Fx.flash(color, strength?)`, `Fx.rays(parent, color, size)`, `Hud.levelUp(level)`.
 - `Dialog.say(npc, lines, options?)`, `Thumb.create(parent, catchId, discovered)`.
 - `UiController.start()` : démarre le HUD, les menus et le tutoriel (appelé par `init.client.luau` après `FishingController`).
+
+## Sirène et bénédictions
+
+- `Data/Blessings` (5 bénédictions, `unit` Time / Catches / Service, `enabled`), `Data/SirenConfig` ; `Lookup.Blessings[id]`.
+- Donnée joueur `blessings` : `{ [blessingId] = { expiresAt, charges } }`.
+- Serveur : `SirenService.multiplier(player, champ) -> number` (champs : `luckMultiplier`, `goldenChanceMultiplier`, `tipMultiplier`, `skillWidth`, `diveOxygen`) ; `SirenService.consumeUnit(player, "Catches" | "Service")`.
+- Remotes : `SirenEvent("Offer", { ids, timeout })` (serveur -> client), `ChooseBlessing(id) -> (ok, message)`.
+- Décor : `Worlds/Siren.build() -> Model` (prompt « Offrir un plat »), montré par `SirenService` pendant ses visites.
+- UI : `SirenPanel.create(gui, onChoose)`, `show(ids)`, `hide()`, `isOpen()` ; `BlessingHud.create(gui)` (bénédictions actives et temps restant, à gauche de l'écran).

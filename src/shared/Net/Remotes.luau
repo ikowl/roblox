@@ -13,6 +13,7 @@ local EVENTS = {
 	"FishingState", -- serveur -> client : (state: "Waiting" | "Bite" | "Result" | "Escaped" | "Message", payload: any?)
 	"ReelResult", -- client -> serveur : (success: boolean) à la fin du mini-jeu
 	"OpenKitchen", -- serveur -> client : () le joueur a utilisé le plan de travail
+	"SirenEvent", -- serveur -> client : (kind: "Offer", payload: { ids: { string }, timeout: number })
 	"ServiceEvent", -- serveur -> client : (kind: "Started" | "Arrive" | "Leave" | "Ended", payload)
 }
 
@@ -28,6 +29,7 @@ local FUNCTIONS = {
 	"StartCooking", -- client -> serveur : (recipeId) -> (params | nil, message: string?)
 	"FinishCooking", -- client -> serveur : (scores: { number }) -> (dish | nil, message: string?)
 	"ToggleService", -- client -> serveur : () -> (state: "started" | "ended" | "none", message: string)
+	"ChooseBlessing", -- client -> serveur : (blessingId) -> (ok: boolean, message: string)
 	"ServeCustomer", -- client -> serveur : (customerId: number) -> (ok: boolean, message: string, result: { pay, tip }?)
 }
 

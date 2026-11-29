@@ -22,6 +22,7 @@ local Remotes = require(Shared.Net.Remotes)
 
 local DataService = require(script.Parent.DataService)
 local FishingService = require(script.Parent.FishingService)
+local SirenService = require(script.Parent.SirenService)
 
 local CookingService = {}
 
@@ -106,11 +107,14 @@ local function startCooking(player: Player, recipeId: unknown): (any, string?)
 		return nil, `Il te manque : {missing}.`
 	end
 	sessions[player] = { recipeId = recipe.id, fishUid = fish.uid, startedAt = os.clock() }
+	-- Bénédiction « Main sûre » : cibles plus larges (copie, la config reste intacte).
+	local gesture = table.clone(CookingConfig.gesture)
+	gesture.targetWidth = math.min(gesture.targetWidth * SirenService.multiplier(player, "skillWidth"), 0.6)
 	return {
 		recipeId = recipe.id,
 		recipeName = recipe.name,
 		gestures = recipe.gestures,
-		gesture = CookingConfig.gesture,
+		gesture = gesture,
 		fish = fish,
 	}, nil
 end
