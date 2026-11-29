@@ -83,6 +83,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Looks[catchId]` : forme + couleurs + motif de chaque prise ; `Looks.default[kind]` sinon.
 - `RarityFx.apply(model, rarityId, mutationId?) -> stop()` : contour, aura, lumière, yeux lumineux, arc-en-ciel selon la rareté ; couleur ou matière selon la mutation. `RarityFx.sizeMultiplier(rarityId, mutationId?)`.
 - `VoxelModel.build(name, boxes, scale?) -> Model`, `VoxelModel.mirror(boxes, box)`, `VoxelModel.silhouette(model, color, transparency)`, `VoxelModel.fade(model, alpha)`.
+- `FishAnim.new(model, speed?) -> anim` puis `anim:pivotTo(cf, t, mode?)` à chaque image (client) : place le modèle et anime queue, nageoires, tentacules, mâchoire d'après le nom des pièces. Modes : `swim`, `struggle`, `idle`.
 - `Sounds.play(name, at?)`, `Sounds.loop(name)`, `Sounds.stop(name)` : sons par nom, définis dans `Sounds.luau` (id vide = ignoré).
 
 ## Décor (`src/server/Worlds`, serveur)
