@@ -72,9 +72,18 @@ local function buildTerrain()
 end
 
 -- Hauteur du sol (terrain) en (x, z), pour poser chemins et décor.
+-- Si le rayon ne touche pas le terrain (pas encore chargé), on prend la hauteur mesurée en Studio.
+local GROUND_Y = 2
+
 local function groundY(x: number, z: number): number
-	local hit = Workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -120, 0))
-	return if hit then hit.Position.Y else 0
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Workspace.Terrain }
+	local hit = Workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -120, 0), params)
+	if hit and hit.Position.Y > 1 then
+		return hit.Position.Y
+	end
+	return GROUND_Y
 end
 
 local PAVING = Color3.fromRGB(226, 220, 206)
@@ -179,15 +188,16 @@ local function buildDecor(model: Model)
 	Props.lantern(decor, Vector3.new(26, 0, -6))
 
 	-- Repère central : le grand arbre aux lanternes dorées, sur une place de pavés.
-	local treePos = Vector3.new(4, 0, 4)
-	plaza(decor, treePos, 9)
-	Props.greatTree(decor, Vector3.new(treePos.X, groundY(treePos.X, treePos.Z) + 0.2, treePos.Z), 20)
+	-- Placé à l'ouest du restaurant (qui commence à x = 12) et loin du guide du tutoriel (1, 1).
+	local treePos = Vector3.new(-4, 0, 8)
+	plaza(decor, treePos, 7)
+	Props.greatTree(decor, Vector3.new(treePos.X, groundY(treePos.X, treePos.Z) + 0.2, treePos.Z), 16)
 
 	-- Chemins de pavés : apparition -> place -> ponton, place -> marchand, place -> statue.
-	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(4, 0, 4) }, 4.5)
+	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(-4, 0, 8) }, 4.5)
 	-- Vers le ponton en contournant le restaurant (x 12 à 27, z -4 à 9).
-	paveRoute(decor, { Vector3.new(4, 0, 4), Vector3.new(8, 0, -9), Vector3.new(29, 0, -9), Vector3.new(31, 0, -1) }, 4.5)
-	paveRoute(decor, { Vector3.new(4, 0, 4), Vector3.new(-6, 0, 11), Vector3.new(-12, 0, 11.5) }, 3.5)
+	paveRoute(decor, { Vector3.new(-4, 0, 8), Vector3.new(6, 0, -4), Vector3.new(8, 0, -9), Vector3.new(29, 0, -9), Vector3.new(31, 0, -1) }, 4.5)
+	paveRoute(decor, { Vector3.new(-4, 0, 8), Vector3.new(-8, 0, 12), Vector3.new(-12, 0, 11.5) }, 3.5)
 	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(0, 0, -14) }, 3.5)
 
 	-- Barque amarrée le long du ponton.
@@ -249,9 +259,9 @@ local function buildModel(): Model
 		-- Panneau flottant au-dessus du quai.
 		local sign = Instance.new("BillboardGui")
 		sign.Size = UDim2.fromOffset(150, 34)
-		sign.StudsOffset = Vector3.new(0, 5, 0)
+		sign.StudsOffset = Vector3.new(0, 3.5 + i * 2.6, 0)
 		sign.AlwaysOnTop = false
-		sign.MaxDistance = 90
+		sign.MaxDistance = 60
 		sign.Parent = spot
 		local text = Instance.new("TextLabel")
 		text.Size = UDim2.fromScale(1, 1)

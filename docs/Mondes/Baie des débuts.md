@@ -25,4 +25,4 @@ Prises et prix : `src/shared/Data/Catches.luau` (filtre `world = "StarterBay"`).
 - Repère central : le grand arbre aux lanternes dorées sur une place de pavés ; le phare éteint reste le repère de loin.
 - Pavés clairs : apparition -> place -> ponton (contourne le restaurant), place -> marchand, apparition -> statue.
 - Cabanes blanches à toit bleu et dôme doré, auvent rayé blanc et turquoise au comptoir du marchand.
-- Un panneau « Quai 1/2/3 » flotte au-dessus de chaque point de pêche.
+- Un panneau « Quai 1, 2, 3 » flotte au-dessus de chaque point de pêche.
