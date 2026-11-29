@@ -18,6 +18,7 @@ pr: aquarium-cuisine
 ## Décisions prises
 
 - Le serveur choisit le meilleur poisson de l'espèce pour la recette et le réserve pendant la préparation.
+- Le panneau de cuisine ne se rouvre pas tout seul après le mini-jeu (un clic tardif relançait une recette) : on le rouvre avec le plan de travail.
 - Les notes de gestes viennent du client ; le serveur vérifie le nombre, les bornes et une durée minimale.
 
 ## Reste à faire

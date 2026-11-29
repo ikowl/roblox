@@ -17,14 +17,12 @@ local DataController = require(script.Parent.DataController)
 local KitchenController = {}
 
 local busy = false
--- Après le mini-jeu, le panneau réapparaît sous la souris : un appui qui finit à ce moment-là
--- relancerait une recette. On ignore donc les clics pendant un court délai.
-local REOPEN_DELAY = 0.6
-local IGNORE_CLICKS_FOR = 0.8
-local clicksAllowedAt = 0
+-- Le panneau ne se rouvre pas tout seul après le mini-jeu : un clic tardif tomberait sur le
+-- bouton « Cuisiner » réapparu sous la souris et lancerait une recette non voulue.
+-- Le joueur le rouvre avec le plan de travail (E).
 
 local function cook(recipeId: string)
-	if busy or os.clock() < clicksAllowedAt then
+	if busy then
 		return
 	end
 	busy = true
@@ -39,14 +37,11 @@ local function cook(recipeId: string)
 	local scores = CookingMinigame.run(gui, params)
 	local dish, finishErr = Remotes.func("FinishCooking"):InvokeServer(scores)
 	if dish then
-		Hud.setStatus(`{params.recipeName} prêt ! Qualité x{dish.quality}, {dish.price} pièces au comptoir.`, 4)
+		Hud.setStatus(`{params.recipeName} prêt ! Qualité x{dish.quality}, {dish.price} pièces au comptoir. Reviens au plan de travail pour cuisiner encore.`, 5)
 	else
 		Hud.setStatus(finishErr or "La préparation a échoué.", 3)
 	end
-	task.wait(REOPEN_DELAY)
-	clicksAllowedAt = os.clock() + IGNORE_CLICKS_FOR
 	busy = false
-	KitchenPanel.show(DataController.get())
 end
 
 function KitchenController.start()
