@@ -10,6 +10,8 @@ local Aquarium = require(ReplicatedStorage:WaitForChild("Shared").Util.Aquarium)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
 local Menus = require(script.Parent.Menus)
+local KitchenPanel = require(script.Parent.KitchenPanel)
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared").Net.Remotes)
 local TutorialController = require(script.Parent.TutorialController)
 
 local DataController = require(script.Parent.Parent.Controllers.DataController)
@@ -78,6 +80,16 @@ function UiController.start()
 	end
 	DataController.changed:Connect(refresh)
 	refresh()
+
+	-- Une seule fenêtre à la fois : ouvrir un menu ferme le plan de travail, et inversement.
+	Menus.opened:Connect(function()
+		if KitchenPanel.isOpen() then
+			KitchenPanel.hide()
+		end
+	end)
+	Remotes.event("OpenKitchen").OnClientEvent:Connect(function()
+		Menus.close()
+	end)
 
 	TutorialController.start(gui, DataController.get, DataController.changed)
 end

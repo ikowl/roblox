@@ -51,7 +51,7 @@ function KitchenPanel.create(gui: ScreenGui, cbs: any)
 		Size = UDim2.new(0, 500, 0.74, 0),
 		BackgroundColor3 = Kit.colors.night,
 		Visible = false,
-		ZIndex = 25,
+		ZIndex = 35,
 	})
 	Kit.corner(panel, 22)
 	Kit.gradient(panel, Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 190))
