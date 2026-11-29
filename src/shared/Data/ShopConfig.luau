@@ -28,6 +28,8 @@ local ShopConfig = {
 	duplicateCosmeticCoins = { Common = 100, Uncommon = 250, Rare = 800, Epic = 3000, Legendary = 12000, Mythic = 50000 } :: { [string]: number },
 	-- Délai minimum entre deux ouvertures de crate (l'animation dure environ 5 s).
 	crateCooldown = 1.5,
+	-- Compagnon déjà possédé gagné dans une crate : pièces rendues, selon sa rareté.
+	duplicateCompanionCoins = { Common = 300, Uncommon = 800, Rare = 2500, Epic = 8000, Legendary = 30000, Mythic = 120000 } :: { [string]: number },
 }
 
 return ShopConfig

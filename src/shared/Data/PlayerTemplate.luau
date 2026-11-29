@@ -46,6 +46,9 @@ export type PlayerData = {
 	crates: { [string]: number }, -- crates gagnées ou achetées, pas encore ouvertes
 	dailyStreak: number, -- jours de récompense journalière réclamés d'affilée
 	lastDailyClaim: number, -- numéro du dernier jour (UTC) réclamé, 0 = jamais
+	companions: { [string]: boolean }, -- compagnons possédés
+	equippedCompanion: string, -- id, "" = aucun
+	crateMisses: { [string]: number }, -- ouvertures sans grosse récompense, par crate (compteur de pitié)
 	equippedBobber: string, -- id de cosmétique, "" = bouchon de base
 	receipts: { [string]: boolean }, -- achats Robux déjà traités (ProcessReceipt)
 }
@@ -72,6 +75,9 @@ local PlayerTemplate: PlayerData = {
 	crates = {},
 	dailyStreak = 0,
 	lastDailyClaim = 0,
+	companions = {},
+	equippedCompanion = "",
+	crateMisses = {},
 	equippedBobber = "",
 	receipts = {},
 }

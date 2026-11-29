@@ -111,3 +111,12 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - Donnée joueur `abilities` : `{ [abilityId] = { readyAt, expiresAt, charges } }`.
 - Serveur : `AbilityService.multiplier(player, champ) -> number` (champs : `luckMultiplier`, `treasureMultiplier`, `sellMultiplier`, `cookQuality`, `skillWidth`, `xpMultiplier`) ; `AbilityService.consumeUnit(player, "Catches" | "Sale" | "Cook")`.
 - Remote : `UseAbility() -> (ok, message)` ; client : touche R (`AbilityController`).
+
+## Crates v2 et compagnons
+
+- `Companions` (6) ; `Lookup.Companions[id]` ; bonus de `perk` : `luckMultiplier`, `sellMultiplier`, `xpMultiplier`, `treasureMultiplier`. Jamais dans une crate Robux (vérifié par `Lookup` au démarrage).
+- Données joueur : `companions` (possédés), `equippedCompanion` (`""` = aucun), `crateMisses` (pitié par crate).
+- `Crates[...].pity` : après N ouvertures sans récompense `top`, la suivante en donne une. `OpenCrate` renvoie aussi `pityLeft`. À afficher dans la fenêtre des crates (règle : chances et pitié visibles).
+- Nouvelles crates : `Tide` (8 000 pièces, compagnons), `SirenChest` et `KrakenWreck` (événement, ouvertes depuis l'inventaire ; `CrateService.give(player, id, 1)` quand la sirène/le Kraken les donneront).
+- Serveur : `CompanionService.multiplier(player, champ)` ; remote `EquipCompanion(id) -> (ok, message)`.
+- Récompense de type `Companion` dans `OpenCrate` : `refund` = pièces rendues pour un doublon.

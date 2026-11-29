@@ -3,7 +3,8 @@
 -- Seules les crates payées en pièces s'ouvrent pour l'instant (clés, Robux et événements : plus tard).
 --
 -- Remote : OpenCrate(crateId) -> (reward | nil, message)
---   reward = { itemType, itemId, amount, refund? } ; refund = pièces rendues pour une canne déjà possédée.
+--   reward = { itemType, itemId, amount, refund?, pityLeft? } ; refund = pièces rendues pour un doublon ;
+--   pityLeft = ouvertures avant la récompense garantie (crates avec compteur de pitié).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,6 +44,20 @@ local function grant(player: Player, reward: any): number?
 		DataService.update(player, "ownedRods", function(owned)
 			owned[reward.itemId] = true
 			return owned
+		end)
+	elseif reward.itemType == "Companion" then
+		local data = DataService.get(player) :: any
+		if data.companions[reward.itemId] then
+			local companion = Lookup.Companions[reward.itemId]
+			local refund = ShopConfig.duplicateCompanionCoins[if companion then companion.rarity else "Common"] or 0
+			DataService.update(player, "coins", function(coins)
+				return coins + refund
+			end)
+			return refund
+		end
+		DataService.update(player, "companions", function(companions)
+			companions[reward.itemId] = true
+			return companions
 		end)
 	elseif reward.itemType == "Cosmetic" then
 		local data = DataService.get(player) :: any
@@ -96,7 +111,21 @@ function CrateService.open(player: Player, crateId: unknown): (any?, string)
 	end
 	lastOpen[player] = os.clock()
 
-	local reward = WeightedRandom.pick(crate.rewards, function(r)
+	-- Compteur de pitié : après `pity` ouvertures sans grosse récompense, la suivante en donne une.
+	local pool = crate.rewards
+	local misses = data.crateMisses[crate.id] or 0
+	if crate.pity and misses >= crate.pity - 1 then
+		local tops = {}
+		for _, r in crate.rewards do
+			if r.top then
+				table.insert(tops, r)
+			end
+		end
+		if #tops > 0 then
+			pool = tops
+		end
+	end
+	local reward = WeightedRandom.pick(pool, function(r)
 		return r.weight
 	end, rng)
 	if not reward then
@@ -117,7 +146,15 @@ function CrateService.open(player: Player, crateId: unknown): (any?, string)
 		end)
 	end
 	local refund = grant(player, reward)
-	return { itemType = reward.itemType, itemId = reward.itemId, amount = reward.amount, refund = refund }, "ok"
+	local pityLeft: number? = nil
+	if crate.pity then
+		DataService.update(player, "crateMisses", function(allMisses)
+			allMisses[crate.id] = if reward.top then 0 else (allMisses[crate.id] or 0) + 1
+			return allMisses
+		end)
+		pityLeft = math.max(crate.pity - (data.crateMisses[crate.id] or 0), 0)
+	end
+	return { itemType = reward.itemType, itemId = reward.itemId, amount = reward.amount, refund = refund, pityLeft = pityLeft }, "ok"
 end
 
 function CrateService.start()

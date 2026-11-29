@@ -23,6 +23,7 @@ local Remotes = require(Shared.Net.Remotes)
 local DataService = require(script.Parent.DataService)
 local ProductService = require(script.Parent.ProductService)
 local AbilityService = require(script.Parent.AbilityService)
+local CompanionService = require(script.Parent.CompanionService)
 local FishingService = require(script.Parent.FishingService)
 
 local CookingService = {}
@@ -194,7 +195,7 @@ function CookingService.sellDishes(player: Player): number
 	for _, dish in data.dishes do
 		total += dish.price
 	end
-	total = math.floor(total * (classOf(data).passive.sellMultiplier or 1) * ProductService.multiplier(player, "sell") * AbilityService.multiplier(player, "sellMultiplier"))
+	total = math.floor(total * (classOf(data).passive.sellMultiplier or 1) * ProductService.multiplier(player, "sell") * AbilityService.multiplier(player, "sellMultiplier") * CompanionService.multiplier(player, "sellMultiplier"))
 	AbilityService.consumeUnit(player, "Sale")
 	DataService.update(player, "dishes", function()
 		return {}

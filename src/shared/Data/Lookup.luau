@@ -21,6 +21,7 @@ local Lookup = {
 	Classes = byId(require(Data.Classes)),
 	Crates = byId(require(Data.Crates)),
 	Cosmetics = byId(require(Data.Cosmetics)),
+	Companions = byId(require(Data.Companions)),
 	Recipes = byId(require(Data.Recipes)),
 	Ingredients = byId(require(Data.Ingredients)),
 }
@@ -41,6 +42,10 @@ for id, crate in Lookup.Crates do
 			assert(Lookup.Rods[reward.itemId], `crate {id} : canne inconnue {reward.itemId}`)
 		elseif reward.itemType == "Cosmetic" then
 			assert(Lookup.Cosmetics[reward.itemId], `crate {id} : cosmétique inconnu {reward.itemId}`)
+		elseif reward.itemType == "Companion" then
+			assert(Lookup.Companions[reward.itemId], `crate {id} : compagnon inconnu {reward.itemId}`)
+			-- Règle Roblox / design : les crates en Robux ne contiennent que du cosmétique, pas de bonus de jeu.
+			assert(crate.currency ~= "Robux", `crate {id} : un compagnon (avec bonus) ne peut pas être vendu en Robux`)
 		end
 	end
 end
