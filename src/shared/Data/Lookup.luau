@@ -1,0 +1,43 @@
+--!strict
+-- Accès par id aux tables de données (les tables sont des listes pour garder l'ordre d'affichage).
+
+local Data = script.Parent
+
+local function byId<T>(list: { T }): { [string]: T }
+	local map = {}
+	for _, item in list do
+		local id = (item :: any).id
+		assert(map[id] == nil, `id en double : {id}`)
+		map[id] = item
+	end
+	return map
+end
+
+local Lookup = {
+	Catches = byId(require(Data.Catches)),
+	Worlds = byId(require(Data.Worlds)),
+	Rods = byId(require(Data.Rods)),
+	Baits = byId(require(Data.Baits)),
+	Classes = byId(require(Data.Classes)),
+	Crates = byId(require(Data.Crates)),
+}
+
+-- Vérifie au chargement que les tables se référencent correctement : une faute de frappe
+-- dans un id fait planter le jeu dès le démarrage dans Studio, pas en pleine partie.
+local Rarities = require(Data.Rarities)
+for id, catch in Lookup.Catches do
+	assert(Rarities[catch.rarity], `prise {id} : rareté inconnue {catch.rarity}`)
+	assert(Lookup.Worlds[catch.world], `prise {id} : monde inconnu {catch.world}`)
+	assert(catch.weightKg.min <= catch.weightKg.max, `prise {id} : poids min > max`)
+end
+for id, crate in Lookup.Crates do
+	for _, reward in crate.rewards do
+		if reward.itemType == "Bait" then
+			assert(Lookup.Baits[reward.itemId], `crate {id} : appât inconnu {reward.itemId}`)
+		elseif reward.itemType == "Rod" then
+			assert(Lookup.Rods[reward.itemId], `crate {id} : canne inconnue {reward.itemId}`)
+		end
+	end
+end
+
+return Lookup

@@ -1,0 +1,24 @@
+--!strict
+-- Point d'entrée serveur : crée les remotes puis démarre chaque service dans l'ordre.
+-- Pour ajouter un service : créer Services/MonService.luau avec une fonction start(), puis l'ajouter ici.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared").Net.Remotes)
+Remotes.setup()
+
+-- Valide les tables de données dès le démarrage.
+require(ReplicatedStorage.Shared.Data.Lookup)
+
+local Services = script.Services
+
+local ORDER = {
+	"DataService",
+}
+
+for _, name in ORDER do
+	local service = require(Services:WaitForChild(name)) :: any
+	service.start()
+end
+
+print("[Abysses] serveur prêt")

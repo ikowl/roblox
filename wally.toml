@@ -1,0 +1,10 @@
+[package]
+name = "ikowl/abysses"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+[dependencies]
+# Sauvegarde avec verrouillage de session (anti-duplication).
+# Version à vérifier sur https://wally.run avant `wally install`.
+ProfileStore = "lm-loleris/profilestore@1.0.3"
