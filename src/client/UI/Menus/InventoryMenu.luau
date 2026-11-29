@@ -91,6 +91,7 @@ local function render(data: any)
 		return
 	end
 
+	local cards: { GuiObject } = {}
 	for i, entry in entries do
 		local catch = entry.catch
 		local item = entry.item
@@ -98,9 +99,15 @@ local function render(data: any)
 		local color = if rarity then rarity.color else c.text
 		local mutation = mutationInfo(item.mutation)
 
-		local card = Kit.frame(grid, { BackgroundColor3 = c.deep, LayoutOrder = i })
-		Kit.corner(card, 12)
-		Kit.stroke(card, color, 2, 0.35)
+		local card = Kit.frame(grid, { BackgroundColor3 = color:Lerp(c.deep, 0.78), LayoutOrder = i })
+		Kit.corner(card, 14)
+		Kit.gradient(card, Color3.new(1, 1, 1), Color3.fromRGB(150, 155, 175))
+		Kit.stroke(card, color, 3, 0.15)
+		Kit.hover(card)
+		table.insert(cards, card)
+		if rarity and rarity.order >= 4 then
+			Kit.shine(card, Color3.new(1, 1, 1), 3)
+		end
 
 		local thumb = Thumb.create(card, item.catchId, true)
 		thumb.Position = UDim2.fromOffset(8, 8)
@@ -133,6 +140,7 @@ local function render(data: any)
 			TextWrapped = false,
 		})
 	end
+	Kit.appear(cards)
 end
 
 local function build(body: Frame)
@@ -198,7 +206,7 @@ end
 InventoryMenu.menu = {
 	id = "Inventory",
 	title = "Mon aquarium",
-	icon = "🐟",
+	icon = "fish",
 	accent = c.foam,
 	build = build,
 	refresh = function(data: any)

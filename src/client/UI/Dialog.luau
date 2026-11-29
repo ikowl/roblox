@@ -113,11 +113,13 @@ function Dialog.init(gui: ScreenGui)
 		ZIndex = 30,
 	})
 	Kit.new("UISizeConstraint", { MaxSize = Vector2.new(760, 150), MinSize = Vector2.new(420, 150), Parent = box })
-	Kit.corner(box, 18)
-	Kit.stroke(box, c.gold, 3, 0.1)
+	Kit.corner(box, 20)
+	Kit.gradient(box, Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 190))
+	Kit.stroke(box, c.gold, 4, 0.05)
 
 	portrait = Kit.frame(box, { Position = UDim2.fromOffset(14, 14), Size = UDim2.fromOffset(84, 84), BackgroundColor3 = c.sea })
 	Kit.corner(portrait, 42)
+	Kit.gradient(portrait, Color3.new(1, 1, 1), Color3.fromRGB(120, 125, 150))
 	Kit.stroke(portrait, c.sand, 3, 0.2)
 	initialLabel = Kit.text(portrait, { Size = UDim2.fromScale(1, 1), TextSize = 44, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = c.night, TextWrapped = false })
 

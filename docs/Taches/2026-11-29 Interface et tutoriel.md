@@ -16,6 +16,14 @@ pr: claude/project-thread-v0rczj
 - **PNJ** (`Worlds/Guides.luau`, `Data/Npcs.luau`) : personnages R15 colorés, nom au-dessus de la tête, prompt « Parler » (F). Hors tutoriel, ils disent une réplique et proposent leur menu.
 - Nouvelle clé joueur `tutorialStep` (les anciens profils démarrent le tutoriel). Nouvelle crate « Crate de capitaine ».
 
+## Habillage « qui donne envie » (2e passe)
+
+- Icônes dessinées en code (`Icons.luau`) à la place des emojis (carrés vides sur certains appareils).
+- Boutons glossy (dégradé, reflet, contour sombre, rebond), panneaux dégradés, cartes qui grossissent au survol et apparaissent en cascade, flou de l'arrière-plan à l'ouverture d'une fenêtre.
+- Prises : fenêtre agrandie avec disque lumineux, rayons qui tournent (rare et plus), ruban de rareté, tampon « NOUVEAU / RECORD », confettis (épique et plus), flash d'écran (légendaire et plus).
+- Gains : pluie de pièces vers le compteur, « +N » flottant, bandeau « Niveau N » avec rayons. Crates : confettis à l'ouverture. Fin du tutoriel : rayons et confettis.
+- Cartes rares : bande de lumière qui passe de temps en temps (sac et codex).
+
 ## Décisions prises
 
 - Le serveur valide lui-même les étapes qui ont de la valeur (prise, vente, achat). Seules « parler » et « ouvrir un menu » sont déclarées par le client, et seulement pour l'étape en cours, après un vrai dialogue pour « parler ».

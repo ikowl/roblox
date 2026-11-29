@@ -17,6 +17,7 @@ local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
 local Dialog = require(script.Parent.Dialog)
 local Menus = require(script.Parent.Menus)
+local Fx = require(script.Parent.Fx)
 
 local c = Kit.colors
 
@@ -161,8 +162,9 @@ local function buildTracker()
 		BackgroundTransparency = 0.08,
 		Visible = false,
 	})
-	Kit.corner(tracker, 14)
-	Kit.stroke(tracker, c.gold, 2, 0.2)
+	Kit.corner(tracker, 16)
+	Kit.gradient(tracker, Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 190))
+	Kit.stroke(tracker, c.gold, 3, 0.1)
 	trackerStep = Kit.text(tracker, { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 16), TextSize = 12, Font = Kit.fonts.bold, TextColor3 = c.gold, TextWrapped = false })
 	trackerText = Kit.text(tracker, { Position = UDim2.fromOffset(14, 26), Size = UDim2.new(1, -28, 0, 46), TextSize = 18, Font = Kit.fonts.title })
 	local track, set = Kit.bar(tracker, { Position = UDim2.fromOffset(14, 76), Size = UDim2.new(1, -28, 0, 8) }, c.gold)
@@ -215,8 +217,10 @@ local function celebrate()
 	end
 	Kit.text(splash, { Position = UDim2.fromOffset(20, 66), Size = UDim2.new(1, -40, 0, 30), Text = `+{Tutorial.reward.coins} pièces   +{baitCount} crevettes`, TextSize = 24, Font = Kit.fonts.bold, TextXAlignment = Enum.TextXAlignment.Center })
 	Kit.text(splash, { Position = UDim2.fromOffset(20, 104), Size = UDim2.new(1, -40, 0, 30), Text = "À toi la baie. Bonne pêche, matelot !", TextSize = 18, TextColor3 = c.muted, TextXAlignment = Enum.TextXAlignment.Center })
+	Fx.rays(splash, c.gold, 520).ZIndex = 0
 	Kit.pop(splash)
 	Kit.sound("success")
+	Fx.confetti(splash.AbsolutePosition + splash.AbsoluteSize / 2, { c.gold, c.foam, c.coral, c.good, Color3.new(1, 1, 1) }, 50)
 	task.delay(4.5, function()
 		TweenService:Create(splash, TweenInfo.new(0.5), { BackgroundTransparency = 1, Position = UDim2.fromScale(0.5, 0.3) }):Play()
 		task.wait(0.5)

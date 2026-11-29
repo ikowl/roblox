@@ -13,6 +13,7 @@ local Remotes = require(Shared.Net.Remotes)
 local Hud = require(script.Parent.Parent.Hud)
 local DataController = require(script.Parent.Parent.Parent.Controllers.DataController)
 local Kit = require(script.Parent.Parent.Kit)
+local Icons = require(script.Parent.Parent.Icons)
 
 local c = Kit.colors
 
@@ -81,12 +82,13 @@ local function renderRods(data: any)
 		local owned = data.ownedRods[rod.id] == true
 		local equipped = data.equippedRodId == rod.id
 		local card = Kit.frame(page, { Size = UDim2.new(1, -8, 0, 96), LayoutOrder = i })
-		Kit.corner(card, 12)
-		Kit.stroke(card, if equipped then c.good else c.sea, 2, 0.2)
+		Kit.corner(card, 14)
+		Kit.gradient(card, Color3.new(1, 1, 1), Color3.fromRGB(150, 155, 175))
+		Kit.stroke(card, if equipped then c.good else c.sea, 3, 0.15)
 
 		local icon = Kit.frame(card, { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(76, 76), BackgroundColor3 = c.night })
 		Kit.corner(icon, 10)
-		Kit.text(icon, { Size = UDim2.fromScale(1, 1), Text = "Canne", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Center, Font = Kit.fonts.bold })
+		Icons.create(icon, "rod", 58).Position = UDim2.fromOffset(9, 9)
 
 		Kit.text(card, { Position = UDim2.fromOffset(100, 8), Size = UDim2.new(1, -330, 0, 24), Text = rod.name, TextSize = 21, Font = Kit.fonts.title, TextWrapped = false })
 		local stats = Kit.frame(card, { Position = UDim2.fromOffset(100, 38), Size = UDim2.new(1, -330, 0, 50), BackgroundTransparency = 1 })
@@ -122,11 +124,12 @@ local function renderBaits(data: any)
 	for i, bait in Baits do
 		local owned = data.baits[bait.id] or 0
 		local card = Kit.frame(page, { Size = UDim2.new(1, -8, 0, 84), LayoutOrder = i })
-		Kit.corner(card, 12)
-		Kit.stroke(card, c.sea, 2, 0.2)
+		Kit.corner(card, 14)
+		Kit.gradient(card, Color3.new(1, 1, 1), Color3.fromRGB(150, 155, 175))
+		Kit.stroke(card, c.sea, 3, 0.15)
 		local icon = Kit.frame(card, { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(64, 64), BackgroundColor3 = c.night })
 		Kit.corner(icon, 10)
-		Kit.text(icon, { Size = UDim2.fromScale(1, 1), Text = if bait.id == "Worm" then "Ver" else "Crev.", TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center, Font = Kit.fonts.bold })
+		Icons.create(icon, if bait.id == "Worm" then "worm" else "shrimp", 48).Position = UDim2.fromOffset(8, 8)
 
 		Kit.text(card, { Position = UDim2.fromOffset(88, 8), Size = UDim2.new(1, -420, 0, 24), Text = bait.name, TextSize = 21, Font = Kit.fonts.title, TextWrapped = false })
 		Kit.text(card, {
@@ -213,7 +216,7 @@ end
 ShopMenu.menu = {
 	id = "Shop",
 	title = "Boutique d'Hector",
-	icon = "🛒",
+	icon = "shop",
 	accent = c.gold,
 	build = build,
 	onOpen = function()

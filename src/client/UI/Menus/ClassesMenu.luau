@@ -10,6 +10,7 @@ local Remotes = require(Shared.Net.Remotes)
 
 local Hud = require(script.Parent.Parent.Hud)
 local Kit = require(script.Parent.Parent.Kit)
+local Icons = require(script.Parent.Parent.Icons)
 
 local c = Kit.colors
 
@@ -18,7 +19,7 @@ local ClassesMenu = {}
 local grid: ScrollingFrame
 local busy = false
 
-local ICONS: { [string]: string } = { Angler = "🎣", DeepHunter = "🔱", Merchant = "💰", TreasureSeeker = "🗝️", Chef = "🍣", Alchemist = "⚗️" }
+local ICONS: { [string]: string } = { Angler = "rod", DeepHunter = "fish", Merchant = "coin", TreasureSeeker = "crate", Chef = "chef", Alchemist = "gift" }
 
 -- Lignes lisibles pour chaque bonus passif de la classe.
 local function bonusLines(passive: { [string]: number }): { string }
@@ -81,10 +82,13 @@ local function render(data: any)
 		local current = data.classId == class.id
 
 		local card = Kit.frame(grid, { LayoutOrder = i, BackgroundColor3 = c.deep })
-		Kit.corner(card, 14)
+		Kit.corner(card, 16)
+		Kit.gradient(card, Color3.new(1, 1, 1), Color3.fromRGB(150, 155, 175))
+		Kit.hover(card)
 		Kit.stroke(card, if current then c.good elseif locked then c.locked else c.foam, if current then 3 else 2, 0.15)
 
-		Kit.text(card, { Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(44, 44), Text = ICONS[class.id] or "🎣", TextSize = 34, Font = Kit.fonts.bold, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = if locked then 0.5 else 0 })
+		local ico = Icons.create(card, if locked then "lock" else (ICONS[class.id] or "star"), 44)
+		ico.Position = UDim2.fromOffset(12, 8)
 		Kit.text(card, { Position = UDim2.fromOffset(62, 8), Size = UDim2.new(1, -72, 0, 26), Text = class.name, TextSize = 20, Font = Kit.fonts.title, TextWrapped = false, TextTransparency = if locked then 0.4 else 0 })
 		Kit.text(card, { Position = UDim2.fromOffset(62, 34), Size = UDim2.new(1, -72, 0, 16), Text = if current then "Ta classe actuelle" elseif locked then `Niveau {required} requis` else "Disponible", TextSize = 12, Font = Kit.fonts.bold, TextColor3 = if current then c.good elseif locked then c.bad else c.muted, TextWrapped = false })
 
@@ -141,7 +145,7 @@ end
 ClassesMenu.menu = {
 	id = "Classes",
 	title = "Classes",
-	icon = "⚔️",
+	icon = "shield",
 	accent = Color3.fromRGB(170, 110, 255),
 	build = build,
 	refresh = function(data: any)

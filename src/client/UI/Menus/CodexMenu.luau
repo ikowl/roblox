@@ -78,12 +78,19 @@ local function render(data: any)
 	progressLabel.Text = `{found} / {total} découvertes`
 	setProgress(if total > 0 then found / total else 0)
 
+	local cards: { GuiObject } = {}
 	for i, catch in list do
 		local discovered = data.codex[catch.id] == true
 		local rarity = Rarities[catch.rarity]
-		local card = Kit.frame(grid, { LayoutOrder = i, BackgroundColor3 = c.deep })
-		Kit.corner(card, 12)
-		Kit.stroke(card, if discovered then rarity.color else c.locked, 2, 0.3)
+		local card = Kit.frame(grid, { LayoutOrder = i, BackgroundColor3 = if discovered then rarity.color:Lerp(c.deep, 0.78) else c.deep })
+		Kit.corner(card, 14)
+		Kit.gradient(card, Color3.new(1, 1, 1), Color3.fromRGB(150, 155, 175))
+		Kit.stroke(card, if discovered then rarity.color else c.locked, 3, if discovered then 0.15 else 0.4)
+		Kit.hover(card)
+		table.insert(cards, card)
+		if discovered and rarity.order >= 4 then
+			Kit.shine(card, Color3.new(1, 1, 1), 3)
+		end
 
 		local thumb = Thumb.create(card, catch.id, discovered)
 		thumb.Position = UDim2.fromOffset(8, 8)
@@ -109,6 +116,7 @@ local function render(data: any)
 			TextWrapped = false,
 		})
 	end
+	Kit.appear(cards)
 end
 
 local function build(body: Frame)
@@ -150,7 +158,7 @@ end
 CodexMenu.menu = {
 	id = "Codex",
 	title = "Codex des prises",
-	icon = "📖",
+	icon = "book",
 	accent = c.good,
 	build = build,
 	refresh = function(data: any)

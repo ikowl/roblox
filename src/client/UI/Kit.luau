@@ -13,9 +13,11 @@ local Rarities = require(ReplicatedStorage:WaitForChild("Shared").Data.Rarities)
 local Kit = {}
 
 Kit.colors = {
-	night = Color3.fromRGB(14, 24, 40), -- fond des fenêtres
-	deep = Color3.fromRGB(22, 38, 62), -- cartes
-	sea = Color3.fromRGB(34, 62, 98), -- cartes survolées, pistes de barres
+	night = Color3.fromRGB(11, 20, 38), -- fond des fenêtres
+	deep = Color3.fromRGB(24, 42, 72), -- cartes
+	sea = Color3.fromRGB(38, 70, 112), -- cartes survolées, pistes de barres
+	teal = Color3.fromRGB(40, 200, 190), -- accent secondaire
+	coral = Color3.fromRGB(255, 110, 95), -- accent chaud
 	foam = Color3.fromRGB(80, 190, 255), -- accent bleu
 	gold = Color3.fromRGB(255, 196, 64), -- pièces, accent principal
 	sand = Color3.fromRGB(255, 236, 200),
@@ -154,7 +156,7 @@ function Kit.text(parent: Instance, props: { [string]: any }?): TextLabel
 	return l
 end
 
--- Bouton avec ombre, effet de survol et son de clic.
+-- Bouton « jouet » : dégradé, reflet, contour sombre, rebond au survol et au clic, son de clic.
 function Kit.button(parent: Instance, props: { [string]: any }?, onClick: (() -> ())?): TextButton
 	local b = Kit.new("TextButton", {
 		AutoButtonColor = false,
@@ -162,6 +164,8 @@ function Kit.button(parent: Instance, props: { [string]: any }?, onClick: (() ->
 		Font = Kit.fonts.title,
 		TextColor3 = Kit.colors.text,
 		TextSize = 18,
+		TextStrokeColor3 = Color3.fromRGB(10, 18, 34),
+		TextStrokeTransparency = 0.45,
 		Size = UDim2.new(0, 120, 0, 36),
 		Parent = parent,
 	}) :: TextButton
@@ -170,26 +174,106 @@ function Kit.button(parent: Instance, props: { [string]: any }?, onClick: (() ->
 			(b :: any)[key] = value
 		end
 	end
-	Kit.corner(b, 8)
-	Kit.stroke(b, Color3.new(0, 0, 0), 2, 0.55)
+	Kit.corner(b, 10)
+	Kit.stroke(b, Color3.fromRGB(8, 14, 28), 2.5, 0.25)
 	Kit.new("UITextSizeConstraint", { MaxTextSize = b.TextSize, Parent = b })
 	b.TextScaled = true
+	-- Dégradé clair en haut, plus sombre en bas : la couleur du bouton reste celle choisie.
+	Kit.new("UIGradient", {
+		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 205)),
+		Rotation = 90,
+		Parent = b,
+	})
+	local gloss = Kit.frame(b, {
+		Name = "Gloss",
+		Position = UDim2.fromOffset(4, 3),
+		Size = UDim2.new(1, -8, 0.4, 0),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.82,
+	})
+	Kit.corner(gloss, 8)
 	local scale = Kit.new("UIScale", { Parent = b }) :: UIScale
 	b.MouseEnter:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1.05 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.14, Enum.EasingStyle.Back), { Scale = 1.07 }):Play()
 	end)
 	b.MouseLeave:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.14), { Scale = 1 }):Play()
 	end)
 	b.Activated:Connect(function()
 		Kit.sound("click")
-		scale.Scale = 0.92
-		TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		scale.Scale = 0.9
+		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		if onClick then
 			onClick()
 		end
 	end)
 	return b
+end
+
+-- Panneau : fond dégradé, coins arrondis, contour fin.
+function Kit.panel(parent: Instance, props: { [string]: any }?, accent: Color3?): Frame
+	local f = Kit.frame(parent, props)
+	Kit.corner(f, 14)
+	Kit.gradient(f, Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 175, 195))
+	Kit.stroke(f, accent or Kit.colors.foam, 2, 0.55)
+	return f
+end
+
+-- Carte qui grossit légèrement quand on la survole.
+function Kit.hover(target: GuiObject, amount: number?)
+	local scale = target:FindFirstChildOfClass("UIScale") or Kit.new("UIScale", { Parent = target })
+	local big = amount or 1.04
+	target.MouseEnter:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.12), { Scale = big }):Play()
+	end)
+	target.MouseLeave:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1 }):Play()
+	end)
+end
+
+-- Bande de lumière qui traverse une carte de temps en temps (raretés hautes).
+function Kit.shine(card: GuiObject, color: Color3?, interval: number?)
+	card.ClipsDescendants = true
+	local bar = Kit.frame(card, {
+		Name = "Shine",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(-0.4, 0, 0.5, 0),
+		Size = UDim2.new(0.22, 0, 2, 0),
+		Rotation = 18,
+		BackgroundColor3 = color or Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.72,
+		ZIndex = 6,
+	})
+	Kit.new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = bar,
+	})
+	local wait = interval or 3
+	task.spawn(function()
+		task.wait(math.random() * wait)
+		while card.Parent do
+			bar.Position = UDim2.new(-0.4, 0, 0.5, 0)
+			TweenService:Create(bar, TweenInfo.new(0.9, Enum.EasingStyle.Quad), { Position = UDim2.new(1.4, 0, 0.5, 0) }):Play()
+			task.wait(wait)
+		end
+	end)
+end
+
+-- Fait apparaître des éléments un par un (rebond), pour les grilles et les listes.
+function Kit.appear(items: { GuiObject })
+	for i, item in items do
+		local scale = item:FindFirstChildOfClass("UIScale") or Kit.new("UIScale", { Parent = item })
+		scale.Scale = 0.6
+		task.delay(math.min((i - 1) * 0.025, 0.4), function()
+			if item.Parent then
+				TweenService:Create(scale, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end
+		end)
+	end
 end
 
 -- Active ou grise un bouton.

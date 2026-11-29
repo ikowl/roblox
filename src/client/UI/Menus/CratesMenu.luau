@@ -12,6 +12,8 @@ local Remotes = require(Shared.Net.Remotes)
 
 local Hud = require(script.Parent.Parent.Hud)
 local Kit = require(script.Parent.Parent.Kit)
+local Icons = require(script.Parent.Parent.Icons)
+local Fx = require(script.Parent.Parent.Fx)
 
 local c = Kit.colors
 
@@ -59,23 +61,24 @@ end
 local function rewardName(reward: { itemType: string, itemId: string, amount: number }): (string, string)
 	if reward.itemType == "Bait" then
 		local bait = Lookup.Baits[reward.itemId]
-		return `{reward.amount} x {bait and bait.name or reward.itemId}`, "Appât"
+		return `{reward.amount} x {bait and bait.name or reward.itemId}`, if reward.itemId == "Shrimp" then "shrimp" else "worm"
 	elseif reward.itemType == "Rod" then
 		local rod = Lookup.Rods[reward.itemId]
-		return rod and rod.name or reward.itemId, "Canne"
+		return rod and rod.name or reward.itemId, "rod"
 	elseif reward.itemType == "Coins" then
-		return `{Kit.number(reward.amount)} pièces`, "$"
+		return `{Kit.number(reward.amount)} pièces`, "coin"
 	end
-	return reward.itemId, "Cadeau"
+	return reward.itemId, "gift"
 end
 
 local function makeTile(parent: Instance, crate: Crates.Crate, reward: Reward, order: number): Frame
 	local color = rewardColor(crate, reward)
 	local name, icon = rewardName(reward)
-	local tile = Kit.frame(parent, { Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = c.deep, LayoutOrder = order })
-	Kit.corner(tile, 10)
+	local tile = Kit.frame(parent, { Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = color:Lerp(c.deep, 0.8), LayoutOrder = order })
+	Kit.corner(tile, 12)
+	Kit.gradient(tile, Color3.new(1, 1, 1), Color3.fromRGB(150, 155, 175))
 	Kit.stroke(tile, color, 3, 0)
-	Kit.text(tile, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 44), Text = icon, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, Font = Kit.fonts.bold })
+	Icons.create(tile, icon, 42).Position = UDim2.new(0.5, -21, 0, 6)
 	Kit.text(tile, { Position = UDim2.fromOffset(4, 52), Size = UDim2.new(1, -8, 0, 40), Text = name, TextSize = 13, Font = Kit.fonts.bold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color })
 	return tile
 end
@@ -128,11 +131,12 @@ local function renderList(data: any)
 				end
 			end
 		end)
-		Kit.text(b, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 26), Text = crate.name, TextSize = 17, Font = Kit.fonts.title, TextWrapped = false })
+		Icons.create(b, "crate", 36).Position = UDim2.fromOffset(8, 14)
+		Kit.text(b, { Position = UDim2.fromOffset(52, 6), Size = UDim2.new(1, -60, 0, 26), Text = crate.name, TextSize = 17, Font = Kit.fonts.title, TextWrapped = false })
 		local affordable = crate.currency == "Coins" and data.coins >= crate.price
 		Kit.text(b, {
-			Position = UDim2.fromOffset(10, 36),
-			Size = UDim2.new(1, -20, 0, 20),
+			Position = UDim2.fromOffset(52, 36),
+			Size = UDim2.new(1, -60, 0, 20),
 			Text = if crate.currency == "Coins" then `{Kit.number(crate.price)} pièces` else "Bientôt",
 			TextSize = 14,
 			Font = Kit.fonts.bold,
@@ -230,7 +234,8 @@ local function open()
 		end)
 		if ok and reward then
 			animate(crate, reward)
-			local name, icon = rewardName(reward)
+			Fx.confetti(Fx.centerOf(stage), { c.gold, Color3.new(1, 1, 1), c.foam, c.coral }, 30)
+			local name = rewardName(reward)
 			local text = `{name} !`
 			if reward.refund then
 				text = `{name} (déjà possédée) : {Kit.number(reward.refund)} pièces rendues`
@@ -333,7 +338,7 @@ end
 CratesMenu.menu = {
 	id = "Crates",
 	title = "Crates",
-	icon = "📦",
+	icon = "crate",
 	accent = c.gold,
 	build = build,
 	refresh = function(data: any)
