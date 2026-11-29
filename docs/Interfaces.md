@@ -10,6 +10,13 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `Announce` | serveur → tous | `(message, color?)` |
 | `GetData` | client → serveur | `() -> PlayerData` |
 | `FishingState` | serveur → client | `(state, payload?)` : `Waiting`, `Bite` (réglages du mini-jeu), `Result` (`{item, isNew, isRecord, xp}`), `Escaped`, `Message` (texte) |
+| `NpcTalk` | serveur → client | `(npcId)` : le joueur a utilisé « Parler » sur un PNJ |
+| `ShopBuy` | client → serveur | `(kind: "Rod" \| "Bait", id, amount?) -> (ok, message)` ; lots d'appâts : `ShopConfig.baitPacks` |
+| `EquipRod` | client → serveur | `(rodId) -> (ok, message)` |
+| `ChooseClass` | client → serveur | `(classId) -> (ok, message)` ; niveau requis : `ShopConfig.classRequiredLevel` |
+| `OpenCrate` | client → serveur | `(crateId) -> (reward?, message)` ; `reward = {itemType, itemId, amount, refund?}` |
+| `TutorialAdvance` | client → serveur | `(stepId) -> boolean` ; seulement les étapes `talk` et `ui` |
+| `TutorialSkip` | client → serveur | `() -> boolean` |
 | `OpenKitchen` | serveur → client | `()` : le joueur a utilisé le plan de travail |
 | `BuyIngredient` | client → serveur | `(ingredientId) -> (ok, message)` |
 | `StartCooking` | client → serveur | `(recipeId) -> (params?, erreur?)` ; réserve le meilleur poisson |
@@ -21,6 +28,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `DataService.get(player) -> PlayerData?`
 - `DataService.update(player, key, fn)` : la seule façon de modifier une donnée joueur.
 - `DataService.playerReady` : signal `(player, data)`.
+- `DataService.changed` : signal `(player, key, value)` après chaque `update`.
 
 ## FishingService (serveur)
 
@@ -29,6 +37,11 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - Lancer : prompt « Pêcher » d'une partie taguée `FishingSpot` (attributs `World`, `BobberPosition`).
 - Vente : prompt d'une partie taguée `Merchant`.
 
+## ShopService, CrateService, TutorialService (serveur)
+
+- `ShopService.buy(player, kind, id, amount?) -> (ok, message)`, `ShopService.equipRod(player, rodId)`, `ShopService.chooseClass(player, classId)`.
+- `CrateService.open(player, crateId) -> (reward?, message)` : paie en pièces, tire avec `WeightedRandom`, donne la récompense.
+- `TutorialService` : étape en cours dans `PlayerData.tutorialStep` (étapes dans `Data/Tutorial.luau`). Les étapes `catch`, `sell`, `buyBait` se valident toutes seules d'après les données du joueur.
 ## CookingService (serveur)
 
 - `CookingService.sellDishes(player) -> number` : vend tous les plats prêts.
@@ -36,6 +49,8 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - Tags avec ProximityPrompt : `Kitchen`, `SushiCounter`, `AquariumTank`.
 
 ## Mondes (`src/server/Worlds`)
+
+- `Guides.start()` : construit les PNJ de `Data/Npcs.luau` (appelé par `TutorialService`). Un modèle `Npc_<id>` posé dans Workspace, ou `ReplicatedStorage.Assets.Npcs.<id>`, remplace le PNJ généré. Tag `Npc`, attribut `NpcId`, prompt « Parler ».
 
 - `StarterBay.start()` : construit le décor provisoire, sauf si un modèle `StarterBay` existe déjà dans Workspace.
 - `Restaurant.start()` : plan de travail, comptoir et aquarium (plateforme 15 x 13 en (19,5 ; 2,5), à l'est du village), sauf si un modèle `Restaurant` existe déjà.
@@ -75,3 +90,10 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Ambience.apply(worldId)` : lumière, nuages et eau d'un monde.
 - `ArtGallery.start()` : vitrine de tous les modèles au large (x = 220), dans Studio seulement.
 - `Props.palm`, `Props.lighthouse`, `Props.hut(parent, cf, roofColor, wallColor?)`, `Props.awning`, `Props.dome`, `Props.greatTree`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.rowboat`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables.
+- `Hud.getGui()`, `Hud.toast(text, kind?)`, `Hud.floatText(text, color)`, `Hud.setBadge(menuId, text?, color?)`, `Hud.setHighlight(menuId?)`, `Hud.addMenuButton(...)`, `Hud.getMenuButton(menuId)`.
+- `Menus.open(id)`, `Menus.close()`, `Menus.toggle(id)`, `Menus.current()`, `Menus.opened` (signal). Ids : `Inventory` (affiché « Aquarium »), `Shop`, `Crates`, `Codex`, `Classes`. Pour ajouter une fenêtre : un fichier dans `UI/Menus/` qui renvoie `{ menu = {id, title, icon, accent, build, refresh} }`, puis une ligne dans `UiController.LAYOUT`.
+- `Kit` : couleurs, polices, `Kit.button` (glossy), `Kit.panel`, `Kit.text`, `Kit.frame`, `Kit.bar`, `Kit.hover`, `Kit.shine`, `Kit.appear`, `Kit.number`, `Kit.percent`, `Kit.sound`.
+- `Icons.create(parent, name, size?)` : icônes dessinées en code (coin, fish, rod, shop, crate, book, shield, worm, shrimp, star, lock, chef, gift). Le champ `icon` d'un menu est un nom d'icône.
+- `Fx.coinBurst(from, to, count)`, `Fx.confetti(origin, colors, count)`, `Fx.flash(color, strength?)`, `Fx.rays(parent, color, size)`, `Hud.levelUp(level)`.
+- `Dialog.say(npc, lines, options?)`, `Thumb.create(parent, catchId, discovered)`.
+- `UiController.start()` : démarre le HUD, les menus et le tutoriel (appelé par `init.client.luau` après `FishingController`).

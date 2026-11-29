@@ -16,4 +16,7 @@ for _, name in ORDER do
 	controller.start()
 end
 
+-- Interface (HUD, menus, tutoriel) : après FishingController, qui crée le HUD.
+require(script.UI.UiController).start()
+
 print("[Abysses] client prêt")
