@@ -13,6 +13,7 @@ local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
 local Menus = require(script.Parent.Menus)
 local KitchenPanel = require(script.Parent.KitchenPanel)
+local AbilityGauge = require(script.Parent.AbilityGauge)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared").Net.Remotes)
 local TutorialController = require(script.Parent.TutorialController)
 
@@ -60,6 +61,7 @@ end
 function UiController.start()
 	local gui = Hud.getGui()
 	Menus.init(gui, DataController.get)
+	AbilityGauge.create(gui)
 
 	for _, entry in LAYOUT do
 		Menus.register(entry.menu)
@@ -85,6 +87,7 @@ function UiController.start()
 		if data then
 			Hud.setStats(data)
 			updateBadges(data)
+			AbilityGauge.refresh(data)
 			Menus.refresh(data)
 		end
 	end
