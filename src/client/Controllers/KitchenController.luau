@@ -17,9 +17,14 @@ local DataController = require(script.Parent.DataController)
 local KitchenController = {}
 
 local busy = false
+-- Après le mini-jeu, le panneau réapparaît sous la souris : un appui qui finit à ce moment-là
+-- relancerait une recette. On ignore donc les clics pendant un court délai.
+local REOPEN_DELAY = 0.6
+local IGNORE_CLICKS_FOR = 0.8
+local clicksAllowedAt = 0
 
 local function cook(recipeId: string)
-	if busy then
+	if busy or os.clock() < clicksAllowedAt then
 		return
 	end
 	busy = true
@@ -38,6 +43,8 @@ local function cook(recipeId: string)
 	else
 		Hud.setStatus(finishErr or "La préparation a échoué.", 3)
 	end
+	task.wait(REOPEN_DELAY)
+	clicksAllowedAt = os.clock() + IGNORE_CLICKS_FOR
 	busy = false
 	KitchenPanel.show(DataController.get())
 end

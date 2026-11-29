@@ -309,7 +309,7 @@ function FishingService.sellAll(player: Player): number
 	for _, item in data.inventory do
 		total += Pricing.catchValue(item)
 	end
-	total = math.floor(total * (class.passive.sellMultiplier or 1))
+	total = math.floor(total * FishingConfig.rawSellMultiplier * (class.passive.sellMultiplier or 1))
 	-- Vider le sac et créditer dans la même étape serveur, sans attente entre les deux.
 	DataService.update(player, "inventory", function()
 		return {}

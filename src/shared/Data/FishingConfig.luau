@@ -13,6 +13,10 @@ local FishingConfig = {
 	-- Distance max entre le joueur et son point de pêche pendant la pêche.
 	maxDistanceFromSpot = 25,
 
+	-- Le marchand du port rachète le poisson cru à une fraction de sa valeur :
+	-- cuisiner doit rapporter nettement plus (voir Recipes.luau).
+	rawSellMultiplier = 0.6,
+
 	-- Mini-jeu : la zone du joueur doit suivre le poisson.
 	minigame = {
 		zoneWidth = 0.28, -- fraction de la barre, multipliée par control et divisée par hookDifficulty
