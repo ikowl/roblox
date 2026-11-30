@@ -55,6 +55,23 @@ local function buildTerrain()
 	terrain:FillCylinder(CFrame.new(0, -12, 0), 14, 64, sand)
 	terrain:FillCylinder(CFrame.new(0, -7.5, 0), 12, 54, sand)
 	terrain:FillCylinder(CFrame.new(0, -6, 0), 12, 46, sand)
+	-- Côte irrégulière : quatre presqu'îles de sable (hors du côté est, où sont le ponton et les points de pêche)
+	-- et deux criques creusées à l'ouest et au nord.
+	local lobes = {
+		{ 95, 47, 13 }, { 160, 44, 10 }, { 235, 47, 12 }, { 300, 46, 12 },
+	}
+	for _, lobe in lobes do
+		local angle = math.rad(lobe[1])
+		local x, z = math.cos(angle) * lobe[2], math.sin(angle) * lobe[2]
+		terrain:FillCylinder(CFrame.new(x, -7.5, z), 12, lobe[3] + 8, sand)
+		terrain:FillCylinder(CFrame.new(x, -6, z), 12, lobe[3], sand)
+	end
+	for _, cove in { { 200, 44, 7 }, { 275, 44, 7 } } do
+		local angle = math.rad(cove[1])
+		local x, z = math.cos(angle) * cove[2], math.sin(angle) * cove[2]
+		terrain:FillCylinder(CFrame.new(x, 3, z), 20, cove[3], Enum.Material.Air)
+		terrain:FillCylinder(CFrame.new(x, -11, z), 20, cove[3], Enum.Material.Water)
+	end
 	-- Pelouse du village et petite colline.
 	-- Pelouses épaisses de 8 (même méthode que la grande île) : hauteur du sol fixe à 2.
 	terrain:FillCylinder(CFrame.new(-8, -5, -8), 8, 26, grass)
