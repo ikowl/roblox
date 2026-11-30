@@ -221,8 +221,12 @@ local function buildFishFarm(model: Model, origin: CFrame)
 	local centerZ = f.startZ - f.length / 2
 	local halfW, halfL = f.width / 2, f.length / 2
 	-- Creuse le fond sous l'enclos : de l'eau jusqu'à la profondeur des filets (le fond côté plage est trop haut).
-	local pitCenter = origin * CFrame.new(f.x, waterLocal - (f.depth + 4) / 2 + 1, centerZ)
-	Workspace.Terrain:FillBlock(pitCenter, Vector3.new(f.width + 4, f.depth + 4, f.length + 4), Enum.Material.Water)
+	local pitH = f.depth + 4
+	local pitSize = Vector3.new(f.width + 4, pitH, f.length + 4)
+	-- 1) vider (sable et roches) jusqu'à 6 studs au-dessus de la mer, 2) remettre l'eau pile au niveau de la mer.
+	local terrain = Workspace.Terrain
+	terrain:FillBlock(origin * CFrame.new(f.x, waterLocal + (6 - pitH) / 2, centerZ), Vector3.new(pitSize.X, pitH + 6, pitSize.Z), Enum.Material.Air)
+	terrain:FillBlock(origin * CFrame.new(f.x, waterLocal - pitH / 2, centerZ), pitSize, Enum.Material.Water)
 	-- Passerelle : quatre bandes de planches autour de l'enclos.
 	local plank = { Color = WOOD, Material = Enum.Material.WoodPlanks }
 	for _, side in { -1, 1 } do
