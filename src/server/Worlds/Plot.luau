@@ -99,7 +99,37 @@ local function buildPier(model: Model, origin: CFrame)
 	end
 end
 
+-- Vrai modèle 3D du restaurant (fait dans Blender, importé dans le place) : ReplicatedStorage.Assets.Models.Restaurant,
+-- pivot au centre du sol, façade vers -Z, attributs Width et Depth. S'il manque (rojo build local), on garde la coquille.
+local function buildRestaurantModel(model: Model, origin: CFrame): boolean
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local models = assets and assets:FindFirstChild("Models")
+	local template = models and models:FindFirstChild("Restaurant")
+	if not template then
+		return false
+	end
+	local r = Plots.layout.restaurant
+	local clone = template:Clone()
+	clone.Name = "Restaurant"
+	if clone:IsA("Model") then
+		clone:PivotTo(origin * CFrame.new(r.x, 0, r.z))
+	end
+	clone.Parent = model
+	-- Lumière chaude à l'intérieur.
+	local lamp = localBox(model, origin, "InteriorLight", Vector3.new(r.x, 4.5, r.z), Vector3.new(1, 1, 1), { Transparency = 1, CanCollide = false, CanQuery = false })
+	local glow = Instance.new("PointLight")
+	glow.Color = WARM
+	glow.Range = 26
+	glow.Brightness = 1.6
+	glow.Shadows = false
+	glow.Parent = lamp
+	return true
+end
+
 local function buildRestaurantShell(model: Model, origin: CFrame)
+	if buildRestaurantModel(model, origin) then
+		return
+	end
 	local r = Plots.layout.restaurant
 	local folder = Instance.new("Model")
 	folder.Name = "RestaurantShell"
