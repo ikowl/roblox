@@ -19,6 +19,8 @@ local Hud = require(Client.UI.Hud)
 local Kit = require(Client.UI.Kit)
 local Menus = require(Client.UI.Menus)
 local ReelMinigame = require(Client.UI.ReelMinigame)
+local CombatGauge = require(Client.UI.CombatGauge)
+local StreakBar = require(Client.UI.StreakBar)
 local DataController = require(script.Parent.DataController)
 local RodPose = require(script.Parent.RodPose)
 
@@ -132,6 +134,8 @@ end
 function FishingController.start()
 	local gui = Hud.create()
 	buildCastButton(gui)
+	local streakBar = StreakBar.create(gui)
+	Remotes.event("StreakChanged").OnClientEvent:Connect(streakBar.set)
 
 	local function refresh()
 		local data = DataController.get()
@@ -188,7 +192,12 @@ function FishingController.start()
 			RodPose.bite()
 			showBang()
 			Hud.setStatus("", 0)
+			-- Jauge verticale : habille la distance et la tension du combat.
+			local gauge = CombatGauge.create(gui, "Prise")
+			callbacks.onFrame = gauge.update
 			local success = ReelMinigame.run(gui, payload, callbacks)
+			callbacks.onFrame = nil
+			gauge.destroy()
 			Remotes.event("ReelResult"):FireServer(success)
 			if success then
 				RodPose.retrieve()

@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Plots = require(ReplicatedStorage:WaitForChild("Shared").Data.Plots)
 local Ambience = require(script.Parent.Ambience)
+local Leaderboards = require(script.Parent.Leaderboards)
 local Plot = require(script.Parent.Plot)
 local Props = require(script.Parent.Props)
 
@@ -424,6 +425,14 @@ function Island.start()
 	local model = Instance.new("Model")
 	model.Name = "Island"
 	buildPlaza(model)
+	-- Trois classements en bois sur la place, de part et d'autre de l'allée de la colline, face au centre.
+	local boardPlacements = {}
+	local middle = at(0, 0, groundY + 9.5)
+	for _, spec in { { "Catches", -126 }, { "Heaviest", -106 }, { "Playtime", -74 } } do
+		local position = at(spec[2] :: number, 42, groundY + 9.5)
+		table.insert(boardPlacements, { id = spec[1] :: string, cframe = CFrame.lookAt(position, middle) })
+	end
+	Leaderboards.build(model, boardPlacements)
 	buildReserved(model)
 	local plots = Instance.new("Folder")
 	plots.Name = "Plots"

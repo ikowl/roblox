@@ -165,3 +165,9 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Props.palm` et `Props.lighthouse` utilisent `ReplicatedStorage.Assets.Models.Palm_A/B/C` et `Lighthouse` (mis à l'échelle sur la hauteur demandée, origine au sol) ; sans modèle, formes simples en secours.
 - `Props.treeModel(parent, base, scale): Model?` : pose un des modèles `Assets.Models.Tree_*` (hauteur 11 × scale), nil s'il n'y en a pas (l'appelant garde alors ses arbres en boules).
 - Modèles aussi importés mais pas encore branchés : `Fountain`, `Rocks`, `Pier_Module`, `Pier_End`.
+
+## Série de prises, classements, niveau (UI)
+
+- Série : `Util/Streak.multiplier(count)`, réglages `FishingConfig.streak = { perCatch, cap }`. Le serveur compte la série par joueur (en mémoire), remet à zéro quand le combat échoue, et applique le multiplicateur à la **vente** du poisson (`FishingService.sellAll`). `FishingService.streak(player) -> number`. Événement `StreakChanged(count, multiplier, broke)` (serveur → client), affiché par `UI/StreakBar.luau`.
+- Classements : `LeaderboardService.recordCatch(player, weightKg)` ; panneaux `Worlds/Leaderboards.build(parent, placements)` posés sur la place par `Island` (tag `LeaderboardBoard`, attribut `BoardId` : `Catches`, `Heaviest`, `Playtime`). Chiffres de la session du serveur, non sauvegardés. Le niveau s'affiche au-dessus des joueurs (`LevelTag`).
+- `CombatGauge` est branchée sur `onFrame` dans `FishingController`.

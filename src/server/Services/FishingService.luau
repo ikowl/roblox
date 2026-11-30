@@ -24,6 +24,7 @@ local WeightedRandom = require(Shared.Util.WeightedRandom)
 local Pricing = require(Shared.Util.Pricing)
 local Aquarium = require(Shared.Util.Aquarium)
 local Odds = require(Shared.Util.Odds)
+local Streak = require(Shared.Util.Streak)
 local Remotes = require(Shared.Net.Remotes)
 
 local DataService = require(script.Parent.DataService)
@@ -31,10 +32,23 @@ local ProductService = require(script.Parent.ProductService)
 local AbilityService = require(script.Parent.AbilityService)
 local CompanionService = require(script.Parent.CompanionService)
 local SirenService = require(script.Parent.SirenService)
+local LeaderboardService = require(script.Parent.LeaderboardService)
 
 local FishingService = {}
 
 local GLOBAL_TOPIC = "AbyssesRareCatch"
+
+-- Série de prises réussies par joueur (en mémoire seulement).
+local streaks: { [Player]: number } = {}
+
+local function setStreak(player: Player, count: number, broke: boolean)
+	streaks[player] = count
+	Remotes.event("StreakChanged"):FireClient(player, count, Streak.multiplier(count), broke)
+end
+
+function FishingService.streak(player: Player): number
+	return streaks[player] or 0
+end
 
 -- 1000000 -> "1 000 000"
 local function groupDigits(n: number): string
@@ -348,6 +362,9 @@ local function onReelResult(player: Player, success: unknown)
 	local elapsed = os.clock() - session.biteAt
 	endSession(player)
 	if success ~= true or elapsed < FishingConfig.minReelSeconds or elapsed > FishingConfig.biteWindow + FishingConfig.reelTimeout + 2 then
+		if (streaks[player] or 0) > 0 then
+			setStreak(player, 0, true)
+		end
 		send(player, "Escaped")
 		return
 	end
@@ -371,6 +388,8 @@ local function onReelResult(player: Player, success: unknown)
 		mutation = rollMutation(SirenService.multiplier(player, "goldenChanceMultiplier")),
 		caughtAt = os.time(),
 	}
+	setStreak(player, (streaks[player] or 0) + 1, false)
+	LeaderboardService.recordCatch(player, item.weightKg)
 	local isNew = not data.codex[catch.id]
 	local isRecord = item.weightKg > (data.records[catch.id] or 0)
 
@@ -457,7 +476,7 @@ function FishingService.sellAll(player: Player): number
 	for _, item in data.inventory do
 		total += Pricing.catchValue(item)
 	end
-	total = math.floor(total * FishingConfig.rawSellMultiplier * (class.passive.sellMultiplier or 1) * ProductService.multiplier(player, "sell") * AbilityService.multiplier(player, "sellMultiplier") * CompanionService.multiplier(player, "sellMultiplier"))
+	total = math.floor(total * Streak.multiplier(streaks[player] or 0) * FishingConfig.rawSellMultiplier * (class.passive.sellMultiplier or 1) * ProductService.multiplier(player, "sell") * AbilityService.multiplier(player, "sellMultiplier") * CompanionService.multiplier(player, "sellMultiplier"))
 	-- Vider le sac et créditer dans la même étape serveur, sans attente entre les deux.
 	DataService.update(player, "inventory", function()
 		return {}
@@ -542,6 +561,7 @@ function FishingService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		endSession(player)
 		lastCast[player] = nil
+		streaks[player] = nil
 	end)
 end
 
