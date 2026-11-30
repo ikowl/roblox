@@ -108,6 +108,7 @@ local function attachLevel(character: Model, player: Player)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(6, 28, 51)
 	stroke.Thickness = 2
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = pill
 	local data = DataService.get(player)
 	if data then

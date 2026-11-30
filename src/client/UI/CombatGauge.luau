@@ -28,7 +28,7 @@ function CombatGauge.create(gui: Instance, fishName: string): Gauge
 	local root = Kit.frame(gui, {
 		Name = "CombatGauge",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 20, 0.5, 50),
+		Position = UDim2.new(0, 20, 0.5, 110),
 		Size = UDim2.fromOffset(112, 300),
 		BackgroundTransparency = 1,
 		ZIndex = 10, -- sous les fenêtres de menu (ZIndex 20 et plus)
