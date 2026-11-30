@@ -45,8 +45,8 @@ local Tutorial = {
 			complete = "catch",
 			target = "tag:FishingSpot",
 			lines = {
-				"Approche du cercle lumineux et lance !",
-				"Quand ça mord, maintiens le clic pour garder le poisson dans la zone verte.",
+				"Approche du cercle lumineux et lance ta ligne !",
+				"Quand le « ! » apparaît, appuie vite. Puis maintiens pour ramener, et relâche quand le poisson tire.",
 			},
 		},
 		{
