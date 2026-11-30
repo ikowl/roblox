@@ -42,7 +42,7 @@ local function column(parent: Instance, center: Vector3, height: number, diamete
 	return p
 end
 
-function Props.palm(parent: Instance, base: Vector3, height: number, lean: Vector3): Model
+local function voxelPalm(parent: Instance, base: Vector3, height: number, lean: Vector3): Model
 	local m = model(parent, "Palm")
 	local segments = math.max(3, math.floor(height / 1.6))
 	local top = base
@@ -74,7 +74,7 @@ function Props.palm(parent: Instance, base: Vector3, height: number, lean: Vecto
 end
 
 -- Phare rayé rouge et blanc. Sa lampe est éteinte : c'est l'histoire du Vieux Brochet.
-function Props.lighthouse(parent: Instance, base: Vector3, facing: Vector3): Model
+local function voxelLighthouse(parent: Instance, base: Vector3, facing: Vector3): Model
 	local m = model(parent, "Lighthouse")
 	local stone = Color3.fromRGB(130, 128, 120)
 	column(m, base + Vector3.new(0, 1, 0), 2, 10, { Name = "Plinth", Color = stone, Material = Enum.Material.Cobblestone })
@@ -112,6 +112,42 @@ function Props.lighthouse(parent: Instance, base: Vector3, facing: Vector3): Mod
 end
 
 -- Cabane de pêcheur (murs de couleur `wallColor`, bois par défaut), porte tournée vers -Z du CFrame donné (posé au sol).
+-- Vrais modèles 3D (importés dans le place : ReplicatedStorage.Assets.Models). Ils sont posés au sol,
+-- mis à l'échelle sur une hauteur voulue ; s'il manque un modèle on garde la version en formes simples.
+local function assetModel(parent: Instance, assetName: string, name: string, base: Vector3, height: number, yawRad: number): Model?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local models = assets and assets:FindFirstChild("Models")
+	local source = models and models:FindFirstChild(assetName)
+	if not source or not source:IsA("Model") then
+		return nil
+	end
+	local m = source:Clone()
+	m.Name = name
+	local extents = m:GetExtentsSize()
+	if extents.Y > 0.01 then
+		m:ScaleTo(m:GetScale() * height / extents.Y)
+	end
+	m:PivotTo(CFrame.new(base) * CFrame.Angles(0, yawRad, 0))
+	m.Parent = parent
+	return m
+end
+
+local PALM_VARIANTS = { "Palm_A", "Palm_B", "Palm_C" }
+local LIGHTHOUSE_HEIGHT = 30 -- hauteur d'art du phare 3D
+
+function Props.palm(parent: Instance, base: Vector3, height: number, lean: Vector3): Model
+	local key = math.floor(base.X * 7 + base.Z * 13)
+	local asset = assetModel(parent, PALM_VARIANTS[key % 3 + 1], "Palm", base, height, (key % 628) / 100)
+	return asset or voxelPalm(parent, base, height, lean)
+end
+
+function Props.lighthouse(parent: Instance, base: Vector3, facing: Vector3): Model
+	local flat = Vector3.new(facing.X - base.X, 0, facing.Z - base.Z)
+	local yaw = if flat.Magnitude > 0.01 then math.atan2(-flat.X, -flat.Z) else 0
+	local asset = assetModel(parent, "Lighthouse", "Lighthouse", base, LIGHTHOUSE_HEIGHT, yaw)
+	return asset or voxelLighthouse(parent, base, facing)
+end
+
 function Props.hut(parent: Instance, cf: CFrame, roofColor: Color3, wallColor: Color3?): Model
 	local m = model(parent, "Hut")
 	local WOOD = wallColor or WOOD
