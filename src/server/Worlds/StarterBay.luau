@@ -56,12 +56,13 @@ local function buildTerrain()
 	terrain:FillCylinder(CFrame.new(0, -7.5, 0), 12, 54, sand)
 	terrain:FillCylinder(CFrame.new(0, -6, 0), 12, 46, sand)
 	-- Pelouse du village et petite colline.
-	terrain:FillCylinder(CFrame.new(-8, 0.5, -8), 3, 15, grass)
+	-- Pelouses épaisses de 8 (même méthode que la grande île) : hauteur du sol fixe à 2.
+	terrain:FillCylinder(CFrame.new(-8, -5, -8), 8, 26, grass)
 	terrain:FillBall(Vector3.new(-18, -4, -14), 9, grass)
 	-- Pelouses de la grande île, loin du village.
-	terrain:FillCylinder(CFrame.new(-30, 0.5, 30), 3, 11, grass)
-	terrain:FillCylinder(CFrame.new(32, 0.5, -30), 3, 11, grass)
-	terrain:FillCylinder(CFrame.new(-36, 0.5, -4), 3, 7, grass)
+	terrain:FillCylinder(CFrame.new(-30, -5, 30), 8, 15, grass)
+	terrain:FillCylinder(CFrame.new(32, -5, -30), 8, 15, grass)
+	terrain:FillCylinder(CFrame.new(-36, -5, -4), 8, 10, grass)
 	-- Pointe rocheuse du phare.
 	terrain:FillBall(Vector3.new(-24, -3, -24), 7, rock)
 	terrain:FillBall(Vector3.new(-30, -5, -27), 4, rock)
@@ -172,7 +173,7 @@ local function buildDecor(model: Model)
 	decor.Parent = model
 
 	-- Le phare éteint, sur sa pointe rocheuse, porte tournée vers le village.
-	Props.lighthouse(decor, Vector3.new(-24, 2, -24), Vector3.new(0, 0, 0))
+	Props.lighthouse(decor, Vector3.new(-24, 3.8, -24), Vector3.new(0, 0, 0))
 
 	-- Palmiers (position, hauteur, inclinaison).
 	local palms = {
@@ -186,7 +187,7 @@ local function buildDecor(model: Model)
 		{ Vector3.new(-12, 2, -16), 6, Vector3.new(-1, 0, -1) },
 	}
 	for _, palm in palms do
-		Props.palm(decor, palm[1], palm[2], palm[3])
+		Props.palm(decor, Vector3.new(palm[1].X, groundY(palm[1].X, palm[1].Z), palm[1].Z), palm[2], palm[3])
 	end
 
 	-- Le village : deux cabanes tournées vers le centre, un feu de camp, un séchoir à poissons.
@@ -257,8 +258,11 @@ local function buildDecor(model: Model)
 		{ Vector3.new(-8, 0, -8), 7 }, { Vector3.new(-4, 0, 8), 11 }, { Vector3.new(0, 0, -18), 6 },
 		{ Vector3.new(-25, 0, 10), 9 }, { Vector3.new(2, 0, 21), 9 }, { Vector3.new(-14, 0, 4), 6 },
 		{ Vector3.new(12, 0, 11), 6 }, { Vector3.new(20, 0, 2), 13 }, { Vector3.new(-12, 0, 15), 9 },
-		{ Vector3.new(-24, 0, -24), 10 },
+		{ Vector3.new(-24, 0, -24), 10 }, { Vector3.new(-1, 0, -3), 8 },
 	}
+	for _, palm in palms do
+		table.insert(keepOut, { palm[1], 6 })
+	end
 	local function nearRoute(x: number, z: number): boolean
 		for _, points in routes do
 			for i = 1, #points - 1 do
@@ -272,32 +276,35 @@ local function buildDecor(model: Model)
 		end
 		return false
 	end
-	local patches = { { -8, -8, 15 }, { -30, 30, 11 }, { 32, -30, 11 }, { -36, -4, 7 } }
-	local treeRng = Random.new(23)
-	local placed = {}
-	for _ = 1, 400 do
-		if #placed >= 22 then
-			break
-		end
-		local patch = patches[treeRng:NextInteger(1, #patches)]
-		local angle, dist = treeRng:NextNumber(0, math.pi * 2), math.sqrt(treeRng:NextNumber()) * (patch[3] - 2)
-		local x, z = patch[1] + math.cos(angle) * dist, patch[2] + math.sin(angle) * dist
-		local ok = not nearRoute(x, z)
-		for _, area in keepOut do
-			if ok and (Vector2.new(x, z) - Vector2.new(area[1].X, area[1].Z)).Magnitude < area[2] then
-				ok = false
+	local patches = { { -8, -8, 26 }, { -30, 30, 15 }, { 32, -30, 15 }, { -36, -4, 10 } }
+	-- On attend que le terrain soit lisible avant de poser les arbres à la bonne hauteur.
+	task.delay(1.5, function()
+		local treeRng = Random.new(23)
+		local placed = {}
+		for _ = 1, 400 do
+			if #placed >= 22 then
+				break
+			end
+			local patch = patches[treeRng:NextInteger(1, #patches)]
+			local angle, dist = treeRng:NextNumber(0, math.pi * 2), math.sqrt(treeRng:NextNumber()) * (patch[3] - 2)
+			local x, z = patch[1] + math.cos(angle) * dist, patch[2] + math.sin(angle) * dist
+			local ok = not nearRoute(x, z)
+			for _, area in keepOut do
+				if ok and (Vector2.new(x, z) - Vector2.new(area[1].X, area[1].Z)).Magnitude < area[2] then
+					ok = false
+				end
+			end
+			for _, other in placed do
+				if ok and (other - Vector2.new(x, z)).Magnitude < 6 then
+					ok = false
+				end
+			end
+			if ok then
+				table.insert(placed, Vector2.new(x, z))
+				roundTree(decor, Vector3.new(x, groundY(x, z) - 0.3, z), treeRng:NextNumber(0.6, 0.95), CANOPY_COLORS[treeRng:NextInteger(1, #CANOPY_COLORS)])
 			end
 		end
-		for _, other in placed do
-			if ok and (other - Vector2.new(x, z)).Magnitude < 7 then
-				ok = false
-			end
-		end
-		if ok then
-			table.insert(placed, Vector2.new(x, z))
-			roundTree(decor, Vector3.new(x, groundY(x, z) - 0.3, z), treeRng:NextNumber(0.9, 1.4), CANOPY_COLORS[treeRng:NextInteger(1, #CANOPY_COLORS)])
-		end
-	end
+	end)
 
 	-- Barque amarrée le long du ponton.
 	Props.rowboat(decor, CFrame.new(46, WATER_LEVEL + 0.1, 8.5) * CFrame.Angles(0, math.rad(92), 0))

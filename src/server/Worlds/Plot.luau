@@ -223,9 +223,9 @@ local function buildFishFarm(model: Model, origin: CFrame)
 	-- Creuse le fond sous l'enclos : de l'eau jusqu'à la profondeur des filets (le fond côté plage est trop haut).
 	local pitH = f.depth + 4
 	local pitSize = Vector3.new(f.width + 4, pitH, f.length + 4)
-	-- 1) vider (sable et roches) jusqu'à 6 studs au-dessus de la mer, 2) remettre l'eau pile au niveau de la mer.
+	-- 1) vider (sable et roches) jusqu'à 14 studs au-dessus de la mer, 2) remettre l'eau pile au niveau de la mer.
 	local terrain = Workspace.Terrain
-	terrain:FillBlock(origin * CFrame.new(f.x, waterLocal + (6 - pitH) / 2, centerZ), Vector3.new(pitSize.X, pitH + 6, pitSize.Z), Enum.Material.Air)
+	terrain:FillBlock(origin * CFrame.new(f.x, waterLocal + (14 - pitH) / 2, centerZ), Vector3.new(pitSize.X, pitH + 14, pitSize.Z), Enum.Material.Air)
 	terrain:FillBlock(origin * CFrame.new(f.x, waterLocal - pitH / 2, centerZ), pitSize, Enum.Material.Water)
 	-- Passerelle : quatre bandes de planches autour de l'enclos.
 	local plank = { Color = WOOD, Material = Enum.Material.WoodPlanks }
@@ -235,7 +235,7 @@ local function buildFishFarm(model: Model, origin: CFrame)
 	end
 	-- Poteaux et flotteurs.
 	local function post(x: number, z: number)
-		localBox(folder, origin, "Post", Vector3.new(x, deckTop + 1.1, z), Vector3.new(0.5, 2.2, 0.5), { Color = DARK_WOOD, Material = Enum.Material.Wood })
+		localBox(folder, origin, "Post", Vector3.new(x, deckTop + 1.1, z), Vector3.new(0.5, 2.2, 0.5), { Color = DARK_WOOD, Material = Enum.Material.Wood, CanCollide = false })
 	end
 	local function buoy(x: number, z: number, color: Color3)
 		local ball = localBox(folder, origin, "Buoy", Vector3.new(x, waterLocal + 0.1, z), Vector3.one * 1.5, { Color = color, Material = Enum.Material.SmoothPlastic, CanCollide = false })
