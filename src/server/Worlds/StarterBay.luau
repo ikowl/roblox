@@ -84,6 +84,18 @@ end
 -- Si le rayon ne touche pas le terrain (pas encore chargé), on prend la hauteur mesurée en Studio.
 local GROUND_Y = 2
 
+-- Hauteur du terrain en (x, z), ou nil si le rayon ne touche rien de solide (eau, vide).
+local function terrainTop(x: number, z: number): number?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Workspace.Terrain }
+	local hit = Workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -120, 0), params)
+	if hit and hit.Position.Y > 1 and hit.Material == Enum.Material.Grass then
+		return hit.Position.Y
+	end
+	return nil
+end
+
 local function groundY(x: number, z: number): number
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
@@ -291,7 +303,8 @@ local function buildDecor(model: Model)
 			local patch = patches[treeRng:NextInteger(1, #patches)]
 			local angle, dist = treeRng:NextNumber(0, math.pi * 2), math.sqrt(treeRng:NextNumber()) * (patch[3] - 2)
 			local x, z = patch[1] + math.cos(angle) * dist, patch[2] + math.sin(angle) * dist
-			local ok = not nearRoute(x, z)
+			local top = terrainTop(x, z)
+			local ok = top ~= nil and not nearRoute(x, z)
 			for _, area in keepOut do
 				if ok and (Vector2.new(x, z) - Vector2.new(area[1].X, area[1].Z)).Magnitude < area[2] then
 					ok = false
@@ -304,7 +317,7 @@ local function buildDecor(model: Model)
 			end
 			if ok then
 				table.insert(placed, Vector2.new(x, z))
-				roundTree(decor, Vector3.new(x, groundY(x, z) - 0.3, z), treeRng:NextNumber(0.6, 0.95), CANOPY_COLORS[treeRng:NextInteger(1, #CANOPY_COLORS)])
+				roundTree(decor, Vector3.new(x, (top or 2) - 0.3, z), treeRng:NextNumber(0.6, 0.95), CANOPY_COLORS[treeRng:NextInteger(1, #CANOPY_COLORS)])
 			end
 		end
 	end)
