@@ -18,6 +18,10 @@ local Island = {}
 local PAVING = Color3.fromRGB(226, 220, 206)
 local PAVING_EDGE = Color3.fromRGB(200, 194, 180)
 
+-- Le Terrain de Roblox aligne les surfaces sur des voxels de 4 studs, avec un décalage : mesuré sur
+-- Studio, un cylindre de 8 studs d'épaisseur dont le sommet demandé est entre -3 et 0 donne une
+-- surface à y = 2 (= groundY), et un sommet demandé à -4 donne une surface à y = -2 (sous l'eau).
+-- On garde donc des cylindres de 8 studs : jamais d'épaisseur de 3 ou 12 (surface fausse, herbe absente).
 local function buildTerrain()
 	local terrain = Workspace.Terrain
 	local c = Plots.island.center
@@ -26,22 +30,25 @@ local function buildTerrain()
 	local r = Plots.island.radius
 	terrain:FillBlock(CFrame.new(c + Vector3.new(0, waterY - 10, 0)), Vector3.new(sea, 20, sea), Enum.Material.Water)
 	terrain:FillBlock(CFrame.new(c + Vector3.new(0, -24, 0)), Vector3.new(sea, 8, sea), Enum.Material.Sand)
-	-- Haut-fond, plage, puis pelouse : trois disques emboîtés.
-	terrain:FillCylinder(CFrame.new(c + Vector3.new(0, -9, 0)), 12, r + 22, Enum.Material.Sand)
-	terrain:FillCylinder(CFrame.new(c + Vector3.new(0, -5, 0)), 12, r, Enum.Material.Sand)
-	terrain:FillCylinder(CFrame.new(c + Vector3.new(0, 0.5, 0)), 3, r - 14, Enum.Material.Grass)
-	-- Relief : collines douces et rochers (tirage fixe, le décor est identique à chaque lancement).
+	-- Haut-fond (surface -2, sous l'eau), plage et pelouse (surface 2).
+	terrain:FillCylinder(CFrame.new(c + Vector3.new(0, -8, 0)), 8, r + 24, Enum.Material.Sand)
+	terrain:FillCylinder(CFrame.new(c + Vector3.new(0, -5, 0)), 8, r, Enum.Material.Sand)
+	terrain:FillCylinder(CFrame.new(c + Vector3.new(0, -5, 0)), 8, r - 14, Enum.Material.Grass)
+	-- Relief : collines douces (sommet à 3 à 8 studs au-dessus du sol), loin des terrains et de la place ;
+	-- rochers et dunes au rivage. Tirage fixe : le décor est identique à chaque lancement.
 	local rng = Random.new(11)
+	local ground = Plots.island.groundY
 	for _ = 1, 9 do
 		local angle = rng:NextNumber(0, math.pi * 2)
-		local dist = rng:NextNumber(40, r - 60)
-		local size = rng:NextNumber(10, 18)
-		terrain:FillBall(c + Vector3.new(math.cos(angle) * dist, -size * 0.45, math.sin(angle) * dist), size, Enum.Material.Grass)
+		local dist = rng:NextNumber(50, 100)
+		local size = rng:NextNumber(12, 20)
+		local rise = rng:NextNumber(3, 8)
+		terrain:FillBall(c + Vector3.new(math.cos(angle) * dist, ground + rise - size, math.sin(angle) * dist), size, Enum.Material.Grass)
 	end
-	for _ = 1, 30 do
+	for _ = 1, 40 do
 		local angle = rng:NextNumber(0, math.pi * 2)
-		local dist = rng:NextNumber(r - 8, r + 12)
-		terrain:FillBall(c + Vector3.new(math.cos(angle) * dist, rng:NextNumber(-3, -0.5), math.sin(angle) * dist), rng:NextNumber(2.5, 5), Enum.Material.Rock)
+		local dist = rng:NextNumber(r - 4, r + 10)
+		terrain:FillBall(c + Vector3.new(math.cos(angle) * dist, rng:NextNumber(-3, 0), math.sin(angle) * dist), rng:NextNumber(3, 5.5), if rng:NextNumber() < 0.5 then Enum.Material.Rock else Enum.Material.Sand)
 	end
 end
 
@@ -111,7 +118,7 @@ local function buildTravelPoint()
 	local anchor = Props.part(Workspace, {
 		Name = "BoardingPoint",
 		Size = Vector3.new(6, 1, 6),
-		Position = Vector3.new(-8, 2.6, 12),
+		Position = Vector3.new(-8, 2.6, -20),
 		Color = Color3.fromRGB(80, 200, 255),
 		Material = Enum.Material.Neon,
 		Transparency = 0.4,
