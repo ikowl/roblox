@@ -11,6 +11,7 @@
 -- callbacks (tous facultatifs, pour les sons et la canne) : onHook(), onWarn(), onPull(), onCalm(),
 -- onTension(tension: number, holding: boolean) à chaque image, onEnd(result: "caught" | "snap" | "lost" | "late").
 
+local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -86,8 +87,8 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 	-- Gros bouton, en bas à droite : tenu pour ramener.
 	local button = Kit.button(gui, {
 		Name = "ReelButton",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -24, 1, -24),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -24),
 		Size = UDim2.fromOffset(150, 150),
 		BackgroundColor3 = c.coral,
 		Text = "RAMENER !",
@@ -103,8 +104,6 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 	local function isReelInput(input: InputObject): boolean
 		return input.UserInputType == Enum.UserInputType.MouseButton1
 			or input.UserInputType == Enum.UserInputType.Touch
-			or input.KeyCode == Enum.KeyCode.Space
-			or input.KeyCode == Enum.KeyCode.ButtonA
 	end
 	local function press()
 		holding = true
@@ -112,10 +111,19 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 	end
 	local connections: { RBXScriptConnection } = {}
 	table.insert(connections, UserInputService.InputBegan:Connect(function(input, processed)
-		if isReelInput(input) and (not processed or input.KeyCode == Enum.KeyCode.ButtonA) then
+		if isReelInput(input) and not processed then
 			press()
 		end
 	end))
+	-- Espace / A : on avale la touche pour que le personnage ne saute pas.
+	ContextActionService:BindActionAtPriority("ReelHold", function(_, state)
+		if state == Enum.UserInputState.Begin then
+			press()
+		elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			holding = false
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
 	table.insert(connections, button.InputBegan:Connect(function(input)
 		if isReelInput(input) then
 			press()
@@ -150,6 +158,7 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 		for _, conn in connections do
 			conn:Disconnect()
 		end
+		ContextActionService:UnbindAction("ReelHold")
 		pulse:Cancel()
 		button:Destroy()
 		root:Destroy()

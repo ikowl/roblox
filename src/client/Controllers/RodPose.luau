@@ -2,7 +2,7 @@
 -- Pose du bras droit pendant la pêche (côté client, pour soi seul : les autres joueurs voient la canne
 -- tenue en main mais pas ces mouvements, faute d'animations téléversées).
 -- Cinq poses : lancer, attente, touche, combat, récupération. Le bras est piloté par Motor6D.Transform
--- (R15 seulement ; en R6 on ne fait rien).
+-- (R15 seulement, Motor6D ou AnimationConstraint ; en R6 on ne fait rien).
 --
 -- RodPose.cast() / .wait() / .bite() / .fight(tension) / .retrieve() / .stop()
 
@@ -16,12 +16,13 @@ local modeStart = 0
 local tension = 0
 local angle = 0 -- angle courant du bras (radians, 0 = le long du corps, pi/2 = à l'horizontale)
 
-local function shoulder(): Motor6D?
+-- Motor6D (anciens avatars) ou AnimationConstraint (avatars récents) : les deux ont `Transform`.
+local function shoulder(): any?
 	local character = Players.LocalPlayer.Character
 	local arm = character and character:FindFirstChild("RightUpperArm")
-	local motor = arm and arm:FindFirstChild("RightShoulder")
-	if motor and motor:IsA("Motor6D") then
-		return motor
+	local joint = arm and arm:FindFirstChild("RightShoulder")
+	if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
+		return joint
 	end
 	return nil
 end

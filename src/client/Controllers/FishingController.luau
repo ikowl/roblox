@@ -14,6 +14,7 @@ local FishingConfig = require(Shared.Data.FishingConfig)
 local Sounds = require(Shared.Art.Sounds)
 
 local Client = script.Parent.Parent
+local Dialog = require(Client.UI.Dialog)
 local Hud = require(Client.UI.Hud)
 local Kit = require(Client.UI.Kit)
 local ReelMinigame = require(Client.UI.ReelMinigame)
@@ -33,11 +34,11 @@ local function showBang()
 		return
 	end
 	local board = Kit.new("BillboardGui", {
-		Size = UDim2.fromOffset(80, 80),
-		StudsOffset = Vector3.new(0, 3.2, 0),
+		Size = UDim2.fromOffset(120, 120),
+		StudsOffset = Vector3.new(0, 4, 0),
 		AlwaysOnTop = true,
 		Adornee = head,
-		Parent = head,
+		Parent = player:WaitForChild("PlayerGui"),
 	})
 	local label = Kit.new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
@@ -74,8 +75,8 @@ end
 local function buildCastButton(gui: ScreenGui)
 	local button = Kit.button(gui, {
 		Name = "CastButton",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -24, 1, -24),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -24),
 		Size = UDim2.fromOffset(150, 150),
 		BackgroundColor3 = Kit.colors.teal,
 		Text = "LANCER",
@@ -165,6 +166,10 @@ function FishingController.start()
 	Remotes.event("FishingState").OnClientEvent:Connect(function(state: string, payload: any)
 		if state == "Waiting" then
 			active = true
+			-- Un dialogue resté ouvert cacherait les indications de pêche.
+			if Dialog.isOpen() then
+				Dialog.close()
+			end
 			RodPose.cast()
 			faceBobber()
 			Hud.setStatus("Attends que ça morde...")
