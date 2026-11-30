@@ -9,6 +9,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Plots = require(ReplicatedStorage:WaitForChild("Shared").Data.Plots)
 local Props = require(script.Parent.Props)
@@ -219,6 +220,9 @@ local function buildFishFarm(model: Model, origin: CFrame)
 	local deckTop = waterLocal + 1
 	local centerZ = f.startZ - f.length / 2
 	local halfW, halfL = f.width / 2, f.length / 2
+	-- Creuse le fond sous l'enclos : de l'eau jusqu'à la profondeur des filets (le fond côté plage est trop haut).
+	local pitCenter = origin * CFrame.new(f.x, waterLocal - (f.depth + 4) / 2 + 1, centerZ)
+	Workspace.Terrain:FillBlock(pitCenter, Vector3.new(f.width + 4, f.depth + 4, f.length + 4), Enum.Material.Water)
 	-- Passerelle : quatre bandes de planches autour de l'enclos.
 	local plank = { Color = WOOD, Material = Enum.Material.WoodPlanks }
 	for _, side in { -1, 1 } do
@@ -253,20 +257,20 @@ local function buildFishFarm(model: Model, origin: CFrame)
 	end
 	-- Rambarde de corde entre les poteaux.
 	for _, side in { -1, 1 } do
-		localBox(folder, origin, "Rope", Vector3.new(f.x + side * halfW, deckTop + 1.9, centerZ), Vector3.new(0.15, 0.15, f.length), { Color = Color3.fromRGB(215, 190, 140), Material = Enum.Material.Fabric })
-		localBox(folder, origin, "Rope", Vector3.new(f.x, deckTop + 1.9, centerZ + side * halfL), Vector3.new(f.width, 0.15, 0.15), { Color = Color3.fromRGB(215, 190, 140), Material = Enum.Material.Fabric })
+		localBox(folder, origin, "Rope", Vector3.new(f.x + side * halfW, deckTop + 1.9, centerZ), Vector3.new(0.15, 0.15, f.length), { Color = Color3.fromRGB(215, 190, 140), Material = Enum.Material.Fabric, CanCollide = false })
+		localBox(folder, origin, "Rope", Vector3.new(f.x, deckTop + 1.9, centerZ + side * halfL), Vector3.new(f.width, 0.15, 0.15), { Color = Color3.fromRGB(215, 190, 140), Material = Enum.Material.Fabric, CanCollide = false })
 	end
 	-- Filets dans l'eau : quatre rideaux translucides qui descendent sous la surface.
 	local net = { Color = Color3.fromRGB(225, 235, 225), Material = Enum.Material.SmoothPlastic, Transparency = 0.6, CanCollide = false }
-	local netCenter = waterLocal + 1 - f.depth / 2
+	local netCenter = deckTop - (f.depth + 1) / 2
 	for _, side in { -1, 1 } do
-		localBox(folder, origin, "Net", Vector3.new(f.x + side * halfW, netCenter, centerZ), Vector3.new(0.2, f.depth + 2, f.length), net)
-		localBox(folder, origin, "Net", Vector3.new(f.x, netCenter, centerZ + side * halfL), Vector3.new(f.width, f.depth + 2, 0.2), net)
+		localBox(folder, origin, "Net", Vector3.new(f.x + side * halfW, netCenter, centerZ), Vector3.new(0.2, f.depth + 1, f.length), net)
+		localBox(folder, origin, "Net", Vector3.new(f.x, netCenter, centerZ + side * halfL), Vector3.new(f.width, f.depth + 1, 0.2), net)
 	end
 	-- Passerelle d'accès depuis le bout du ponton : une rampe vers la ferme.
 	local pier = Plots.layout.pier
-	local from = Vector3.new(pier.x + pier.width / 2 - 0.2, Plots.pierDeckTop, f.startZ - 6)
-	local to = Vector3.new(f.x - halfW - 0.9, deckTop, f.startZ - 6)
+	local from = Vector3.new(pier.x + pier.width / 2 - 0.2, Plots.pierDeckTop, f.startZ - 3)
+	local to = Vector3.new(f.x - halfW - 0.9, deckTop, f.startZ - 3)
 	local ramp = Props.part(folder, {
 		Name = "Ramp",
 		Size = Vector3.new(3, 0.4, (to - from).Magnitude + 0.4),

@@ -16,7 +16,7 @@ local Plots = {
 		radius = 190, -- rayon de la plage (la pelouse s'arrête 14 studs avant)
 		groundY = 2,
 		waterLevel = -1,
-		seaSize = 1600, -- côté du bloc d'eau (assez grand pour que le bord ne se voie pas)
+		seaSize = 2400, -- côté du bloc d'eau (assez grand pour que le bord ne se voie pas)
 	},
 
 	-- Place ronde au centre, colline avec cascade et phare au nord (-Z), 14 terrains en arc au sud.
@@ -53,8 +53,8 @@ local Plots = {
 		restaurant = { x = 0, z = 6, width = 28, depth = 22 },
 		aquarium = { x = -15, z = -18, width = 10, depth = 6 },
 		garden = { x = 0, z = 24, width = 36, depth = 10 }, -- espace de personnalisation
-		-- Ferme à poissons en filets, dans l'eau à droite du ponton : enclos des gros poissons (la mer est à y local -3).
-		fishFarm = { x = 19, startZ = -74, width = 20, length = 32, depth = 8 },
+		-- Ferme à poissons en filets, dans l'eau à droite du ponton : grand enclos des gros poissons (creusé dans le fond) (la mer est à y local -3).
+		fishFarm = { x = 28, startZ = -80, width = 36, length = 48, depth = 14 },
 		pier = { x = 0, startZ = -30, length = 56, width = 8 },
 		sign = { x = -9, z = -28 },
 	},

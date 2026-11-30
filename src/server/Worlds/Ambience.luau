@@ -46,7 +46,7 @@ local PRESETS: { [string]: Preset } = {
 		sunRays = { intensity = 0.1, spread = 0.9 },
 		grade = { brightness = 0.04, contrast = 0.1, saturation = 0.38, tint = Color3.fromRGB(255, 238, 228) },
 		clouds = { cover = 0.55, density = 0.7, color = Color3.fromRGB(255, 205, 190) },
-		water = { color = Color3.fromRGB(40, 195, 215), transparency = 0.7, reflectance = 0.5, waveSize = 0.12, waveSpeed = 9 },
+		water = { color = Color3.fromRGB(75, 170, 190), transparency = 0.7, reflectance = 0.5, waveSize = 0.12, waveSpeed = 9 },
 	},
 }
 
