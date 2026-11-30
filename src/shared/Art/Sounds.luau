@@ -24,6 +24,12 @@ local DEFS: { [string]: SoundDef } = {
 	Catch = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.5 },
 	Legendary = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6, speed = 0.6 },
 	Escape = { id = "rbxasset://sounds/action_swim.mp3", volume = 0.4, speed = 0.8 },
+	-- Sons provisoires de la nouvelle boucle (à remplacer par des sons SFXMint : clochette, moulinet, grincement, ligne qui casse)
+	Hook = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6, speed = 1.8 },
+	ReelClick = { id = "rbxasset://sounds/clickfast.wav", volume = 0.22, speed = 1.3 },
+	PullWarn = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.5, speed = 0.5 },
+	Snap = { id = "rbxasset://sounds/swoosh.wav", volume = 0.7, speed = 2.2 },
+	Retrieve = { id = "rbxasset://sounds/swoosh.wav", volume = 0.5, speed = 0.9 },
 
 	-- Ambiance (en boucle)
 	Wind = { id = "rbxasset://sounds/action_falling.mp3", volume = 0.06, looped = true, speed = 0.6 },
