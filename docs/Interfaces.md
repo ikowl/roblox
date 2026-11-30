@@ -144,3 +144,10 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - Remotes : `SirenEvent("Offer", { ids, timeout })` (serveur -> client), `ChooseBlessing(id) -> (ok, message)`.
 - Décor : `Worlds/Siren.build() -> Model` (prompt « Offrir un plat »), montré par `SirenService` pendant ses visites.
 - UI : `SirenPanel.create(gui, onChoose)`, `show(ids)`, `hide()`, `isOpen()` ; `BlessingHud.create(gui)` (bénédictions actives et temps restant, à gauche de l'écran).
+
+## Grande île et terrains (phase 2)
+
+- `Data/Plots` : tailles et positions (île, anneau de 14 terrains, disposition d'un terrain). `Plots.slotCFrame(slot) -> CFrame` (repère local du terrain : -Z vers la mer). `Plots.spawnOnNewIsland` : true pour apparaître sur la grande île.
+- `Worlds/Island.start()` : terrain, place centrale, végétation et les 14 terrains, à `Plots.island.center` (à l'écart de la Baie des débuts). Prompt « Embarquer » (partie `BoardingPoint`) sur la plage de la Baie.
+- `Worlds/Plot.build(parent, slot) -> Model` : ponton avec 3 `FishingSpot` (monde StarterBay), coquille du restaurant, aquarium vitré, jardin (`CustomizeZone`), `NamePlate`. Attributs `Slot` et `OwnerUserId`.
+- `PlotService.get(player) -> Model?`, `PlotService.slot(player) -> number?` : terrain attribué à l'arrivée, libéré au départ.
