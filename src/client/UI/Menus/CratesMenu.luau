@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Lookup = require(Shared.Data.Lookup)
@@ -13,6 +14,7 @@ local Remotes = require(Shared.Net.Remotes)
 local Hud = require(script.Parent.Parent.Hud)
 local Kit = require(script.Parent.Parent.Kit)
 local Icons = require(script.Parent.Parent.Icons)
+local ItemIcon = require(script.Parent.Parent.ItemIcon)
 local Fx = require(script.Parent.Parent.Fx)
 local Menus = require(script.Parent)
 
@@ -27,6 +29,7 @@ local lastData: any
 local busy = false
 
 local listFrame: ScrollingFrame
+local heroHolder: Frame
 local detail: Frame
 local oddsFrame: ScrollingFrame
 local openButton: TextButton
@@ -81,12 +84,14 @@ end
 
 local function makeTile(parent: Instance, crate: Crates.Crate, reward: Reward, order: number): Frame
 	local color = rewardColor(crate, reward)
-	local name, icon = rewardName(reward)
+	local name = (rewardName(reward))
 	local tile = Kit.frame(parent, { Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = color:Lerp(c.deep, 0.8), LayoutOrder = order })
 	Kit.corner(tile, 12)
 	Kit.gradient(tile, Color3.new(1, 1, 1), Color3.fromRGB(150, 155, 175))
 	Kit.stroke(tile, color, 3, 0)
-	Icons.create(tile, icon, 42).Position = UDim2.new(0.5, -21, 0, 6)
+	local art = ItemIcon.create(tile, reward.itemType, reward.itemId, 42)
+	art.Position = UDim2.new(0.5, -21, 0, 6)
+	Kit.hover(tile, 1.06)
 	Kit.text(tile, { Position = UDim2.fromOffset(4, 52), Size = UDim2.new(1, -8, 0, 40), Text = name, TextSize = 13, Font = Kit.fonts.bold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color })
 	return tile
 end
@@ -146,7 +151,7 @@ local function renderList(data: any)
 				end
 			end
 		end)
-		Icons.create(b, "crate", 36).Position = UDim2.fromOffset(8, 14)
+		ItemIcon.create(b, "Crate", crate.id, 42).Position = UDim2.fromOffset(6, 11)
 		Kit.text(b, { Position = UDim2.fromOffset(52, 6), Size = UDim2.new(1, -60, 0, 26), Text = crate.name, TextSize = 17, Font = Kit.fonts.title, TextWrapped = false })
 		local have = (data.crates or {})[crate.id] or 0
 		local affordable = have > 0 or (crate.currency == "Coins" and data.coins >= crate.price)
@@ -168,6 +173,16 @@ local function renderDetail(data: any)
 		return
 	end
 	titleLabel.Text = crate.name
+	if heroHolder:GetAttribute("CrateId") ~= crate.id then
+		heroHolder:SetAttribute("CrateId", crate.id)
+		heroHolder:ClearAllChildren()
+		local hero = ItemIcon.create(heroHolder, "Crate", crate.id, 64)
+		hero.AnchorPoint = Vector2.new(0.5, 0.5)
+		hero.Position = UDim2.fromScale(0.5, 0.5)
+		-- La crate se balance doucement.
+		hero.Rotation = -6
+		TweenService:Create(hero, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 6 }):Play()
+	end
 	local isCoins = crate.currency == "Coins"
 	local have = (data.crates or {})[crate.id] or 0
 	priceLabel.Text = if have > 0 then `Tu en as {have} : ouverture gratuite !` elseif isCoins then `{Kit.number(crate.price)} pièces` elseif crate.currency == "Robux" then "Boutique Premium (Robux)" elseif crate.currency == "Event" then "Gagnée pendant les événements" else "Pas encore disponible"
@@ -318,8 +333,9 @@ local function build(body: Frame)
 	Kit.corner(detail, 14)
 	Kit.padding(detail, 12)
 
-	titleLabel = Kit.text(detail, { Size = UDim2.new(0.6, 0, 0, 30), TextSize = 26, Font = Kit.fonts.title, TextWrapped = false })
-	priceLabel = Kit.text(detail, { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(0.6, 0, 0, 22), TextSize = 18, Font = Kit.fonts.bold, TextColor3 = c.gold, TextWrapped = false })
+	heroHolder = Kit.frame(detail, { Size = UDim2.fromOffset(64, 64), BackgroundTransparency = 1 })
+	titleLabel = Kit.text(detail, { Position = UDim2.fromOffset(72, 0), Size = UDim2.new(0.6, -72, 0, 30), TextSize = 26, Font = Kit.fonts.title, TextWrapped = false })
+	priceLabel = Kit.text(detail, { Position = UDim2.fromOffset(72, 32), Size = UDim2.new(0.6, -72, 0, 22), TextSize = 18, Font = Kit.fonts.bold, TextColor3 = c.gold, TextWrapped = false })
 
 	openButton = Kit.button(detail, {
 		AnchorPoint = Vector2.new(1, 0),
@@ -329,11 +345,11 @@ local function build(body: Frame)
 		BackgroundColor3 = c.gold,
 	}, open)
 
-	pityLabel = Kit.text(detail, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 18), TextSize = 13, Font = Kit.fonts.bold, TextColor3 = c.teal, TextWrapped = false })
-	Kit.text(detail, { Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 0, 18), Text = "Chances de gain", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.muted, TextWrapped = false })
+	pityLabel = Kit.text(detail, { Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 0, 18), TextSize = 13, Font = Kit.fonts.bold, TextColor3 = c.teal, TextWrapped = false })
+	Kit.text(detail, { Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 0, 18), Text = "Chances de gain", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.muted, TextWrapped = false })
 	oddsFrame = Kit.new("ScrollingFrame", {
-		Position = UDim2.fromOffset(0, 102),
-		Size = UDim2.new(1, 0, 1, -102),
+		Position = UDim2.fromOffset(0, 110),
+		Size = UDim2.new(1, 0, 1, -110),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 4,

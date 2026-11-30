@@ -105,7 +105,11 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `Props.palm`, `Props.lighthouse`, `Props.hut(parent, cf, roofColor, wallColor?)`, `Props.awning`, `Props.dome`, `Props.greatTree`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.rowboat`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables.
 - `Hud.getGui()`, `Hud.toast(text, kind?)`, `Hud.floatText(text, color)`, `Hud.setBadge(menuId, text?, color?)`, `Hud.setHighlight(menuId?)`, `Hud.addMenuButton(...)`, `Hud.getMenuButton(menuId)`.
 - `Menus.open(id)`, `Menus.close()`, `Menus.toggle(id)`, `Menus.current()`, `Menus.opened` (signal). Ids : `Inventory` (affiché « Aquarium »), `Shop`, `Crates`, `Codex`, `Classes`. Pour ajouter une fenêtre : un fichier dans `UI/Menus/` qui renvoie `{ menu = {id, title, icon, accent, build, refresh} }`, puis une ligne dans `UiController.LAYOUT`.
-- `Kit` : couleurs, polices, `Kit.button` (glossy), `Kit.panel`, `Kit.text`, `Kit.frame`, `Kit.bar`, `Kit.hover`, `Kit.shine`, `Kit.appear`, `Kit.number`, `Kit.percent`, `Kit.sound`.
+- `Kit` : couleurs, polices, `Kit.button` (glossy), `Kit.panel`, `Kit.text`, `Kit.frame`, `Kit.bar`, `Kit.hover`, `Kit.shine`, `Kit.appear`, `Kit.number`, `Kit.percent`, `Kit.sound`. Boutons : onde au clic, reflet au survol.
+- `ItemIcon.create(parent, itemType, itemId, size?)` (`UI/ItemIcon.luau`) : illustration propre à chaque objet. `itemType` : `Rod`, `Bait`, `Crate`, `Companion`, `Cosmetic`, `Coins`, `Catch` (modèle 3D via Thumb). Une nouvelle canne ou crate ajoute sa palette dans ce fichier.
+- `Icons.create(parent, name, size?)` : nouvelles icônes `levelup`, `warning`, `info`, `bag`, `sushi`.
+- `Hud.toast(text, kind?, icon?)` : notification illustrée (icône déduite du texte et du ton si absente).
+- `Thumb.spinOnHover(thumb, target)` : la prise tourne quand on survole la carte.
 - `Icons.create(parent, name, size?)` : icônes dessinées en code (coin, fish, rod, shop, crate, book, shield, worm, shrimp, star, lock, chef, gift). Le champ `icon` d'un menu est un nom d'icône.
 - `Fx.coinBurst(from, to, count)`, `Fx.confetti(origin, colors, count)`, `Fx.flash(color, strength?)`, `Fx.rays(parent, color, size)`, `Hud.levelUp(level)`.
 - `Dialog.say(npc, lines, options?)`, `Thumb.create(parent, catchId, discovered)`.
