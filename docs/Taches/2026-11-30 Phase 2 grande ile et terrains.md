@@ -23,3 +23,6 @@ pr: claude/project-thread-ukljv8 (phase 2, lot 1)
 - Test dans Studio (rien n'a pu être exécuté dans le cloud).
 - Restaurant jouable par terrain (cuisine, comptoir, sièges, clients) : aujourd'hui un seul restaurant fixe dans la Baie.
 - Remplacer les formes par des modèles, éclairage et eau.
+
+## Enseignements de rétention à intégrer (validés par Arthur)
+Miniature et titre soignés ; premier poisson en 20 s avec guidage ; retour jusqu'au jour 28 (quotidien, roue, aquarium hors ligne) ; temps de jeu sans AFK ; bonus entre amis et visite du restaurant d'un ami ; petits achats rachetables (appâts, tours de roue).
