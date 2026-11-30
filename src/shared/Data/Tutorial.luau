@@ -28,25 +28,14 @@ local Tutorial = {
 
 	steps = {
 		{
-			id = "Meet",
-			npc = "Captain",
-			objective = "Prends la canne du Capitaine",
-			complete = "talk",
-			target = "npc:Captain",
-			lines = {
-				"Eh, la relève ! Ça mord ce matin.",
-				"Tiens, prends cette canne. Le premier poisson, c'est le plus beau.",
-			},
-		},
-		{
 			id = "Catch",
 			npc = "Captain",
 			objective = "Pêche ton premier poisson",
 			complete = "catch",
 			target = "tag:FishingSpot",
 			lines = {
-				"Approche du cercle lumineux et lance ta ligne !",
-				"Quand le « ! » apparaît, appuie vite. Puis maintiens pour ramener, et relâche quand le poisson tire.",
+				"Eh, la relève ! Ça mord ce matin. Va au cercle lumineux.",
+				"Lance ta ligne, appuie vite quand le « ! » apparaît, puis maintiens pour ramener et relâche quand ça tire.",
 			},
 		},
 		{

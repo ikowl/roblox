@@ -8,6 +8,7 @@ pr: claude/project-thread-taklz1
 
 ## Fait
 - `Data/Tutorial.luau` : 8 étapes « ouvre tel menu » remplacées par 5 étapes d'action (canne, premier poisson, vente, appât, départ), répliques de 2 lignes max, ton propre à chaque PNJ. Plus d'étape « ouvre un menu » (aquarium, codex, classes découverts plus tard).
+- La canne et l'accueil du Capitaine sont intégrés à l'étape « Catch » (plus de dialogue à passer avant de pêcher) ; `tutorialStep` démarre à `Catch`.
 
 ## Décisions
 - Premier poisson visé en moins de 20 s ; classes et cuisine repoussées à la grande île.

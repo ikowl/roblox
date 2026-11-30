@@ -62,7 +62,7 @@ export type PlayerData = {
 
 local PlayerTemplate: PlayerData = {
 	coins = 0,
-	tutorialStep = "Meet",
+	tutorialStep = "Catch",
 	level = 1,
 	xp = 0,
 	classId = "Angler",
