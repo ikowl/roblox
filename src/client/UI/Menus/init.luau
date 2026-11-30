@@ -74,15 +74,19 @@ function Menus.init(gui: ScreenGui, getData: () -> any)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.new(0.82, 0, 0.84, 0),
-		BackgroundColor3 = c.night,
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 21,
 		Active = true, -- un clic dans la fenêtre ne la ferme pas
 	})
 	Kit.new("UISizeConstraint", { MaxSize = Vector2.new(900, 560), MinSize = Vector2.new(560, 360), Parent = window })
 	Kit.corner(window, 22)
 	windowScale = Kit.new("UIScale", { Parent = window }) :: UIScale
-	Kit.gradient(window, Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 190))
-	titleStroke = Kit.stroke(window, c.foam, 4, 0.05)
+	Kit.gradient(window, c.lagoon, c.night)
+	titleStroke = Kit.stroke(window, c.gold, 4, 0)
+	-- Liseré intérieur fin : le cadre doré du hublot.
+	local inner = Kit.frame(window, { Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, ZIndex = 21 })
+	Kit.corner(inner, 18)
+	Kit.stroke(inner, c.gold, 1.5, 0.55)
 
 	header = Kit.frame(window, { Name = "Header", Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = c.deep, ZIndex = 22 })
 	Kit.corner(header, 18)
@@ -188,7 +192,6 @@ function Menus.open(id: string)
 	headerIcon:ClearAllChildren()
 	Icons.create(headerIcon, menu.icon, 38)
 	TweenService:Create(blur, TweenInfo.new(0.25), { Size = 14 }):Play()
-	titleStroke.Color = menu.accent
 	local tint = menu.accent:Lerp(c.night, 0.6)
 	for _, part in headerFill do
 		part.BackgroundColor3 = tint
