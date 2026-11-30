@@ -27,6 +27,8 @@ export type Callbacks = {
 	onPull: (() -> ())?,
 	onCalm: (() -> ())?,
 	onTension: ((tension: number, holding: boolean) -> ())?,
+	-- À chaque image : distance 0..1 (1 = pris), tension 0..1, phase "calm" | "warn" | "pull". Pour un affichage alternatif (jauge verticale).
+	onFrame: ((distance: number, tension: number, phase: string) -> ())?,
 	onEnd: ((result: string) -> ())?,
 }
 
@@ -284,6 +286,9 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 		tensionStroke.Transparency = if phase == "pull" then 0.5 + 0.5 * math.sin(elapsed * 20) else 1
 		if cb.onTension then
 			cb.onTension(tension, holding)
+		end
+		if cb.onFrame then
+			cb.onFrame(distance, math.min(tension, 1), phase)
 		end
 
 		if distance >= 1 then
