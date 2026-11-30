@@ -180,8 +180,9 @@ function Dialog.say(npc: any, lines: { string }, options: Options?)
 	actionButton.Text = opts.actionLabel or ""
 	hint.Visible = #lines > 0
 	box.Visible = true
-	box.Position = UDim2.new(0.5, 0, 1, 60)
-	TweenService:Create(box, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 1, -24) }):Play()
+	local x = if TOUCH_ONLY then UDim2.new(0, 12, 0, 0) else UDim2.new(0.5, 0, 0, 0)
+	box.Position = UDim2.new(x.X.Scale, x.X.Offset, 1, 60)
+	TweenService:Create(box, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Position = UDim2.new(x.X.Scale, x.X.Offset, 1, -24) }):Play()
 	Kit.sound("open")
 	showLine()
 end
