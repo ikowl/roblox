@@ -79,13 +79,13 @@ local function buildTerrain()
 
 	-- Rochers sur le rivage (tirage fixe : le décor est le même à chaque lancement).
 	local rng = Random.new(7)
-	for i = 1, 22 do
-		local angle = i / 22 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
+	for i = 1, 36 do
+		local angle = i / 36 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
 		-- Pas de rochers là où partent les pontons (est, sud, ouest, nord).
 		local toAxis = math.abs(((angle + math.pi / 4) % (math.pi / 2)) - math.pi / 4)
 		if toAxis > 0.3 then
 			local radius = rng:NextNumber(47, 55)
-			terrain:FillBall(Vector3.new(math.cos(angle) * radius, rng:NextNumber(-3.5, -1.5), math.sin(angle) * radius), rng:NextNumber(2, 3.8), rock)
+			terrain:FillBall(Vector3.new(math.cos(angle) * radius, rng:NextNumber(-3.5, -1.5), math.sin(angle) * radius), rng:NextNumber(2.5, 5), rock)
 		end
 	end
 end
@@ -138,14 +138,14 @@ local function paveRoute(parent: Instance, points: { Vector3 }, width: number)
 	folder.Parent = parent
 	for i = 1, #points - 1 do
 		local a, b = points[i], points[i + 1]
-		local steps = math.max(1, math.floor((b - a).Magnitude / 3))
+		local steps = math.max(1, math.floor((b - a).Magnitude / 2))
 		for k = 0, steps do
 			local pos = a:Lerp(b, k / steps)
 			local y = groundY(pos.X, pos.Z)
 			local slab = Instance.new("Part")
 			slab.Name = "Slab"
 			slab.Anchored = true
-			slab.Size = Vector3.new(width, 0.4, 3.4)
+			slab.Size = Vector3.new(width, 0.4, 4.4)
 			local dir = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
 			slab.CFrame = CFrame.lookAt(Vector3.new(pos.X, y + 0.05, pos.Z), Vector3.new(pos.X, y + 0.05, pos.Z) + dir)
 			slab.Color = if (k + i) % 2 == 0 then DIRT else DIRT_EDGE
@@ -205,6 +205,15 @@ local function buildDecor(model: Model)
 		{ Vector3.new(31, 0, 14), 8, Vector3.new(1.5, 0, 1) },
 		{ Vector3.new(39, 0, -15), 7, Vector3.new(2, 0, -1) },
 		{ Vector3.new(39, 0, 15), 7, Vector3.new(2, 0, 1) },
+		{ Vector3.new(-39, 0, 6), 9, Vector3.new(-2, 0, 0.5) },
+		{ Vector3.new(-36, 0, -8), 8, Vector3.new(-2, 0, -0.5) },
+		{ Vector3.new(-30, 0, 30), 10, Vector3.new(-1, 0, 2) },
+		{ Vector3.new(-12, 0, 40), 9, Vector3.new(-0.5, 0, 2) },
+		{ Vector3.new(10, 0, 40), 8, Vector3.new(0.5, 0, 2) },
+		{ Vector3.new(26, 0, 34), 9, Vector3.new(1.5, 0, 1.5) },
+		{ Vector3.new(34, 0, -26), 8, Vector3.new(1.5, 0, -1.5) },
+		{ Vector3.new(14, 0, -36), 9, Vector3.new(0.5, 0, -2) },
+		{ Vector3.new(-2, 0, -38), 8, Vector3.new(0, 0, -2) },
 	}
 	for _, palm in palms do
 		Props.palm(decor, Vector3.new(palm[1].X, groundY(palm[1].X, palm[1].Z), palm[1].Z), palm[2], palm[3])
@@ -369,8 +378,8 @@ local function buildModel(): Model
 	for _, side in { -1, 1 } do
 		part(model, { Name = "CageWalk", Size = Vector3.new(1.8, 0.4, half * 2 + 1.8), Position = Vector3.new(cage.X + side * half, 0.2, cage.Z), Color = lightWood, Material = Enum.Material.WoodPlanks })
 		part(model, { Name = "CageWalk", Size = Vector3.new(half * 2 + 1.8, 0.4, 1.8), Position = Vector3.new(cage.X, 0.2, cage.Z + side * half), Color = lightWood, Material = Enum.Material.WoodPlanks })
-		part(model, { Name = "CageNet", Size = Vector3.new(0.2, 6, half * 2), Position = Vector3.new(cage.X + side * half, -2.6, cage.Z), Color = netStyle.Color, Material = netStyle.Material, Transparency = 0.3, CanCollide = false })
-		part(model, { Name = "CageNet", Size = Vector3.new(half * 2, 6, 0.2), Position = Vector3.new(cage.X, -2.6, cage.Z + side * half), Color = netStyle.Color, Material = netStyle.Material, Transparency = 0.3, CanCollide = false })
+		part(model, { Name = "CageNet", Size = Vector3.new(0.2, 8, half * 2), Position = Vector3.new(cage.X + side * half, -1.5, cage.Z), Color = netStyle.Color, Material = netStyle.Material, Transparency = 0.15, CanCollide = false })
+		part(model, { Name = "CageNet", Size = Vector3.new(half * 2, 8, 0.2), Position = Vector3.new(cage.X, -1.5, cage.Z + side * half), Color = netStyle.Color, Material = netStyle.Material, Transparency = 0.15, CanCollide = false })
 		for _, sideZ in { -1, 1 } do
 			part(model, { Name = "CagePost", Size = Vector3.new(0.7, 3, 0.7), Position = Vector3.new(cage.X + side * half, 1.4, cage.Z + sideZ * half), Color = darkWood, Material = Enum.Material.Wood, CanCollide = false })
 		end
@@ -393,7 +402,7 @@ local function buildModel(): Model
 			Position = pos,
 			Color = Color3.fromRGB(80, 200, 255),
 			Material = Enum.Material.Neon,
-			Transparency = 0.4,
+			Transparency = 0.8,
 			CanCollide = false,
 		})
 		spot:SetAttribute("World", WORLD_ID)
