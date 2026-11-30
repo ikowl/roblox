@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rarities = require(Shared.Data.Rarities)
@@ -202,7 +203,8 @@ local function buildMenuHolder()
 	menuHolder = Kit.frame(gui, {
 		Name = "MenuButtons",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 250),
+		-- Sur téléphone, on décale la colonne vers la gauche : le bouton de saut de Roblox occupe le coin bas droit.
+		Position = UDim2.new(1, if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then -140 else -10, 0, 250),
 		Size = UDim2.fromOffset(156, 300),
 		BackgroundTransparency = 1,
 	})
