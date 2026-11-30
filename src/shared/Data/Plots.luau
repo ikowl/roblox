@@ -16,7 +16,7 @@ local Plots = {
 		radius = 190, -- rayon de la plage (la pelouse s'arrête 14 studs avant)
 		groundY = 2,
 		waterLevel = -1,
-		seaSize = 900, -- côté du bloc d'eau
+		seaSize = 1600, -- côté du bloc d'eau (assez grand pour que le bord ne se voie pas)
 	},
 
 	-- Place ronde au centre, colline avec cascade et phare au nord (-Z), 14 terrains en arc au sud.
