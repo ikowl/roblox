@@ -9,6 +9,8 @@
 
 local TweenService = game:GetService("TweenService")
 
+local UserInputService = game:GetService("UserInputService")
+local TOUCH_ONLY = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local Kit = require(script.Parent.Kit)
 
 local c = Kit.colors
@@ -104,9 +106,10 @@ end
 function Dialog.init(gui: ScreenGui)
 	box = Kit.frame(gui, {
 		Name = "Dialog",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.new(0.7, 0, 0, 150),
+		-- Sur téléphone, le dialogue se colle à gauche et laisse libre la colonne de menus à droite.
+		AnchorPoint = if TOUCH_ONLY then Vector2.new(0, 1) else Vector2.new(0.5, 1),
+		Position = if TOUCH_ONLY then UDim2.new(0, 12, 1, -24) else UDim2.new(0.5, 0, 1, -24),
+		Size = if TOUCH_ONLY then UDim2.new(1, -360, 0, 150) else UDim2.new(0.7, 0, 0, 150),
 		BackgroundColor3 = c.night,
 		BackgroundTransparency = 0.04,
 		Visible = false,
