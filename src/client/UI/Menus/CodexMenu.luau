@@ -10,6 +10,7 @@ local Rarities = require(Shared.Data.Rarities)
 
 local Kit = require(script.Parent.Parent.Kit)
 local Thumb = require(script.Parent.Parent.Thumb)
+local Icons = require(script.Parent.Parent.Icons)
 
 local c = Kit.colors
 
@@ -95,6 +96,12 @@ local function render(data: any)
 		local thumb = Thumb.create(card, catch.id, discovered)
 		thumb.Position = UDim2.fromOffset(8, 8)
 		thumb.Size = UDim2.new(1, -16, 0, 78)
+		if discovered then
+			Thumb.spinOnHover(thumb, card)
+			-- Médaille de découverte en coin.
+			local medal = Kit.frame(card, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 1, ZIndex = 6 })
+			Icons.create(medal, "check", 22)
+		end
 
 		Kit.text(card, { Position = UDim2.fromOffset(8, 90), Size = UDim2.new(1, -16, 0, 18), Text = if discovered then catch.name else "???", TextSize = 15, Font = Kit.fonts.bold, TextWrapped = false })
 		Kit.text(card, {
@@ -111,6 +118,7 @@ local function render(data: any)
 			Position = UDim2.fromOffset(8, 124),
 			Size = UDim2.new(1, -16, 0, 14),
 			Text = if discovered and record then `Record : {record} kg` else "",
+			Font = Kit.fonts.bold,
 			TextSize = 12,
 			TextColor3 = c.gold,
 			TextWrapped = false,

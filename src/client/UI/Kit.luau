@@ -195,11 +195,27 @@ function Kit.button(parent: Instance, props: { [string]: any }?, onClick: (() ->
 	local scale = Kit.new("UIScale", { Parent = b }) :: UIScale
 	b.MouseEnter:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.14, Enum.EasingStyle.Back), { Scale = 1.07 }):Play()
+		TweenService:Create(gloss, TweenInfo.new(0.14), { BackgroundTransparency = 0.6 }):Play()
 	end)
 	b.MouseLeave:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.14), { Scale = 1 }):Play()
+		TweenService:Create(gloss, TweenInfo.new(0.14), { BackgroundTransparency = 0.82 }):Play()
 	end)
 	b.Activated:Connect(function()
+		-- Onde claire qui part du centre du bouton.
+		local ripple = Kit.frame(b, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(10, 10),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.5,
+			ZIndex = b.ZIndex + 1,
+		})
+		Kit.corner(ripple, 99)
+		TweenService:Create(ripple, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromOffset(b.AbsoluteSize.Y, b.AbsoluteSize.Y), BackgroundTransparency = 1 }):Play()
+		task.delay(0.4, function()
+			ripple:Destroy()
+		end)
 		Kit.sound("click")
 		scale.Scale = 0.9
 		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
