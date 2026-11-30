@@ -1,130 +1,279 @@
 --!strict
--- Mini-jeu de ferrage : maintenir clic / doigt / espace pour faire monter la zone verte
--- vers la droite, relâcher pour la laisser redescendre. Tant que le poisson est dans la zone,
--- la jauge monte ; sinon elle baisse. Une zone posée au bord sans rien faire ne compte pas. Jauge pleine = prise, jauge vide ou temps écoulé = raté.
+-- Ferrage et combat, en un seul bouton (clic, toucher, espace, A ou le gros bouton à l'écran).
 --
--- ReelMinigame.run(gui, params) -> boolean   (bloque jusqu'à la fin)
+-- 1. Touche : « Ça mord ! » et le bouton devient « RAMENER ! » pendant `biteWindow` secondes.
+-- 2. Combat : maintenir = ramener le poisson (la distance monte, la tension aussi).
+--    Quand le poisson tire (la jauge rougit, « RELÂCHE ! »), relâcher fait baisser la tension ;
+--    maintenir la fait grimper et la ligne casse. Distance pleine = prise.
+--    Première prise (`assisted`) : le poisson ne tire pas.
+--
+-- ReelMinigame.run(gui, params, callbacks?) -> boolean   (bloque jusqu'à la fin)
+-- callbacks (tous facultatifs, pour les sons et la canne) : onHook(), onWarn(), onPull(), onCalm(),
+-- onTension(tension: number, holding: boolean) à chaque image, onEnd(result: "caught" | "snap" | "lost" | "late").
 
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+
+local Kit = require(script.Parent.Kit)
+local c = Kit.colors
 
 local ReelMinigame = {}
 
-local function frame(parent: Instance, props: { [string]: any }): Frame
-	local f = Instance.new("Frame")
-	f.BorderSizePixel = 0
-	for key, value in props do
-		(f :: any)[key] = value
+export type Callbacks = {
+	onHook: (() -> ())?,
+	onWarn: (() -> ())?,
+	onPull: (() -> ())?,
+	onCalm: (() -> ())?,
+	onTension: ((tension: number, holding: boolean) -> ())?,
+	onEnd: ((result: string) -> ())?,
+}
+
+local function lerpColor(t: number): Color3
+	if t < 0.5 then
+		return c.good:Lerp(c.gold, t * 2)
 	end
-	f.Parent = parent
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 6)
-	c.Parent = f
-	return f
+	return c.gold:Lerp(c.bad, (t - 0.5) * 2)
 end
 
-function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }): boolean
-	local root = frame(gui, {
+function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: Callbacks?): boolean
+	local cb: Callbacks = callbacks or {}
+	local rng = Random.new()
+
+	-- Panneau du bas : indication, distance, tension.
+	local root = Kit.frame(gui, {
 		Name = "ReelMinigame",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -100),
-		Size = UDim2.new(0.6, 0, 0, 60),
-		BackgroundColor3 = Color3.fromRGB(20, 30, 45),
-		BackgroundTransparency = 0.2,
+		Position = UDim2.new(0.5, 0, 1, -200),
+		Size = UDim2.new(0.5, 0, 0, 110),
+		BackgroundTransparency = 1,
 	})
-	local track = frame(root, {
-		Name = "Track",
-		Position = UDim2.new(0, 8, 0, 8),
-		Size = UDim2.new(1, -16, 0, 26),
-		BackgroundColor3 = Color3.fromRGB(40, 70, 100),
-	})
-	local zone = frame(track, {
-		Name = "Zone",
-		Size = UDim2.new(params.zoneWidth, 0, 1, 0),
-		BackgroundColor3 = Color3.fromRGB(90, 220, 120),
-		BackgroundTransparency = 0.35,
-	})
-	local fish = frame(track, {
-		Name = "Fish",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.new(0, 10, 1, 6),
-		BackgroundColor3 = Color3.fromRGB(255, 200, 60),
-	})
-	local barBack = frame(root, {
-		Name = "Progress",
-		Position = UDim2.new(0, 8, 0, 40),
-		Size = UDim2.new(1, -16, 0, 12),
-		BackgroundColor3 = Color3.fromRGB(60, 60, 70),
-	})
-	local bar = frame(barBack, {
-		Name = "Fill",
-		Size = UDim2.new(params.startProgress, 0, 1, 0),
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-	})
+	Kit.new("UISizeConstraint", { MinSize = Vector2.new(260, 0), MaxSize = Vector2.new(560, 200), Parent = root })
 
+	local hint = Kit.text(root, {
+		Name = "Hint",
+		Size = UDim2.new(1, 0, 0, 40),
+		Font = Kit.fonts.title,
+		TextSize = 30,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextStrokeTransparency = 0.3,
+		Text = "Ça mord !",
+		TextColor3 = c.gold,
+	})
+	local hintScale = Kit.new("UIScale", { Parent = hint }) :: UIScale
+
+	local barsHolder = Kit.frame(root, {
+		Name = "Bars",
+		Position = UDim2.fromOffset(0, 46),
+		Size = UDim2.new(1, 0, 0, 60),
+		BackgroundTransparency = 1,
+		Visible = false,
+	})
+	Kit.text(barsHolder, { Size = UDim2.fromOffset(70, 22), Text = "Distance", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.sand })
+	local distTrack, _ = Kit.bar(barsHolder, {
+		Position = UDim2.fromOffset(74, 3),
+		Size = UDim2.new(1, -74, 0, 16),
+	}, c.foam)
+	local distFill = distTrack:FindFirstChild("Fill") :: Frame
+	Kit.text(barsHolder, { Position = UDim2.fromOffset(0, 32), Size = UDim2.fromOffset(70, 22), Text = "Tension", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.sand })
+	local tensionTrack, _ = Kit.bar(barsHolder, {
+		Position = UDim2.fromOffset(74, 35),
+		Size = UDim2.new(1, -74, 0, 16),
+	}, c.good)
+	local tensionFill = tensionTrack:FindFirstChild("Fill") :: Frame
+	local tensionStroke = Kit.stroke(tensionTrack, c.bad, 0, 1)
+
+	-- Gros bouton, en bas à droite : tenu pour ramener.
+	local button = Kit.button(gui, {
+		Name = "ReelButton",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -24, 1, -24),
+		Size = UDim2.fromOffset(150, 150),
+		BackgroundColor3 = c.coral,
+		Text = "RAMENER !",
+		TextSize = 26,
+	})
+	Kit.corner(button, 75)
+	local pulse = TweenService:Create(button, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.fromOffset(168, 168) })
+	pulse:Play()
+
+	-- Entrées : clic / toucher / espace / A n'importe où, ou le bouton lui-même.
 	local holding = false
+	local pressedOnce = false
 	local function isReelInput(input: InputObject): boolean
 		return input.UserInputType == Enum.UserInputType.MouseButton1
 			or input.UserInputType == Enum.UserInputType.Touch
 			or input.KeyCode == Enum.KeyCode.Space
 			or input.KeyCode == Enum.KeyCode.ButtonA
 	end
-	local began = UserInputService.InputBegan:Connect(function(input)
-		if isReelInput(input) then
-			holding = true
+	local function press()
+		holding = true
+		pressedOnce = true
+	end
+	local connections: { RBXScriptConnection } = {}
+	table.insert(connections, UserInputService.InputBegan:Connect(function(input, processed)
+		if isReelInput(input) and (not processed or input.KeyCode == Enum.KeyCode.ButtonA) then
+			press()
 		end
-	end)
-	local ended = UserInputService.InputEnded:Connect(function(input)
+	end))
+	table.insert(connections, button.InputBegan:Connect(function(input)
+		if isReelInput(input) then
+			press()
+		end
+	end))
+	table.insert(connections, UserInputService.InputEnded:Connect(function(input)
 		if isReelInput(input) then
 			holding = false
 		end
-	end)
+	end))
 
-	local zoneWidth: number = params.zoneWidth
-	local zonePos, zoneVel = (1 - zoneWidth) / 2, 0
-	local fishPos, fishTarget, retargetIn = 0.5, 0.5, 0
-	local progress: number = params.startProgress
+	local function pop()
+		hintScale.Scale = 1.35
+		TweenService:Create(hintScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
+	pop()
+
+	-- Phase 1 : attendre l'appui (fenêtre de touche).
+	local biteWindow: number = params.biteWindow or 3
+	local waited = 0
+	local hooked = false
+	while waited < biteWindow do
+		local dt = task.wait()
+		waited += dt
+		if pressedOnce then
+			hooked = true
+			break
+		end
+	end
+
+	local function cleanup(result: string)
+		for _, conn in connections do
+			conn:Disconnect()
+		end
+		pulse:Cancel()
+		button:Destroy()
+		root:Destroy()
+		if cb.onEnd then
+			cb.onEnd(result)
+		end
+	end
+
+	if not hooked then
+		cleanup("late")
+		return false
+	end
+
+	-- Phase 2 : combat.
+	pulse:Cancel()
+	button.Size = UDim2.fromOffset(150, 150)
+	button.Text = "MAINTIENS"
+	button.TextSize = 22
+	barsHolder.Visible = true
+	hint.Text = "Maintiens pour ramener"
+	hint.TextColor3 = c.sand
+	pop()
+	if cb.onHook then
+		cb.onHook()
+	end
+
+	local assisted: boolean = params.assisted == true
+	local distance: number = params.startDistance or 0.1
+	local tension = 0
+	local phase = "calm"
+	local phaseLeft: number = rng:NextNumber(params.calmDuration[1], params.calmDuration[2])
+	local sincePull = 0
 	local elapsed = 0
-	local rng = Random.new()
-	local result: boolean? = nil
+	local result: string? = nil
+
+	local function setPhase(name: string)
+		phase = name
+		if name == "calm" then
+			phaseLeft = rng:NextNumber(params.calmDuration[1], params.calmDuration[2])
+			hint.Text = "Maintiens pour ramener"
+			hint.TextColor3 = c.sand
+			button.BackgroundColor3 = c.coral
+			if cb.onCalm then
+				cb.onCalm()
+			end
+		elseif name == "warn" then
+			phaseLeft = params.warnTime
+			hint.Text = "Il va tirer !"
+			hint.TextColor3 = c.gold
+			pop()
+			if cb.onWarn then
+				cb.onWarn()
+			end
+		else
+			phaseLeft = rng:NextNumber(params.pullDuration[1], params.pullDuration[2])
+			sincePull = 0
+			hint.Text = "RELÂCHE !"
+			hint.TextColor3 = c.bad
+			button.BackgroundColor3 = c.bad
+			pop()
+			if cb.onPull then
+				cb.onPull()
+			end
+		end
+	end
 
 	local conn = RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
-
-		-- Le poisson choisit régulièrement une nouvelle cible.
-		retargetIn -= dt
-		if retargetIn <= 0 then
-			fishTarget = rng:NextNumber(0.05, 0.95)
-			retargetIn = rng:NextNumber(0.5, 1.3) / params.fishSpeed
+		phaseLeft -= dt
+		if phase == "pull" then
+			sincePull += dt
 		end
-		fishPos += (fishTarget - fishPos) * math.min(1, dt * 2.5 * params.fishSpeed)
-
-		-- La zone accélère quand on maintient, redescend sinon, et s'arrête aux bords.
-		zoneVel += (if holding then 1 else -1) * params.acceleration * dt
-		zonePos += zoneVel * dt
-		if zonePos < 0 then
-			zonePos, zoneVel = 0, 0
-		elseif zonePos > 1 - zoneWidth then
-			zonePos, zoneVel = 1 - zoneWidth, 0
+		if phaseLeft <= 0 then
+			if phase == "calm" and not assisted then
+				setPhase("warn")
+			elseif phase == "warn" then
+				setPhase("pull")
+			elseif phase == "pull" then
+				setPhase("calm")
+			else
+				phaseLeft = 1
+			end
 		end
 
-		-- Une zone posée au bord gauche sans qu'on maintienne ne compte pas : sinon un joueur
-		-- inactif gagnerait chaque fois que le poisson passe par là.
-		local resting = zonePos <= 0 and not holding
-		local inside = not resting and fishPos >= zonePos and fishPos <= zonePos + zoneWidth
-		progress += (if inside then params.gainPerSecond else -params.lossPerSecond) * dt
-		progress = math.clamp(progress, 0, 1)
+		if holding then
+			if phase == "pull" then
+				distance -= params.pullSlip * dt
+				if sincePull > params.reactionGrace then
+					tension += params.pullRise * dt
+				else
+					tension += params.tensionRise * dt
+				end
+			else
+				distance += params.reelPerSecond * dt
+				tension += params.tensionRise * dt * (if assisted then 0.3 else 1)
+			end
+		else
+			tension -= params.tensionFall * dt
+			if phase == "pull" then
+				distance -= params.pullSlip * dt
+			end
+		end
+		if assisted then
+			tension = math.min(tension, 0.8)
+		end
+		tension = math.clamp(tension, 0, 1.05)
+		distance = math.clamp(distance, 0, 1)
 
-		zone.Position = UDim2.new(zonePos, 0, 0, 0)
-		zone.BackgroundColor3 = if inside then Color3.fromRGB(90, 220, 120) else Color3.fromRGB(220, 120, 90)
-		fish.Position = UDim2.new(fishPos, 0, 0.5, 0)
-		bar.Size = UDim2.new(progress, 0, 1, 0)
+		distFill.Size = UDim2.new(distance, 0, 1, 0)
+		tensionFill.Size = UDim2.new(math.min(tension, 1), 0, 1, 0)
+		tensionFill.BackgroundColor3 = lerpColor(tension)
+		-- Pendant un tir, le contour de la jauge clignote.
+		tensionStroke.Thickness = if phase == "pull" then 3 else 0
+		tensionStroke.Transparency = if phase == "pull" then 0.5 + 0.5 * math.sin(elapsed * 20) else 1
+		if cb.onTension then
+			cb.onTension(tension, holding)
+		end
 
-		if progress >= 1 then
-			result = true
-		elseif progress <= 0 or elapsed >= params.duration then
-			result = false
+		if distance >= 1 then
+			result = "caught"
+		elseif tension >= 1 then
+			result = "snap"
+		elseif distance <= 0 or elapsed >= params.duration then
+			result = "lost"
 		end
 	end)
 
@@ -132,10 +281,9 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }): boolean
 		task.wait()
 	end
 	conn:Disconnect()
-	began:Disconnect()
-	ended:Disconnect()
-	root:Destroy()
-	return result :: boolean
+	local outcome: string = result :: string
+	cleanup(outcome)
+	return outcome == "caught"
 end
 
 return ReelMinigame

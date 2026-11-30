@@ -9,7 +9,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `DataChanged` | serveur → client | `(key, value)` |
 | `Announce` | serveur → tous | `(message, color?)` |
 | `GetData` | client → serveur | `() -> PlayerData` |
-| `FishingState` | serveur → client | `(state, payload?)` : `Waiting`, `Bite` (réglages du mini-jeu), `Result` (`{item, isNew, isRecord, xp}`), `Escaped`, `Message` (texte) |
+| `FishingState` | serveur → client | `(state, payload?)` : `Waiting`, `Bite` (réglages du combat : `biteWindow`, `assisted`, `reelPerSecond`, `tensionRise`, `pullRise`, `calmDuration`…), `Result` (`{item, isNew, isRecord, xp}`), `Escaped`, `Message` (texte) |
 | `NpcTalk` | serveur → client | `(npcId)` : le joueur a utilisé « Parler » sur un PNJ |
 | `ShopBuy` | client → serveur | `(kind: "Rod" \| "Bait", id, amount?) -> (ok, message)` ; lots d'appâts : `ShopConfig.baitPacks` |
 | `EquipRod` | client → serveur | `(rodId) -> (ok, message)` |
@@ -24,7 +24,8 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `ServiceEvent` | serveur → client | `(kind, payload)` : `Started` (`endsAt`, `duration`, `level`), `Arrive` (`id`, `typeId`, `recipeId`, `seat`, `readyAt`, `patience`), `Leave` (`id`, `reason` = served / angry / closing), `Ended` (bilan) |
 | `ToggleService` | client → serveur | `() -> (state, message)` ; ouvre ou ferme le service |
 | `ServeCustomer` | client → serveur | `(customerId) -> (ok, message, {pay, tip}?)` |
-| `ReelResult` | client → serveur | `(success: boolean)` ; refusé si moins de `minReelSeconds` ou après `reelTimeout` |
+| `ReelResult` | client → serveur | `(success: boolean)` ; refusé si moins de `minReelSeconds` après la touche ou après `biteWindow + reelTimeout` |
+| `CastRequest` | client → serveur | `(spot: BasePart)` : lancer depuis le bouton « Lancer » ; le serveur vérifie le tag `FishingSpot` et la distance (`castButtonDistance`) |
 
 ## DataService (serveur)
 
@@ -79,7 +80,8 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 ## UI (client)
 
 - `Hud.create()`, `Hud.setStats(data)`, `Hud.setInventory(items)`, `Hud.setStatus(text, duration?)`, `Hud.announce(text, color?)`, `Hud.showCatch(result)`.
-- `ReelMinigame.run(gui, params) -> boolean`.
+- `ReelMinigame.run(gui, params, callbacks?) -> boolean` : touche (bouton « RAMENER ! ») puis combat maintenir / relâcher ; `callbacks` : `onHook`, `onWarn`, `onPull`, `onCalm`, `onTension`, `onEnd`.
+- `RodPose.cast() / wait() / bite() / fight(tension) / retrieve() / stop()` : poses du bras droit pendant la pêche (client, pour soi seul).
 - `CookingMinigame.run(gui, params) -> { number }`.
 - `ServiceHud.create(gui)`, `showBar(duration)`, `updateBar(...)`, `hideBar()`, `makeBubble(head, customerName, recipeName) -> Bubble`, `showSummary(bilan)`.
 - `CustomerArt.build(typeId) -> Model` (`src/shared/Art`) : silhouette voxel d'un client, provisoire.
