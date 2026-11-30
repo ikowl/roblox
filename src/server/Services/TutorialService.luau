@@ -73,16 +73,18 @@ local function advance(player: Player, fromId: string)
 	local i = stepIndex[fromId]
 	local nextStep = Tutorial.steps[i + 1]
 	local bonus = Tutorial.steps[i].bonusCoins
-	if bonus then
-		DataService.update(player, "coins", function(coins)
-			return coins + bonus
-		end)
-	end
 	if nextStep then
 		DataService.update(player, "tutorialStep", function()
 			return nextStep.id
 		end)
 		baselines[player] = snapshot(data)
+		-- Bonus versé APRÈS le changement d'étape et la nouvelle base : sinon la vente se revalide en boucle.
+		if bonus then
+			DataService.update(player, "coins", function(coins)
+				return coins + bonus
+			end)
+			baselines[player] = snapshot(data)
+		end
 	else
 		DataService.update(player, "tutorialStep", function()
 			return Tutorial.doneId
