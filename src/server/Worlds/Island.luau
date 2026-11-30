@@ -83,6 +83,7 @@ end
 local function cylinderPart(parent: Instance, name: string, position: Vector3, thickness: number, diameter: number, color: Color3, material: Enum.Material, transparency: number?): Part
 	return Props.part(parent, {
 		Name = name,
+		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(thickness, diameter, diameter),
 		CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = color,
@@ -98,10 +99,8 @@ local function buildPlaza(model: Model)
 	plaza.Parent = model
 	local radius = Plots.plaza.radius
 	-- Grande place pavée ronde, liseré plus sombre, anneau de promenade et allées vers chaque terrain.
-	local edge = cylinderPart(plaza, "PlazaEdge", c + Vector3.new(0, 0.1, 0), 0.3, radius * 2 + 4, PAVING_EDGE, Enum.Material.Cobblestone)
-	edge.Shape = Enum.PartType.Cylinder
-	local floor = cylinderPart(plaza, "PlazaFloor", c + Vector3.new(0, 0.2, 0), 0.4, radius * 2, PAVING, Enum.Material.Cobblestone)
-	floor.Shape = Enum.PartType.Cylinder
+	cylinderPart(plaza, "PlazaEdge", c + Vector3.new(0, 0.1, 0), 0.3, radius * 2 + 4, PAVING_EDGE, Enum.Material.Cobblestone)
+	cylinderPart(plaza, "PlazaFloor", c + Vector3.new(0, 0.2, 0), 0.4, radius * 2, PAVING, Enum.Material.Cobblestone)
 	local ring = Plots.plaza.ringRadius
 	local segments = 40
 	for i = 1, segments do
