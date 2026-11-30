@@ -192,10 +192,10 @@ local function buildDecor(model: Model)
 
 	-- Quatre palmiers qui encadrent l'entrée du ponton (position, hauteur, inclinaison).
 	local palms = {
-		{ Vector3.new(27, 0, -10), 9, Vector3.new(1.5, 0, -1) },
-		{ Vector3.new(27, 0, 10), 8, Vector3.new(1.5, 0, 1) },
-		{ Vector3.new(34, 0, -12), 7, Vector3.new(2, 0, -1) },
-		{ Vector3.new(34, 0, 12), 7, Vector3.new(2, 0, 1) },
+		{ Vector3.new(31, 0, -14), 9, Vector3.new(1.5, 0, -1) },
+		{ Vector3.new(31, 0, 14), 8, Vector3.new(1.5, 0, 1) },
+		{ Vector3.new(39, 0, -15), 7, Vector3.new(2, 0, -1) },
+		{ Vector3.new(39, 0, 15), 7, Vector3.new(2, 0, 1) },
 	}
 	for _, palm in palms do
 		Props.palm(decor, Vector3.new(palm[1].X, groundY(palm[1].X, palm[1].Z), palm[1].Z), palm[2], palm[3])
@@ -302,14 +302,14 @@ local function buildModel(): Model
 
 	-- Ponton qui part de l'île vers l'est.
 	local lightWood = Color3.fromRGB(205, 170, 120)
-	part(model, { Name = "Dock", Size = Vector3.new(28, 1, 8), Position = Vector3.new(44, 0.5, 0), Color = lightWood, Material = Enum.Material.WoodPlanks })
+	part(model, { Name = "Dock", Size = Vector3.new(28, 1, 8), Position = Vector3.new(44, 2.1, 0), Color = lightWood, Material = Enum.Material.WoodPlanks })
 	-- Liserés néon cyan sur les deux bords du ponton.
 	for _, z in { -3.85, 3.85 } do
-		part(model, { Name = "DockGlow", Size = Vector3.new(28, 0.12, 0.3), Position = Vector3.new(44, 1.03, z), Color = CYAN, Material = Enum.Material.Neon, CanCollide = false })
+		part(model, { Name = "DockGlow", Size = Vector3.new(28, 0.12, 0.3), Position = Vector3.new(44, 2.63, z), Color = CYAN, Material = Enum.Material.Neon, CanCollide = false })
 	end
 	for _, x in { 34, 44, 56 } do
 		for _, z in { -3.5, 3.5 } do
-			part(model, { Name = "Post", Size = Vector3.new(1, 8, 1), Position = Vector3.new(x, -3, z), Color = darkWood, Material = Enum.Material.Wood })
+			part(model, { Name = "Post", Size = Vector3.new(1, 8, 1), Position = Vector3.new(x, -1.5, z), Color = darkWood, Material = Enum.Material.Wood })
 		end
 	end
 
@@ -359,9 +359,9 @@ local function buildModel(): Model
 
 	-- Ponton est (existant) : trois spots au bout.
 	-- Les spots sont à plus de 7 studs les uns des autres (portée du prompt : 4,5).
-	addSpot(Vector3.new(47, 1.1, -3), Vector3.new(47, 0, -15), "Quai")
-	addSpot(Vector3.new(52.5, 1.1, 3), Vector3.new(52.5, 0, 15), "Quai")
-	addSpot(Vector3.new(57.5, 1.1, -3), Vector3.new(71, 0, -3), "Quai")
+	addSpot(Vector3.new(47, 2.7, -3), Vector3.new(47, 0, -15), "Quai")
+	addSpot(Vector3.new(52.5, 2.7, 3), Vector3.new(52.5, 0, 15), "Quai")
+	addSpot(Vector3.new(57.5, 2.7, -3), Vector3.new(71, 0, -3), "Quai")
 
 	-- Deux spots de plage, au sud-ouest et au sud-est.
 	for _, def in { Vector3.new(-31, 0, 31), Vector3.new(31, 0, 31) } do
