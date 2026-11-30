@@ -144,3 +144,17 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - Remotes : `SirenEvent("Offer", { ids, timeout })` (serveur -> client), `ChooseBlessing(id) -> (ok, message)`.
 - Décor : `Worlds/Siren.build() -> Model` (prompt « Offrir un plat »), montré par `SirenService` pendant ses visites.
 - UI : `SirenPanel.create(gui, onChoose)`, `show(ids)`, `hide()`, `isOpen()` ; `BlessingHud.create(gui)` (bénédictions actives et temps restant, à gauche de l'écran).
+
+## Grande île et terrains (phase 2)
+
+- `Data/Plots` : tailles et positions (île, anneau de 14 terrains, disposition d'un terrain). `Plots.slotCFrame(slot) -> CFrame` (repère local du terrain : -Z vers la mer). `Plots.spawnOnNewIsland` : true pour apparaître sur la grande île.
+- `Worlds/Island.start()` : terrain, place centrale, végétation et les 14 terrains, à `Plots.island.center` (à l'écart de la Baie des débuts). Prompt « Embarquer » (partie `BoardingPoint`) sur la plage de la Baie.
+- `Worlds/Plot.build(parent, slot) -> Model` : ponton avec 3 `FishingSpot` (monde StarterBay), coquille du restaurant, aquarium vitré, jardin (`CustomizeZone`), `NamePlate`. Attributs `Slot` et `OwnerUserId`.
+- `PlotService.get(player) -> Model?`, `PlotService.slot(player) -> number?` : terrain attribué à l'arrivée, libéré au départ.
+- Modèles 3D du décor : `ReplicatedStorage.Assets.Models.Restaurant` (importé dans le place, pas géré par Rojo ; pivot au centre du sol, façade vers -Z, attributs `Width` 28 et `Depth` 22). `Plot.build` le clone sur chaque terrain, et garde la coquille en formes simples s'il manque. Les fichiers sources (Blender, FBX, textures) sont dans `roblox-assets\models` sur le PC d'Arthur.
+- Ferme à poissons : `Plots.layout.fishFarm` ; chaque terrain a `Plot<N>/FishFarm` (passerelle, flotteurs, filets dans l'eau, à droite du ponton) avec la partie invisible `FarmZone` (attribut `Zone = "FishFarm"`, volume d'eau pour les gros poissons). Pas de bassin commun : chaque joueur garde ses gros poissons chez lui. Plus tard : île-aquarium en téléportation pour les vrais géants (décidé le 30/11 avec la ferme).
+
+## Décor 3D importé (phase 2)
+- `Props.palm` et `Props.lighthouse` utilisent `ReplicatedStorage.Assets.Models.Palm_A/B/C` et `Lighthouse` (mis à l'échelle sur la hauteur demandée, origine au sol) ; sans modèle, formes simples en secours.
+- `Props.treeModel(parent, base, scale): Model?` : pose un des modèles `Assets.Models.Tree_*` (hauteur 11 × scale), nil s'il n'y en a pas (l'appelant garde alors ses arbres en boules).
+- Modèles aussi importés mais pas encore branchés : `Fountain`, `Rocks`, `Pier_Module`, `Pier_End`.

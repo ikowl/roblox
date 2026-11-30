@@ -35,6 +35,19 @@ local PRESETS: { [string]: Preset } = {
 		clouds = { cover = 0.55, density = 0.65, color = Color3.fromRGB(255, 245, 235) },
 		water = { color = Color3.fromRGB(28, 145, 160), transparency = 0.8, reflectance = 0.45, waveSize = 0.12, waveSpeed = 9 },
 	},
+	-- Coucher de soleil rose et orangé sur la grande île, eau turquoise.
+	Sunset = {
+		clockTime = 17.5,
+		brightness = 2.9,
+		ambient = Color3.fromRGB(150, 135, 155),
+		outdoorAmbient = Color3.fromRGB(230, 195, 175),
+		atmosphere = { density = 0.28, offset = 0.2, color = Color3.fromRGB(255, 185, 140), decay = Color3.fromRGB(140, 110, 170), glare = 0.5, haze = 1.1 },
+		bloom = { intensity = 0.6, size = 28, threshold = 1.4 },
+		sunRays = { intensity = 0.1, spread = 0.9 },
+		grade = { brightness = 0.04, contrast = 0.1, saturation = 0.38, tint = Color3.fromRGB(255, 238, 228) },
+		clouds = { cover = 0.55, density = 0.7, color = Color3.fromRGB(255, 205, 190) },
+		water = { color = Color3.fromRGB(75, 170, 190), transparency = 0.7, reflectance = 0.5, waveSize = 0.12, waveSpeed = 9 },
+	},
 }
 
 local Ambience = {}

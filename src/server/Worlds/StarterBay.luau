@@ -45,6 +45,9 @@ end
 local function buildTerrain()
 	local terrain = Workspace.Terrain
 	local sand, grass, rock = Enum.Material.Sand, Enum.Material.Grass, Enum.Material.Rock
+	-- Même palette que la grande île : herbe bien verte, sable chaud.
+	terrain:SetMaterialColor(grass, Color3.fromRGB(118, 204, 52))
+	terrain:SetMaterialColor(sand, Color3.fromRGB(240, 222, 168))
 	-- Mer, fond de sable, puis l'île ronde par-dessus.
 	terrain:FillBlock(CFrame.new(0, WATER_LEVEL - 10, 0), Vector3.new(512, 20, 512), Enum.Material.Water)
 	terrain:FillBlock(CFrame.new(0, -24, 0), Vector3.new(512, 8, 512), sand)
@@ -52,26 +55,54 @@ local function buildTerrain()
 	terrain:FillCylinder(CFrame.new(0, -12, 0), 14, 64, sand)
 	terrain:FillCylinder(CFrame.new(0, -7.5, 0), 12, 54, sand)
 	terrain:FillCylinder(CFrame.new(0, -6, 0), 12, 46, sand)
+	-- Côte irrégulière : quatre presqu'îles de sable (hors du côté est, où sont le ponton et les points de pêche)
+	-- et deux criques creusées à l'ouest et au nord.
+	local lobes = {
+		{ 95, 47, 13 }, { 160, 44, 10 }, { 235, 47, 12 }, { 300, 46, 12 },
+	}
+	for _, lobe in lobes do
+		local angle = math.rad(lobe[1])
+		local x, z = math.cos(angle) * lobe[2], math.sin(angle) * lobe[2]
+		terrain:FillCylinder(CFrame.new(x, -7.5, z), 12, lobe[3] + 8, sand)
+		terrain:FillCylinder(CFrame.new(x, -6, z), 12, lobe[3], sand)
+	end
+	for _, cove in { { 200, 44, 7 }, { 275, 44, 7 } } do
+		local angle = math.rad(cove[1])
+		local x, z = math.cos(angle) * cove[2], math.sin(angle) * cove[2]
+		terrain:FillCylinder(CFrame.new(x, 3, z), 20, cove[3], Enum.Material.Air)
+		terrain:FillCylinder(CFrame.new(x, -11, z), 20, cove[3], Enum.Material.Water)
+	end
 	-- Pelouse du village et petite colline.
-	terrain:FillCylinder(CFrame.new(-8, 0.5, -8), 3, 15, grass)
-	terrain:FillBall(Vector3.new(-18, -4, -14), 9, grass)
+	-- Pelouses épaisses de 8 (même méthode que la grande île) : hauteur du sol fixe à 2.
+	terrain:FillCylinder(CFrame.new(-8, -5, -8), 8, 26, grass)
+	-- Colline herbeuse au nord-ouest (phare et cascade), entourée de rochers.
+	terrain:FillBall(Vector3.new(-20, -2, -20), 11, grass)
+	terrain:FillBall(Vector3.new(-26, 0, -24), 9, grass)
+	terrain:FillBall(Vector3.new(-14, -1, -25), 7, grass)
 	-- Pelouses de la grande île, loin du village.
-	terrain:FillCylinder(CFrame.new(-30, 0.5, 30), 3, 11, grass)
-	terrain:FillCylinder(CFrame.new(32, 0.5, -30), 3, 11, grass)
-	terrain:FillCylinder(CFrame.new(-36, 0.5, -4), 3, 7, grass)
+	terrain:FillCylinder(CFrame.new(-30, -5, 30), 8, 15, grass)
+	terrain:FillCylinder(CFrame.new(32, -5, -30), 8, 15, grass)
+	terrain:FillCylinder(CFrame.new(-36, -5, -4), 8, 10, grass)
 	-- Pointe rocheuse du phare.
-	terrain:FillBall(Vector3.new(-24, -3, -24), 7, rock)
-	terrain:FillBall(Vector3.new(-30, -5, -27), 4, rock)
+	terrain:FillBall(Vector3.new(-29, -3, -19), 6, rock)
+	terrain:FillBall(Vector3.new(-24, -3, -30), 6, rock)
+	terrain:FillBall(Vector3.new(-10, -3, -28), 5, rock)
+	terrain:FillBall(Vector3.new(-34, -5, -26), 4, rock)
+	terrain:FillBall(Vector3.new(-14, 1, -14), 3.5, rock)
+	terrain:FillBall(Vector3.new(-30, 2, -12), 4, rock)
+	terrain:FillBall(Vector3.new(-6, 0, -22), 3.5, rock)
+	terrain:FillBall(Vector3.new(-32, 3, -28), 4.5, rock)
+	terrain:FillBall(Vector3.new(-22, 5, -12), 3, rock)
 
 	-- Rochers sur le rivage (tirage fixe : le décor est le même à chaque lancement).
 	local rng = Random.new(7)
-	for i = 1, 22 do
-		local angle = i / 22 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
+	for i = 1, 36 do
+		local angle = i / 36 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
 		-- Pas de rochers là où partent les pontons (est, sud, ouest, nord).
 		local toAxis = math.abs(((angle + math.pi / 4) % (math.pi / 2)) - math.pi / 4)
 		if toAxis > 0.3 then
 			local radius = rng:NextNumber(47, 55)
-			terrain:FillBall(Vector3.new(math.cos(angle) * radius, rng:NextNumber(-3.5, -1.5), math.sin(angle) * radius), rng:NextNumber(2, 3.8), rock)
+			terrain:FillBall(Vector3.new(math.cos(angle) * radius, rng:NextNumber(-3.5, -1.5), math.sin(angle) * radius), rng:NextNumber(2.5, 5), rock)
 		end
 	end
 end
@@ -79,6 +110,18 @@ end
 -- Hauteur du sol (terrain) en (x, z), pour poser chemins et décor.
 -- Si le rayon ne touche pas le terrain (pas encore chargé), on prend la hauteur mesurée en Studio.
 local GROUND_Y = 2
+
+-- Hauteur du terrain en (x, z), ou nil si le rayon ne touche rien de solide (eau, vide).
+local function terrainTop(x: number, z: number): number?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Workspace.Terrain }
+	local hit = Workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -120, 0), params)
+	if hit and hit.Position.Y > 1 then
+		return hit.Position.Y
+	end
+	return nil
+end
 
 local function groundY(x: number, z: number): number
 	local params = RaycastParams.new()
@@ -93,6 +136,16 @@ end
 
 local PAVING = Color3.fromRGB(226, 220, 206)
 local PAVING_EDGE = Color3.fromRGB(200, 194, 180)
+local DIRT = Color3.fromRGB(222, 178, 122)
+local DIRT_EDGE = Color3.fromRGB(205, 160, 105)
+local CANOPY_COLORS = {
+	Color3.fromRGB(255, 160, 195), -- cerisier
+	Color3.fromRGB(255, 130, 175),
+	Color3.fromRGB(245, 150, 55), -- orange
+	Color3.fromRGB(240, 205, 70), -- jaune
+	Color3.fromRGB(215, 70, 50), -- rouge
+	Color3.fromRGB(110, 200, 70), -- vert
+}
 local CYAN = Color3.fromRGB(70, 230, 255)
 
 -- Chemin de pavés clairs : suite de dalles qui suivent le sol entre des points.
@@ -102,18 +155,18 @@ local function paveRoute(parent: Instance, points: { Vector3 }, width: number)
 	folder.Parent = parent
 	for i = 1, #points - 1 do
 		local a, b = points[i], points[i + 1]
-		local steps = math.max(1, math.floor((b - a).Magnitude / 3))
+		local steps = math.max(1, math.floor((b - a).Magnitude / 2))
 		for k = 0, steps do
 			local pos = a:Lerp(b, k / steps)
 			local y = groundY(pos.X, pos.Z)
 			local slab = Instance.new("Part")
 			slab.Name = "Slab"
 			slab.Anchored = true
-			slab.Size = Vector3.new(width, 0.4, 3.4)
+			slab.Size = Vector3.new(width, 0.4, 4.4)
 			local dir = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
 			slab.CFrame = CFrame.lookAt(Vector3.new(pos.X, y + 0.05, pos.Z), Vector3.new(pos.X, y + 0.05, pos.Z) + dir)
-			slab.Color = if (k + i) % 2 == 0 then PAVING else PAVING_EDGE
-			slab.Material = Enum.Material.Cobblestone
+			slab.Color = if (k + i) % 2 == 0 then DIRT else DIRT_EDGE
+			slab.Material = Enum.Material.Ground
 			slab.TopSurface = Enum.SurfaceType.Smooth
 			slab.Parent = folder
 		end
@@ -140,88 +193,162 @@ local function plaza(parent: Instance, center: Vector3, radius: number)
 	ring.Parent = parent
 end
 
+local function roundTree(parent: Instance, base: Vector3, scale: number, color: Color3)
+	if Props.treeModel(parent, base, scale) then
+		return
+	end
+	local trunkHeight = 4.5 * scale
+	local trunk = Props.part(parent, { Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(trunkHeight, scale, scale), CFrame = CFrame.new(base + Vector3.new(0, trunkHeight / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(110, 78, 52), Material = Enum.Material.Wood })
+	trunk.Name = "Trunk"
+	local top = base + Vector3.new(0, trunkHeight + 2.2 * scale, 0)
+	local offsets = { Vector3.new(0, 0, 0), Vector3.new(1.8, -0.6, 0.6), Vector3.new(-1.6, -0.4, -0.9), Vector3.new(0.2, 1.4, -0.4) }
+	local diameters = { 7.5, 5.2, 5.6, 4.6 }
+	for i, offset in offsets do
+		local ball = Props.part(parent, { Name = "Canopy", Shape = Enum.PartType.Ball, Size = Vector3.one * diameters[i] * scale, Position = top + offset * scale, Color = color:Lerp(Color3.new(1, 1, 1), if i == 4 then 0.15 else 0), Material = Enum.Material.Grass })
+		ball.CanCollide = false
+	end
+end
+
 local function buildDecor(model: Model)
 	local decor = Instance.new("Folder")
 	decor.Name = "Decor"
 	decor.Parent = model
 
 	-- Le phare éteint, sur sa pointe rocheuse, porte tournée vers le village.
-	Props.lighthouse(decor, Vector3.new(-24, 2, -24), Vector3.new(0, 0, 0))
 
-	-- Palmiers (position, hauteur, inclinaison).
+	-- Quatre palmiers qui encadrent l'entrée du ponton (position, hauteur, inclinaison).
 	local palms = {
-		{ Vector3.new(14, 0, -20), 9, Vector3.new(1.5, 0, -1) },
-		{ Vector3.new(22, 0, -15), 7, Vector3.new(2, 0, 0) },
-		{ Vector3.new(10, 0, 24), 10, Vector3.new(0.5, 0, 2) },
-		{ Vector3.new(20, 0, 18), 8, Vector3.new(1.5, 0, 1) },
-		{ Vector3.new(-26, 0, 4), 9, Vector3.new(-2, 0, 0) },
-		{ Vector3.new(-20, 0, 22), 7, Vector3.new(-1, 0, 1.5) },
-		{ Vector3.new(2, 0, -27), 8, Vector3.new(0, 0, -2) },
-		{ Vector3.new(-12, 2, -16), 6, Vector3.new(-1, 0, -1) },
+		{ Vector3.new(31, 0, -14), 9, Vector3.new(1.5, 0, -1) },
+		{ Vector3.new(31, 0, 14), 8, Vector3.new(1.5, 0, 1) },
+		{ Vector3.new(39, 0, -15), 7, Vector3.new(2, 0, -1) },
+		{ Vector3.new(39, 0, 15), 7, Vector3.new(2, 0, 1) },
+		{ Vector3.new(-39, 0, 6), 9, Vector3.new(-2, 0, 0.5) },
+		{ Vector3.new(-36, 0, -8), 8, Vector3.new(-2, 0, -0.5) },
+		{ Vector3.new(-30, 0, 30), 10, Vector3.new(-1, 0, 2) },
+		{ Vector3.new(-12, 0, 40), 9, Vector3.new(-0.5, 0, 2) },
+		{ Vector3.new(10, 0, 40), 8, Vector3.new(0.5, 0, 2) },
+		{ Vector3.new(26, 0, 34), 9, Vector3.new(1.5, 0, 1.5) },
+		{ Vector3.new(34, 0, -26), 8, Vector3.new(1.5, 0, -1.5) },
+		{ Vector3.new(14, 0, -36), 9, Vector3.new(0.5, 0, -2) },
+		{ Vector3.new(-2, 0, -38), 8, Vector3.new(0, 0, -2) },
 	}
 	for _, palm in palms do
-		Props.palm(decor, palm[1], palm[2], palm[3])
+		Props.palm(decor, Vector3.new(palm[1].X, groundY(palm[1].X, palm[1].Z), palm[1].Z), palm[2], palm[3])
 	end
 
 	-- Le village : deux cabanes tournées vers le centre, un feu de camp, un séchoir à poissons.
 	local function facingCenter(pos: Vector3): CFrame
 		return CFrame.lookAt(pos, Vector3.new(0, pos.Y, 0))
 	end
-	local WHITE_WALL = Color3.fromRGB(244, 242, 236)
-	local TEAL_ROOF = Color3.fromRGB(60, 175, 170)
-	Props.hut(decor, facingCenter(Vector3.new(-25, 0, 10)), TEAL_ROOF, WHITE_WALL)
-	Props.hut(decor, facingCenter(Vector3.new(2, 0, 21)), Color3.fromRGB(110, 150, 215), WHITE_WALL)
-	-- Dômes dorés sur les cabanes (repères visibles de loin).
-	Props.dome(decor, Vector3.new(-25, 8.2, 10), 3)
-	Props.dome(decor, Vector3.new(2, 8.2, 21), 3)
-	Props.campfire(decor, Vector3.new(-14, 2, 4))
-	Props.dryingRack(decor, facingCenter(Vector3.new(12, 0, 11)), { "Sardine", "Mackerel", "Sardine", "Perch" })
-
-	-- Tonneaux et caisses autour du marchand et au départ du ponton.
-	Props.barrel(decor, Vector3.new(-5.5, 0, 13))
-	Props.barrel(decor, Vector3.new(-5, 0, 15.5))
-	Props.crate(decor, Vector3.new(-19, 0, 12), 2, 0.3)
-	Props.crate(decor, Vector3.new(-19, 2, 12), 1.5, 0.9)
-	Props.crate(decor, Vector3.new(32, 1, 3), 1.6, 0.2)
-	Props.barrel(decor, Vector3.new(32, 1, -3))
-
-	-- Lanternes le long du ponton (juste à côté du bord, pour ne pas gêner les points de pêche).
-	for i, x in { 34, 44, 54 } do
-		Props.lantern(decor, Vector3.new(x, 1, if i % 2 == 0 then -4.3 else 4.3))
-	end
-	Props.lantern(decor, Vector3.new(-9, 0, 9))
-	Props.lantern(decor, Vector3.new(26, 0, -6))
-
-	-- Repère central : le grand arbre aux lanternes dorées, sur une place de pavés.
-	-- Placé à l'ouest du restaurant (qui commence à x = 12) et loin du guide du tutoriel (1, 1).
+	local WOOD_ROOF = Color3.fromRGB(125, 82, 60)
+	local WOOD_WALL = Color3.fromRGB(160, 112, 78)
+	Props.hut(decor, facingCenter(Vector3.new(2, 0, 21)), WOOD_ROOF, WOOD_WALL)
+	-- Barques : une au mouillage près du ponton, une tirée sur la plage.
+	Props.rowboat(decor, CFrame.new(58, WATER_LEVEL + 0.1, -13) * CFrame.Angles(0, math.rad(92), 0))
+	Props.rowboat(decor, CFrame.new(-38, 2.3, 20) * CFrame.Angles(0, math.rad(-35), 0))
+	
 	local treePos = Vector3.new(-4, 0, 8)
-	plaza(decor, treePos, 7)
-	Props.greatTree(decor, Vector3.new(treePos.X, groundY(treePos.X, treePos.Z) + 0.2, treePos.Z), 16)
 
-	-- Chemins de pavés : apparition -> place -> ponton, place -> marchand, place -> statue.
-	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(-4, 0, 8) }, 4.5)
-	-- Vers le ponton en contournant le restaurant (x 12 à 27, z -4 à 9).
-	paveRoute(decor, { Vector3.new(-4, 0, 8), Vector3.new(6, 0, -4), Vector3.new(8, 0, -9), Vector3.new(29, 0, -9), Vector3.new(31, 0, -1) }, 4.5)
-	paveRoute(decor, { Vector3.new(-4, 0, 8), Vector3.new(-8, 0, 12), Vector3.new(-12, 0, 11.5) }, 3.5)
-	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(0, 0, -14) }, 3.5)
-
-	-- Palmiers sur le pourtour de la grande île (tirage fixe), sauf devant les pontons.
-	local ringRng = Random.new(11)
-	for i = 1, 16 do
-		local angle = i / 16 * math.pi * 2 + ringRng:NextNumber(-0.12, 0.12)
-		local toAxis = math.abs(((angle + math.pi / 4) % (math.pi / 2)) - math.pi / 4)
-		local radius = ringRng:NextNumber(37, 43)
-		local x, z = math.cos(angle) * radius, math.sin(angle) * radius
-		if toAxis > 0.3 and Vector2.new(x + 24, z + 24).Magnitude > 14 then
-			Props.palm(decor, Vector3.new(x, groundY(x, z), z), ringRng:NextNumber(7, 11), Vector3.new(math.cos(angle) * 1.5, 0, math.sin(angle) * 1.5))
-		end
+	local routes: { { Vector3 } } = {}
+	local function route(points: { Vector3 }, width: number)
+		table.insert(routes, points)
+		paveRoute(decor, points, width)
 	end
-	-- Sentiers vers les pontons ouest et nord.
-	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(-30, 0, -2), Vector3.new(-44, 0, 0) }, 3.5)
-	paveRoute(decor, { Vector3.new(0, 0, -14), Vector3.new(0, 0, -44) }, 3.5)
 
-	-- Barque amarrée le long du ponton.
-	Props.rowboat(decor, CFrame.new(46, WATER_LEVEL + 0.1, 8.5) * CFrame.Angles(0, math.rad(92), 0))
+	-- Chemins de terre : apparition -> place -> ponton, place -> marchand, place -> statue.
+	route({ Vector3.new(-8, 0, -8), Vector3.new(-4, 0, 8) }, 4.5)
+	-- Vers le ponton en contournant le restaurant (x 12 à 27, z -4 à 9).
+	route({ Vector3.new(-4, 0, 8), Vector3.new(6, 0, -4), Vector3.new(8, 0, -9), Vector3.new(29, 0, -9), Vector3.new(31, 0, -1) }, 4.5)
+	route({ Vector3.new(-4, 0, 8), Vector3.new(-8, 0, 12), Vector3.new(-12, 0, 11.5) }, 3.5)
+	route({ Vector3.new(-8, 0, -8), Vector3.new(0, 0, -14) }, 3.5)
+
+	-- Arbres : une couronne régulière autour du village (une essence tous les 15°, en alternance), avec une
+	-- ouverture vers le ponton à l'est. Rien au milieu : le centre reste dégagé pour le tutoriel.
+	local keepOut = {
+		{ Vector3.new(-8, 0, -8), 7 }, { Vector3.new(-4, 0, 8), 11 }, { Vector3.new(0, 0, -18), 6 },
+		{ Vector3.new(-25, 0, 10), 9 }, { Vector3.new(2, 0, 21), 9 }, { Vector3.new(-14, 0, 4), 6 },
+		{ Vector3.new(20, 0, 2), 13 }, { Vector3.new(-12, 0, 15), 9 },
+		{ Vector3.new(-24, 0, -24), 10 }, { Vector3.new(-1, 0, -3), 8 },
+	}
+	for _, palm in palms do
+		table.insert(keepOut, { palm[1], 6 })
+	end
+	local function nearRoute(x: number, z: number): boolean
+		for _, points in routes do
+			for i = 1, #points - 1 do
+				local a, b = points[i], points[i + 1]
+				local ab = Vector2.new(b.X - a.X, b.Z - a.Z)
+				local t = math.clamp((Vector2.new(x - a.X, z - a.Z)):Dot(ab) / ab:Dot(ab), 0, 1)
+				if (Vector2.new(a.X, a.Z) + ab * t - Vector2.new(x, z)).Magnitude < 5 then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	-- Phare au sommet de la colline et cascade sur son flanc côté village (terrain lu une fois prêt).
+	task.delay(2, function()
+		local hc = Vector3.new(-20, 0, -20)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { Workspace.Terrain }
+		local down = Workspace:Raycast(Vector3.new(hc.X, 60, hc.Z), Vector3.new(0, -120, 0), params)
+		if not down then
+			return
+		end
+		local top = down.Position.Y
+		Props.lighthouse(decor, Vector3.new(hc.X, top - 1.2, hc.Z), Vector3.new(10, top, 10))
+		local dir = Vector3.new(1, 0, 1).Unit
+		local firstHit: Vector3? = nil
+		local lastHit: Vector3? = nil
+		local y = top - 2
+		while y > 3.5 do
+			local hit = Workspace:Raycast(Vector3.new(hc.X, y, hc.Z) + dir * 24, -dir * 24, params)
+			if hit then
+				if not firstHit then
+					firstHit = hit.Position
+				end
+				lastHit = hit.Position
+			end
+			y -= 1
+		end
+		if firstHit and lastHit then
+			local from, to = firstHit + Vector3.new(0, 0.5, 0), lastHit + Vector3.new(0, 0.5, 0)
+			local length = (to - from).Magnitude
+			local look = CFrame.lookAt((from + to) / 2, to)
+			local fall = Props.part(decor, { Name = "Fall", Size = Vector3.new(4.5, 0.5, length + 1), CFrame = look, Color = Color3.fromRGB(110, 190, 240), Material = Enum.Material.Neon, Transparency = 0.4, CanCollide = false })
+			fall.Name = "Fall"
+			local foam = Props.part(decor, { Name = "FallFoam", Size = Vector3.new(2.4, 0.3, length * 0.9), CFrame = look * CFrame.new(0, 0.2, 0), Color = Color3.fromRGB(235, 248, 255), Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false })
+			foam.Name = "FallFoam"
+			local pool = Props.part(decor, { Name = "Pool", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 9, 9), CFrame = CFrame.new(to.X + dir.X * 3, 2.15, to.Z + dir.Z * 3) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(70, 190, 225), Material = Enum.Material.Glass, Transparency = 0.3, CanCollide = false })
+			pool.Name = "Pool"
+		end
+	end)
+
+	-- On attend que le terrain soit lisible avant de poser les arbres à la bonne hauteur.
+	task.delay(1.5, function()
+		local count = 0
+		for step = 0, 23 do
+			local degrees = step * 15
+			-- Ouverture vers le ponton (est) et vers la plage de pêche au sud-est.
+			if degrees > 20 and degrees < 340 and not (degrees > 35 and degrees < 80) then
+				local angle = math.rad(degrees)
+				local radius = if step % 2 == 0 then 33 else 37
+				local x, z = math.cos(angle) * radius, math.sin(angle) * radius
+				local top = terrainTop(x, z)
+				local ok = top ~= nil and not nearRoute(x, z)
+				for _, area in keepOut do
+					if ok and (Vector2.new(x, z) - Vector2.new(area[1].X, area[1].Z)).Magnitude < area[2] then
+						ok = false
+					end
+				end
+				if ok then
+					count += 1
+					roundTree(decor, Vector3.new(x, (top or 2) - 0.3, z), 0.85, CANOPY_COLORS[count % #CANOPY_COLORS + 1])
+				end
+			end
+		end
+	end)
 
 	-- La statue du Vieux Brochet, bien en vue depuis le point d'apparition.
 	Props.trophy(
@@ -241,18 +368,41 @@ local function buildModel(): Model
 	local wood = Color3.fromRGB(140, 100, 60)
 	local darkWood = Color3.fromRGB(95, 65, 40)
 
-	-- Ponton qui part de l'île vers l'est.
+	-- Long ponton en bois vers l'est : poteaux, cordes et lanternes (ses 3 points de pêche servent au tutoriel).
 	local lightWood = Color3.fromRGB(205, 170, 120)
-	part(model, { Name = "Dock", Size = Vector3.new(28, 1, 8), Position = Vector3.new(44, 0.5, 0), Color = lightWood, Material = Enum.Material.WoodPlanks })
-	-- Liserés néon cyan sur les deux bords du ponton.
-	for _, z in { -3.85, 3.85 } do
-		part(model, { Name = "DockGlow", Size = Vector3.new(28, 0.12, 0.3), Position = Vector3.new(44, 1.03, z), Color = CYAN, Material = Enum.Material.Neon, CanCollide = false })
-	end
-	for _, x in { 34, 44, 56 } do
-		for _, z in { -3.5, 3.5 } do
-			part(model, { Name = "Post", Size = Vector3.new(1, 8, 1), Position = Vector3.new(x, -3, z), Color = darkWood, Material = Enum.Material.Wood })
+	part(model, { Name = "Dock", Size = Vector3.new(44, 1, 8), Position = Vector3.new(52, 2.1, 0), Color = lightWood, Material = Enum.Material.WoodPlanks })
+	local ropeColor = Color3.fromRGB(215, 190, 140)
+	local postXs = { 32, 40, 50, 55, 60, 67, 74 }
+	for i, x in postXs do
+		for _, z in { -3.6, 3.6 } do
+			part(model, { Name = "Post", Size = Vector3.new(0.9, 10.2, 0.9), Position = Vector3.new(x, -0.9, z), Color = darkWood, Material = Enum.Material.Wood })
+			if i % 2 == 1 then
+				Props.lantern(model, Vector3.new(x, 2.6, z * 1.12))
+			end
+		end
+		local nextX = postXs[i + 1]
+		if nextX then
+			for _, z in { -3.6, 3.6 } do
+				part(model, { Name = "Rope", Size = Vector3.new(nextX - x, 0.15, 0.15), Position = Vector3.new((x + nextX) / 2, 3.7, z), Color = ropeColor, Material = Enum.Material.Fabric, CanCollide = false })
+			end
 		end
 	end
+
+	-- Cage-filet à poissons à droite du bout du ponton : passerelle carrée, poteaux, filets sous l'eau.
+	local cage = Vector3.new(68, 0, 15)
+	local half = 8
+	local netStyle = { Color = Color3.fromRGB(225, 235, 225), Material = Enum.Material.SmoothPlastic, Transparency = 0.6, CanCollide = false }
+	for _, side in { -1, 1 } do
+		part(model, { Name = "CageWalk", Size = Vector3.new(1.8, 0.4, half * 2 + 1.8), Position = Vector3.new(cage.X + side * half, 0.2, cage.Z), Color = lightWood, Material = Enum.Material.WoodPlanks })
+		part(model, { Name = "CageWalk", Size = Vector3.new(half * 2 + 1.8, 0.4, 1.8), Position = Vector3.new(cage.X, 0.2, cage.Z + side * half), Color = lightWood, Material = Enum.Material.WoodPlanks })
+		part(model, { Name = "CageNet", Size = Vector3.new(0.2, 8, half * 2), Position = Vector3.new(cage.X + side * half, -1.5, cage.Z), Color = netStyle.Color, Material = netStyle.Material, Transparency = 0.15, CanCollide = false })
+		part(model, { Name = "CageNet", Size = Vector3.new(half * 2, 8, 0.2), Position = Vector3.new(cage.X, -1.5, cage.Z + side * half), Color = netStyle.Color, Material = netStyle.Material, Transparency = 0.15, CanCollide = false })
+		for _, sideZ in { -1, 1 } do
+			part(model, { Name = "CagePost", Size = Vector3.new(0.7, 3, 0.7), Position = Vector3.new(cage.X + side * half, 1.4, cage.Z + sideZ * half), Color = darkWood, Material = Enum.Material.Wood, CanCollide = false })
+		end
+	end
+	-- Passerelle entre le ponton et la cage.
+	part(model, { Name = "CageRamp", Size = Vector3.new(3, 0.4, 4.6), CFrame = CFrame.lookAt(Vector3.new(cage.X, 1.4, 5.4), Vector3.new(cage.X, 0.2, cage.Z - half - 0.5)), Color = lightWood, Material = Enum.Material.WoodPlanks })
 
 	-- Points de pêche : 3 au bout du ponton est, 9 sur trois autres pontons, 2 sur la plage.
 	-- Assez pour 10 joueurs sur le serveur sans se gêner.
@@ -269,7 +419,7 @@ local function buildModel(): Model
 			Position = pos,
 			Color = Color3.fromRGB(80, 200, 255),
 			Material = Enum.Material.Neon,
-			Transparency = 0.4,
+			Transparency = 0.8,
 			CanCollide = false,
 		})
 		spot:SetAttribute("World", WORLD_ID)
@@ -300,43 +450,15 @@ local function buildModel(): Model
 
 	-- Ponton est (existant) : trois spots au bout.
 	-- Les spots sont à plus de 7 studs les uns des autres (portée du prompt : 4,5).
-	addSpot(Vector3.new(47, 1.1, -3), Vector3.new(47, 0, -15), "Quai")
-	addSpot(Vector3.new(52.5, 1.1, 3), Vector3.new(52.5, 0, 15), "Quai")
-	addSpot(Vector3.new(57.5, 1.1, -3), Vector3.new(71, 0, -3), "Quai")
-
-	-- Pontons ouest, nord et sud : même plan que le ponton est, plus long (34).
-	local function buildPier(start: Vector3, dir: Vector3, length: number)
-		local right = dir:Cross(Vector3.yAxis)
-		local center = start + dir * (length / 2) + Vector3.new(0, 0.5, 0)
-		local look = CFrame.lookAt(center, center + dir)
-		part(model, { Name = "Pier", Size = Vector3.new(8, 1, length), CFrame = look, Color = lightWood, Material = Enum.Material.WoodPlanks })
-		for _, side in { -1, 1 } do
-			part(model, { Name = "PierGlow", Size = Vector3.new(0.3, 0.12, length), CFrame = look * CFrame.new(side * 3.85, 0.53, 0), Color = CYAN, Material = Enum.Material.Neon, CanCollide = false })
-		end
-		for d = 4, length - 2, 10 do
-			for _, side in { -3.5, 3.5 } do
-				part(model, { Name = "Post", Size = Vector3.new(1, 8, 1), Position = start + dir * d + right * side + Vector3.new(0, -3, 0), Color = darkWood, Material = Enum.Material.Wood })
-			end
-		end
-		Props.lantern(model, start + dir * (length * 0.45) + right * 4.3 + Vector3.new(0, 1, 0))
-		-- Trois spots en quinconce, à plus de 7 studs les uns des autres.
-		local function at(along: number, across: number): Vector3
-			return start + dir * along + right * across + Vector3.new(0, 1.1, 0)
-		end
-		addSpot(at(length - 9, -2.8), at(length - 9, -17), "Quai")
-		addSpot(at(length - 4.5, 2.8), at(length - 4.5, 17), "Quai")
-		addSpot(at(length - 1, -2.8), at(length + 12, -2.8), "Quai")
-	end
-	buildPier(Vector3.new(-44, 0, 0), Vector3.new(-1, 0, 0), 34)
-	buildPier(Vector3.new(0, 0, -44), Vector3.new(0, 0, -1), 34)
-	buildPier(Vector3.new(0, 0, 44), Vector3.new(0, 0, 1), 34)
+	addSpot(Vector3.new(47, 2.7, -3), Vector3.new(47, 0, -15), "Quai")
+	addSpot(Vector3.new(52.5, 2.7, 3), Vector3.new(52.5, 0, 15), "Quai")
+	addSpot(Vector3.new(57.5, 2.7, -3), Vector3.new(71, 0, -3), "Quai")
 
 	-- Deux spots de plage, au sud-ouest et au sud-est.
 	for _, def in { Vector3.new(-31, 0, 31), Vector3.new(31, 0, 31) } do
 		local out = Vector3.new(def.X, 0, def.Z).Unit
 		local ground = groundY(def.X, def.Z)
 		addSpot(Vector3.new(def.X, ground + 0.15, def.Z), def + out * 15, "Plage")
-		Props.crate(model, Vector3.new(def.X, ground, def.Z) - out * 2.5 + Vector3.new(1, 0, 0), 1.6, 0.4)
 	end
 
 	-- Stand du marchand sur l'île.
@@ -344,7 +466,27 @@ local function buildModel(): Model
 	stall.Name = "Merchant"
 	stall.Parent = model
 	local counter = part(stall, { Name = "Counter", Size = Vector3.new(8, 3, 3), Position = Vector3.new(-12, 1.5, 14), Color = wood, Material = Enum.Material.WoodPlanks })
-	Props.awning(stall, CFrame.new(-12, 7, 15), 10, 6, Color3.fromRGB(250, 250, 245), Color3.fromRGB(60, 175, 170))
+	Props.awning(stall, CFrame.new(-12, 7, 15), 10, 6, Color3.fromRGB(226, 214, 180), Color3.fromRGB(196, 170, 120))
+	Props.crate(stall, Vector3.new(-17.5, 0, 12.5), 2, 0.3)
+	Props.crate(stall, Vector3.new(-17.5, 2, 12.5), 1.5, 0.9)
+	Props.barrel(stall, Vector3.new(-6.5, 0, 12.5))
+	Props.lantern(stall, Vector3.new(-7.5, 0, 17.5))
+	Props.lantern(stall, Vector3.new(-16.5, 0, 17.5))
+	-- Enseigne SUSHI sous l'auvent, côté clients (face -Z).
+	local sign = part(stall, { Name = "SushiSign", Size = Vector3.new(5, 1.4, 0.3), Position = Vector3.new(-12, 5.4, 12.4), Color = Color3.fromRGB(245, 240, 225), Material = Enum.Material.WoodPlanks })
+	local signGui = Instance.new("SurfaceGui")
+	signGui.Face = Enum.NormalId.Front
+	signGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	signGui.PixelsPerStud = 50
+	signGui.Parent = sign
+	local signText = Instance.new("TextLabel")
+	signText.Size = UDim2.fromScale(1, 1)
+	signText.BackgroundTransparency = 1
+	signText.Text = "SUSHI"
+	signText.TextColor3 = Color3.fromRGB(70, 40, 25)
+	signText.Font = Enum.Font.GothamBlack
+	signText.TextScaled = true
+	signText.Parent = signGui
 	for _, x in { -16.5, -7.5 } do
 		part(stall, { Name = "Pole", Size = Vector3.new(0.5, 7, 0.5), Position = Vector3.new(x, 3.5, 17.5), Color = darkWood })
 	end
