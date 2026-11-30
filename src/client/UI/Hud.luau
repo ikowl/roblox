@@ -176,6 +176,7 @@ local function buildMessages()
 		Position = UDim2.new(0.5, 0, 1, -215),
 		Size = UDim2.fromOffset(360, 200),
 		BackgroundTransparency = 1,
+		ZIndex = 50, -- au-dessus des fenêtres (ZIndex 20 et plus)
 	})
 	local layout = Kit.list(toastHolder, Enum.FillDirection.Vertical, 6, Enum.HorizontalAlignment.Center)
 	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom

@@ -178,6 +178,14 @@ function Kit.button(parent: Instance, props: { [string]: any }?, onClick: (() ->
 	end
 	Kit.corner(b, 10)
 	Kit.stroke(b, Color3.fromRGB(8, 14, 28), 2.5, 0.25)
+	-- Texte sombre (boutons dorés) : pas de contour de texte, il le rendrait flou. Texte clair : contour léger.
+	local function updateTextStroke()
+		local color = b.TextColor3
+		local dark = (color.R * 0.3 + color.G * 0.59 + color.B * 0.11) < 0.45
+		b.TextStrokeTransparency = if dark then 1 else 0.45
+	end
+	updateTextStroke()
+	b:GetPropertyChangedSignal("TextColor3"):Connect(updateTextStroke)
 	Kit.new("UITextSizeConstraint", { MaxTextSize = b.TextSize, Parent = b })
 	b.TextScaled = true
 	-- Dégradé clair en haut, plus sombre en bas : la couleur du bouton reste celle choisie.
