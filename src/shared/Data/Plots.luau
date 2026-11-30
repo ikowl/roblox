@@ -53,8 +53,8 @@ local Plots = {
 		restaurant = { x = 0, z = 6, width = 28, depth = 22 },
 		aquarium = { x = -15, z = -18, width = 10, depth = 6 },
 		garden = { x = 0, z = 24, width = 36, depth = 10 }, -- espace de personnalisation
-		-- Bassin personnel des gros poissons (géants compris), vitré, à droite du ponton, sur la plage.
-		bigTank = { x = 15, startZ = -36, width = 16, length = 34, height = 9 },
+		-- Ferme à poissons en filets, dans l'eau à droite du ponton : enclos des gros poissons (la mer est à y local -3).
+		fishFarm = { x = 19, startZ = -74, width = 20, length = 32, depth = 8 },
 		pier = { x = 0, startZ = -30, length = 56, width = 8 },
 		sign = { x = -9, z = -28 },
 	},

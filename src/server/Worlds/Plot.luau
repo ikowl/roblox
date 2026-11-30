@@ -207,40 +207,77 @@ local function buildAquarium(model: Model, origin: CFrame)
 	light.Parent = folder:FindFirstChild("Water") :: Instance
 end
 
--- Grand bassin personnel pour les gros poissons : vitré, bordé d'une terrasse en bois, à droite du ponton.
--- La partie « TankZone » (invisible) donne le volume d'eau où le système d'aquarium fera nager les géants.
-local function buildBigTank(model: Model, origin: CFrame)
-	local t = Plots.layout.bigTank
+-- Ferme à poissons : enclos marin en filets, à droite du ponton, pour les gros poissons (géants compris).
+-- Passerelle flottante avec poteaux et flotteurs, filets dans l'eau. La partie invisible « FarmZone »
+-- (attribut Zone = "FishFarm") est le volume d'eau où le système d'aquarium fera nager les poissons.
+local function buildFishFarm(model: Model, origin: CFrame)
+	local f = Plots.layout.fishFarm
 	local folder = Instance.new("Model")
-	folder.Name = "BigTank"
+	folder.Name = "FishFarm"
 	folder.Parent = model
-	local centerZ = t.startZ - t.length / 2
-	local glass = { Color = Color3.fromRGB(160, 225, 240), Material = Enum.Material.Glass, Transparency = 0.6 }
-	localBox(folder, origin, "Base", Vector3.new(t.x, 0.6, centerZ), Vector3.new(t.width + 2, 1.2, t.length + 2), { Color = DARK_WOOD, Material = Enum.Material.Wood })
-	localBox(folder, origin, "WaterVolume", Vector3.new(t.x, 1.2 + (t.height - 0.8) / 2, centerZ), Vector3.new(t.width - 0.6, t.height - 0.8, t.length - 0.6), { Color = Color3.fromRGB(40, 175, 225), Material = Enum.Material.SmoothPlastic, Transparency = 0.35, CanCollide = false })
-	local zone = localBox(folder, origin, "TankZone", Vector3.new(t.x, 1.2 + (t.height - 1.5) / 2, centerZ), Vector3.new(t.width - 2, t.height - 1.5, t.length - 2), { Transparency = 1, CanCollide = false, CanQuery = false })
-	zone:SetAttribute("Zone", "BigTank")
-	local wallY = 1.2 + t.height / 2
+	local waterLocal = Plots.island.waterLevel - Plots.island.groundY -- niveau de la mer dans le repère du terrain
+	local deckTop = waterLocal + 1
+	local centerZ = f.startZ - f.length / 2
+	local halfW, halfL = f.width / 2, f.length / 2
+	-- Passerelle : quatre bandes de planches autour de l'enclos.
+	local plank = { Color = WOOD, Material = Enum.Material.WoodPlanks }
 	for _, side in { -1, 1 } do
-		localBox(folder, origin, "GlassSide", Vector3.new(t.x + side * t.width / 2, wallY, centerZ), Vector3.new(0.4, t.height, t.length), glass)
+		localBox(folder, origin, "Walkway", Vector3.new(f.x + side * halfW, deckTop - 0.2, centerZ), Vector3.new(1.8, 0.4, f.length + 1.8), plank)
+		localBox(folder, origin, "Walkway", Vector3.new(f.x, deckTop - 0.2, centerZ + side * halfL), Vector3.new(f.width + 1.8, 0.4, 1.8), plank)
 	end
+	-- Poteaux et flotteurs.
+	local function post(x: number, z: number)
+		localBox(folder, origin, "Post", Vector3.new(x, deckTop + 1.1, z), Vector3.new(0.5, 2.2, 0.5), { Color = DARK_WOOD, Material = Enum.Material.Wood })
+	end
+	local function buoy(x: number, z: number, color: Color3)
+		local ball = localBox(folder, origin, "Buoy", Vector3.new(x, waterLocal + 0.1, z), Vector3.one * 1.5, { Color = color, Material = Enum.Material.SmoothPlastic, CanCollide = false })
+		ball.Shape = Enum.PartType.Ball
+	end
+	for i = 0, math.floor(f.length / 4) do
+		local z = centerZ - halfL + i * 4
+		for _, side in { -1, 1 } do
+			if i % 2 == 0 then
+				post(f.x + side * halfW, z)
+			end
+			buoy(f.x + side * (halfW + 1.4), z, if i % 2 == 0 then Color3.fromRGB(255, 140, 50) else Color3.fromRGB(250, 250, 245))
+		end
+	end
+	for i = 0, math.floor(f.width / 4) do
+		local x = f.x - halfW + i * 4
+		for _, side in { -1, 1 } do
+			if i % 2 == 0 then
+				post(x, centerZ + side * halfL)
+			end
+			buoy(x, centerZ + side * (halfL + 1.4), if i % 2 == 0 then Color3.fromRGB(255, 140, 50) else Color3.fromRGB(250, 250, 245))
+		end
+	end
+	-- Rambarde de corde entre les poteaux.
 	for _, side in { -1, 1 } do
-		localBox(folder, origin, "GlassEnd", Vector3.new(t.x, wallY, centerZ + side * t.length / 2), Vector3.new(t.width, t.height, 0.4), glass)
+		localBox(folder, origin, "Rope", Vector3.new(f.x + side * halfW, deckTop + 1.9, centerZ), Vector3.new(0.15, 0.15, f.length), { Color = Color3.fromRGB(215, 190, 140), Material = Enum.Material.Fabric })
+		localBox(folder, origin, "Rope", Vector3.new(f.x, deckTop + 1.9, centerZ + side * halfL), Vector3.new(f.width, 0.15, 0.15), { Color = Color3.fromRGB(215, 190, 140), Material = Enum.Material.Fabric })
 	end
-	-- Cadre de bois, terrasse sur le dessus (au bord) et marches côté ponton.
+	-- Filets dans l'eau : quatre rideaux translucides qui descendent sous la surface.
+	local net = { Color = Color3.fromRGB(225, 235, 225), Material = Enum.Material.SmoothPlastic, Transparency = 0.6, CanCollide = false }
+	local netCenter = waterLocal + 1 - f.depth / 2
 	for _, side in { -1, 1 } do
-		localBox(folder, origin, "Frame", Vector3.new(t.x + side * t.width / 2, 1.2 + t.height + 0.3, centerZ), Vector3.new(1, 0.6, t.length + 1), { Color = DARK_WOOD, Material = Enum.Material.Wood })
-		localBox(folder, origin, "Frame", Vector3.new(t.x, 1.2 + t.height + 0.3, centerZ + side * t.length / 2), Vector3.new(t.width + 1, 0.6, 1), { Color = DARK_WOOD, Material = Enum.Material.Wood })
+		localBox(folder, origin, "Net", Vector3.new(f.x + side * halfW, netCenter, centerZ), Vector3.new(0.2, f.depth + 2, f.length), net)
+		localBox(folder, origin, "Net", Vector3.new(f.x, netCenter, centerZ + side * halfL), Vector3.new(f.width, f.depth + 2, 0.2), net)
 	end
-	for i = 1, 4 do
-		localBox(folder, origin, "Step", Vector3.new(t.x - t.width / 2 - 1.2 - (4 - i) * 1.2, i * 0.6, t.startZ - 4), Vector3.new(1.4, i * 1.2, 3), { Color = WOOD, Material = Enum.Material.WoodPlanks })
-	end
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(120, 220, 255)
-	light.Range = 30
-	light.Brightness = 1.4
-	light.Shadows = false
-	light.Parent = zone
+	-- Passerelle d'accès depuis le bout du ponton : une rampe vers la ferme.
+	local pier = Plots.layout.pier
+	local from = Vector3.new(pier.x + pier.width / 2 - 0.2, Plots.pierDeckTop, f.startZ - 6)
+	local to = Vector3.new(f.x - halfW - 0.9, deckTop, f.startZ - 6)
+	local ramp = Props.part(folder, {
+		Name = "Ramp",
+		Size = Vector3.new(3, 0.4, (to - from).Magnitude + 0.4),
+		CFrame = origin * CFrame.lookAt((from + to) / 2, to),
+		Color = WOOD,
+		Material = Enum.Material.WoodPlanks,
+	})
+	ramp.Name = "Ramp"
+	-- Volume d'eau où nageront les gros poissons.
+	local zone = localBox(folder, origin, "FarmZone", Vector3.new(f.x, waterLocal - (f.depth - 1) / 2, centerZ), Vector3.new(f.width - 2, f.depth - 1, f.length - 2), { Transparency = 1, CanCollide = false, CanQuery = false })
+	zone:SetAttribute("Zone", "FishFarm")
 end
 
 local function buildGarden(model: Model, origin: CFrame)
@@ -302,7 +339,7 @@ function Plot.build(parent: Instance, slot: number): Model
 	buildPier(model, origin)
 	buildRestaurantShell(model, origin)
 	buildAquarium(model, origin)
-	buildBigTank(model, origin)
+	buildFishFarm(model, origin)
 	buildGarden(model, origin)
 	buildNamePlate(model, origin)
 	model.Parent = parent
