@@ -20,6 +20,16 @@ local Island = {}
 local PAVING = Color3.fromRGB(214, 168, 140)
 local PAVING_EDGE = Color3.fromRGB(184, 140, 116)
 local PATH = Color3.fromRGB(222, 206, 184)
+local DIRT = Color3.fromRGB(196, 150, 100)
+-- Palette de la référence TikTok d'Arthur : herbe vert vif et arbres ronds roses, orange, jaunes, rouges.
+local CANOPY_COLORS = {
+	Color3.fromRGB(255, 160, 195), -- cerisier
+	Color3.fromRGB(255, 130, 175),
+	Color3.fromRGB(245, 150, 55), -- orange
+	Color3.fromRGB(240, 205, 70), -- jaune
+	Color3.fromRGB(215, 70, 50), -- rouge
+	Color3.fromRGB(110, 200, 70), -- vert
+}
 
 local center = Plots.island.center
 local groundY = Plots.island.groundY
@@ -68,6 +78,8 @@ end
 -- On garde donc des cylindres de 8 studs : jamais d'épaisseur de 3 ou 12 (surface fausse, herbe absente).
 local function buildTerrain(): (Vector3, number)
 	local terrain = Workspace.Terrain
+	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(118, 204, 52))
+	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(240, 222, 168))
 	local waterY = Plots.island.waterLevel
 	local sea = Plots.island.seaSize
 	local r = Plots.island.radius
@@ -118,6 +130,33 @@ local function cylinderPart(parent: Instance, name: string, position: Vector3, t
 	}, "Part") :: Part
 end
 
+-- Petit chemin de terre sinueux entre deux points de l'île (angle, distance) : suite de dalles qui suivent une sinusoïde.
+local function windingPath(parent: Instance, fromAngle: number, fromDist: number, toAngle: number, toDist: number, amplitude: number, width: number)
+	local steps = math.max(6, math.floor(math.abs(toDist - fromDist) / 4))
+	local points: { Vector3 } = {}
+	for i = 0, steps do
+		local t = i / steps
+		local angle = fromAngle + (toAngle - fromAngle) * t
+		local dist = fromDist + (toDist - fromDist) * t
+		local radial = at(angle, dist, groundY + 0.25)
+		local a = math.rad(angle)
+		local side = Vector3.new(-math.sin(a), 0, math.cos(a))
+		local sway = math.sin(t * math.pi * 2.2 + fromAngle) * amplitude * math.sin(t * math.pi) -- nul aux deux bouts
+		table.insert(points, radial + side * sway)
+	end
+	for i = 1, #points - 1 do
+		local a, b = points[i], points[i + 1]
+		local length = (b - a).Magnitude
+		Props.part(parent, {
+			Name = "DirtPath",
+			Size = Vector3.new(width, 0.4, length + 0.8),
+			CFrame = CFrame.lookAt((a + b) / 2, b),
+			Color = DIRT,
+			Material = Enum.Material.Ground,
+		})
+	end
+end
+
 local function buildPlaza(model: Model)
 	local c = at(0, 0)
 	local plaza = Instance.new("Model")
@@ -134,12 +173,12 @@ local function buildPlaza(model: Model)
 		local p = c + Vector3.new(math.cos(a) * ring, 0.25, math.sin(a) * ring)
 		slab(plaza, "RingPath", p, Vector3.new(5, 0.4, (2 * math.pi * ring / segments) + 0.6), -a, PATH, Enum.Material.Cobblestone)
 	end
+	-- Chemins de terre sinueux de la place vers chaque terrain, et vers la colline.
 	for slot = 1, Plots.slotCount do
 		local angle = Plots.ring.firstAngleDeg + (slot - 1) * Plots.ring.stepDeg
-		local from, to = Plots.plaza.ringRadius, Plots.ring.radius - 36
-		local mid = (from + to) / 2
-		slab(plaza, "PlotPath", at(angle, mid, groundY + 0.25), Vector3.new(5, 0.4, to - from), -math.rad(angle) + math.pi / 2, PATH, Enum.Material.Cobblestone)
+		windingPath(plaza, angle, Plots.plaza.ringRadius, angle, Plots.ring.radius - 34, 3.5, 4)
 	end
+	windingPath(plaza, Plots.hill.angleDeg, Plots.plaza.ringRadius, Plots.hill.angleDeg, Plots.hill.dist - 24, 5, 4.5)
 
 	-- Fontaine à deux étages, avec jet d'eau.
 	cylinderPart(plaza, "FountainBasin", c + Vector3.new(0, 1.4, 0), 2.4, 16, Color3.fromRGB(196, 190, 176), Enum.Material.Slate)
@@ -218,6 +257,70 @@ local function buildHill(model: Model, hc: Vector3, hillRadius: number)
 	end
 end
 
+-- Arbre rond et coloré (houppier en boules), façon référence TikTok : cerisier rose, orange, jaune, rouge.
+local function roundTree(parent: Instance, base: Vector3, scale: number, color: Color3)
+	local trunkHeight = 4.5 * scale
+	local trunk = Props.part(parent, { Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(trunkHeight, 1 * scale, 1 * scale), CFrame = CFrame.new(base + Vector3.new(0, trunkHeight / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(110, 78, 52), Material = Enum.Material.Wood })
+	trunk.Name = "Trunk"
+	local top = base + Vector3.new(0, trunkHeight + 2.2 * scale, 0)
+	local offsets = { Vector3.new(0, 0, 0), Vector3.new(1.8, -0.6, 0.6), Vector3.new(-1.6, -0.4, -0.9), Vector3.new(0.2, 1.4, -0.4) }
+	local diameters = { 7.5, 5.2, 5.6, 4.6 }
+	for i, offset in offsets do
+		local ball = Props.part(parent, { Name = "Canopy", Shape = Enum.PartType.Ball, Size = Vector3.one * diameters[i] * scale, Position = top + offset * scale, Color = color:Lerp(Color3.new(1, 1, 1), if i == 4 then 0.15 else 0), Material = Enum.Material.Grass })
+		ball.CanCollide = false
+	end
+end
+
+local function buildColorTrees(model: Model, hc: Vector3)
+	local folder = Instance.new("Model")
+	folder.Name = "ColorTrees"
+	folder.Parent = model
+	local rng = Random.new(31)
+	local step = Plots.ring.stepDeg
+	local function blocked(position: Vector3): boolean
+		local relative = position - center
+		local dist = relative.Magnitude
+		if dist < Plots.plaza.radius + 6 or dist > Plots.island.radius - 24 then
+			return true
+		end
+		if (position - hc).Magnitude < Plots.hill.radius + 6 then
+			return true
+		end
+		local angle = math.deg(math.atan2(relative.Z, relative.X))
+		for slot = 0, Plots.slotCount - 1 do
+			local plotAngle = Plots.ring.firstAngleDeg + slot * step
+			local diff = math.abs(((angle - plotAngle + 180) % 360) - 180)
+			-- dans l'emprise du terrain (et son ponton), ou le long du chemin
+			if dist > Plots.ring.radius - 36 and diff * math.pi / 180 * dist < 28 then
+				return true
+			end
+			if dist < Plots.ring.radius - 34 and diff * math.pi / 180 * dist < 6 then
+				return true
+			end
+		end
+		local reserved = Plots.reserved
+		for _, shop in reserved.shops do
+			if (position - at(shop.angleDeg, shop.dist)).Magnitude < 20 then
+				return true
+			end
+		end
+		return false
+	end
+	local placed = 0
+	for _ = 1, 400 do
+		if placed >= 130 then
+			break
+		end
+		local angle = rng:NextNumber(0, 360)
+		local dist = rng:NextNumber(Plots.plaza.radius + 8, Plots.island.radius - 26)
+		local position = at(angle, dist, groundY - 0.3)
+		if not blocked(position) then
+			placed += 1
+			roundTree(folder, position, rng:NextNumber(0.9, 1.5), CANOPY_COLORS[rng:NextInteger(1, #CANOPY_COLORS)])
+		end
+	end
+end
+
 local function buildVegetation(model: Model, hc: Vector3)
 	local folder = Instance.new("Model")
 	folder.Name = "Vegetation"
@@ -248,7 +351,7 @@ local function buildVegetation(model: Model, hc: Vector3)
 		local x, z = hc.X + math.cos(a) * d, hc.Z + math.sin(a) * d
 		local y = terrainHeight(x, z, groundY)
 		if y > groundY + 3 and y < terrainHeight(hc.X, hc.Z, groundY + 20) - 5 then
-			Props.greatTree(folder, Vector3.new(x, y - 0.4, z), rng:NextNumber(12, 18))
+			roundTree(folder, Vector3.new(x, y - 0.4, z), rng:NextNumber(1, 1.4), CANOPY_COLORS[rng:NextInteger(1, #CANOPY_COLORS)])
 		end
 	end
 end
@@ -337,6 +440,7 @@ function Island.start()
 		waitForTerrain(hillCenter.X, hillCenter.Z)
 		buildHill(model, hillCenter, hillRadius)
 		buildVegetation(model, hillCenter)
+		buildColorTrees(model, hillCenter)
 		for _, descendant in model:GetDescendants() do
 			if descendant:IsA("PointLight") then
 				descendant.Shadows = false
