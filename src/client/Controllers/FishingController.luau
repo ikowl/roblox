@@ -76,15 +76,20 @@ local function buildCastButton(gui: ScreenGui)
 	local button = Kit.button(gui, {
 		Name = "CastButton",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.fromOffset(150, 150),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.fromOffset(120, 120),
+		ZIndex = 100,
+		TextWrapped = false,
 		BackgroundColor3 = Kit.colors.teal,
 		Text = "LANCER",
-		TextSize = 28,
+		TextSize = 24,
 		Visible = false,
 	}, nil)
-	Kit.corner(button, 75)
-	local pulse = TweenService:Create(button, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.fromOffset(160, 160) })
+	local corner = button:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner.CornerRadius = UDim.new(0.5, 0)
+	end
+	local pulse = TweenService:Create(button, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.fromOffset(134, 134) })
 	pulse:Play()
 
 	local nearest: BasePart? = nil

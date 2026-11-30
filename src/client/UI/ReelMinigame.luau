@@ -88,14 +88,19 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 	local button = Kit.button(gui, {
 		Name = "ReelButton",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.fromOffset(150, 150),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.fromOffset(120, 120),
+		ZIndex = 100,
+		TextWrapped = false,
 		BackgroundColor3 = c.coral,
-		Text = "RAMENER !",
-		TextSize = 26,
+		Text = "RAMENER",
+		TextSize = 22,
 	})
-	Kit.corner(button, 75)
-	local pulse = TweenService:Create(button, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.fromOffset(168, 168) })
+	local corner = button:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner.CornerRadius = UDim.new(0.5, 0)
+	end
+	local pulse = TweenService:Create(button, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.fromOffset(136, 136) })
 	pulse:Play()
 
 	-- Entrées : clic / toucher / espace / A n'importe où, ou le bouton lui-même.
@@ -174,9 +179,9 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 
 	-- Phase 2 : combat.
 	pulse:Cancel()
-	button.Size = UDim2.fromOffset(150, 150)
+	button.Size = UDim2.fromOffset(120, 120)
 	button.Text = "MAINTIENS"
-	button.TextSize = 22
+	button.TextSize = 18
 	barsHolder.Visible = true
 	hint.Text = "Maintiens pour ramener"
 	hint.TextColor3 = c.sand

@@ -59,7 +59,8 @@ function RodPose.stop()
 	set("none")
 end
 
-RunService.RenderStepped:Connect(function(dt)
+-- PreSimulation : plus tard, l'animation du personnage écrase la pose.
+RunService.PreSimulation:Connect(function(dt)
 	if mode == "none" then
 		return
 	end
