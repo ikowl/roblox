@@ -192,12 +192,19 @@ function FishingController.start()
 			RodPose.bite()
 			showBang()
 			Hud.setStatus("", 0)
-			-- Jauge verticale : habille la distance et la tension du combat.
-			local gauge = CombatGauge.create(gui, "Prise")
-			callbacks.onFrame = gauge.update
+			-- Jauge verticale : habille la distance et la tension du combat. Elle apparaît à la première image du combat.
+			local gauge: CombatGauge.Gauge? = nil
+			callbacks.onFrame = function(distance: number, tension: number, phase: string)
+				if not gauge then
+					gauge = CombatGauge.create(gui, "Poisson mystère")
+				end
+				(gauge :: CombatGauge.Gauge).update(distance, tension, phase)
+			end
 			local success = ReelMinigame.run(gui, payload, callbacks)
 			callbacks.onFrame = nil
-			gauge.destroy()
+			if gauge then
+				(gauge :: CombatGauge.Gauge).destroy()
+			end
 			Remotes.event("ReelResult"):FireServer(success)
 			if success then
 				RodPose.retrieve()

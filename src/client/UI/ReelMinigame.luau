@@ -92,7 +92,7 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -16),
 		Size = UDim2.fromOffset(120, 120),
-		ZIndex = 100,
+		ZIndex = 10, -- sous les fenêtres de menu (ZIndex 20 et plus)
 		TextWrapped = false,
 		BackgroundColor3 = c.coral,
 		Text = "RAMENER",
@@ -188,7 +188,8 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 	button.Size = UDim2.fromOffset(120, 120)
 	button.Text = "MAINTIENS"
 	button.TextSize = 18
-	barsHolder.Visible = true
+	-- Avec une jauge verticale branchée (onFrame), les barres horizontales sont masquées.
+	barsHolder.Visible = cb.onFrame == nil
 	hint.Text = "Maintiens pour ramener"
 	hint.TextColor3 = c.sand
 	pop()

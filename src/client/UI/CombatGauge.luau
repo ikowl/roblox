@@ -27,11 +27,11 @@ local SAFE_LIMIT = 0.7 -- au-dessus, la zone devient rouge
 function CombatGauge.create(gui: Instance, fishName: string): Gauge
 	local root = Kit.frame(gui, {
 		Name = "CombatGauge",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -190, 0.5, -10),
-		Size = UDim2.fromOffset(112, 330),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 20, 0.5, 50),
+		Size = UDim2.fromOffset(112, 300),
 		BackgroundTransparency = 1,
-		ZIndex = 30,
+		ZIndex = 10, -- sous les fenêtres de menu (ZIndex 20 et plus)
 	})
 	local rootScale = Kit.new("UIScale", { Scale = 0.6, Parent = root }) :: UIScale
 	TweenService:Create(rootScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()

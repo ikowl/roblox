@@ -66,11 +66,14 @@ local function refreshBoards()
 		end
 		local list = entries(id)
 		for i = 1, Leaderboards.ROWS do
-			local row: any = gui.Frame:FindFirstChild(`Row{i}`)
+			local row = gui.Frame:FindFirstChild(`Row{i}`)
 			local entry = list[i]
-			if row then
-				row.Name.Text = if entry then entry.name else ""
-				row.Value.Text = if entry then entry.text else ""
+			-- Attention : row.Name est le nom de l'objet ; les enfants se cherchent avec FindFirstChild.
+			local nameLabel: any = row and row:FindFirstChild("Name")
+			local valueLabel: any = row and row:FindFirstChild("Value")
+			if nameLabel and valueLabel then
+				nameLabel.Text = if entry then entry.name else ""
+				valueLabel.Text = if entry then entry.text else ""
 			end
 		end
 	end
@@ -78,15 +81,12 @@ end
 
 -- Niveau au-dessus de la tête : pastille dorée « Niv. N ».
 local function attachLevel(character: Model, player: Player)
-	local head = character:WaitForChild("Head", 10) :: BasePart?
-	if not head then
+	local head = character:FindFirstChild("Head") :: BasePart?
+	if not head or head:FindFirstChild("LevelTag") then
 		return
 	end
-	local old = head:FindFirstChild("LevelTag")
-	if old then
-		old:Destroy()
-	end
 	local tag = Instance.new("BillboardGui")
+	tag.Adornee = head
 	tag.Name = "LevelTag"
 	tag.Size = UDim2.fromOffset(96, 30)
 	tag.StudsOffset = Vector3.new(0, 4.2, 0)
@@ -117,6 +117,10 @@ end
 
 local function refreshLevels()
 	for _, player in Players:GetPlayers() do
+		-- Recrée la pastille si l'avatar a changé de tête après son chargement.
+		if player.Character then
+			attachLevel(player.Character, player)
+		end
 		local head = player.Character and player.Character:FindFirstChild("Head")
 		local tag = head and head:FindFirstChild("LevelTag")
 		local pill: any = tag and tag:FindFirstChild("Pill")
@@ -146,8 +150,14 @@ function LeaderboardService.start()
 	end)
 	task.spawn(function()
 		while true do
-			refreshBoards()
-			refreshLevels()
+			-- Une erreur ne doit jamais arrêter l'actualisation.
+			local ok, err = pcall(function()
+				refreshBoards()
+				refreshLevels()
+			end)
+			if not ok then
+				warn("[Leaderboard] " .. tostring(err))
+			end
 			task.wait(REFRESH_SECONDS)
 		end
 	end)
