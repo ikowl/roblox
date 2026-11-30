@@ -1,115 +1,268 @@
 --!strict
--- Grande île d'Abysses : terrain, place centrale, végétation et les 14 terrains personnels.
--- Elle est construite à l'écart de la Baie des débuts (Data/Plots : island.center) pour ne pas casser
--- le tutoriel et les points de pêche actuels. On y va par le prompt « Embarquer » posé sur le sable
--- de la Baie, et dans Studio par le spawn si Plots.spawnOnNewIsland est vrai.
+-- Grande île d'Abysses, d'après l'image de référence d'Arthur (30/11) : place ronde avec fontaine au centre,
+-- colline avec cascade et phare au nord, 14 terrains personnels en arc face à la mer, plages, rochers, palmiers.
+-- Construite à l'écart de la Baie des débuts (Data/Plots : island.center) pour ne pas casser le tutoriel.
+-- On y va par le prompt « Embarquer » posé sur le sable de la Baie, ou par le spawn si Plots.spawnOnNewIsland.
 -- Si un modèle « Island » existe déjà dans Workspace, on ne construit rien.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Plots = require(ReplicatedStorage:WaitForChild("Shared").Data.Plots)
+local Ambience = require(script.Parent.Ambience)
 local Plot = require(script.Parent.Plot)
 local Props = require(script.Parent.Props)
 
 local Island = {}
 
-local PAVING = Color3.fromRGB(226, 220, 206)
-local PAVING_EDGE = Color3.fromRGB(200, 194, 180)
+local PAVING = Color3.fromRGB(214, 168, 140)
+local PAVING_EDGE = Color3.fromRGB(184, 140, 116)
+local PATH = Color3.fromRGB(222, 206, 184)
+
+local center = Plots.island.center
+local groundY = Plots.island.groundY
+
+-- Point de l'île à (angle en degrés, distance du centre), à la hauteur `y` (sol par défaut).
+local function at(angleDeg: number, dist: number, y: number?): Vector3
+	local a = math.rad(angleDeg)
+	return center + Vector3.new(math.cos(a) * dist, y or groundY, math.sin(a) * dist)
+end
+
+local function terrainHeight(x: number, z: number, fallback: number): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Workspace.Terrain }
+	local hit = Workspace:Raycast(Vector3.new(x, 120, z), Vector3.new(0, -240, 0), params)
+	return if hit then hit.Position.Y else fallback
+end
 
 -- Le Terrain de Roblox aligne les surfaces sur des voxels de 4 studs, avec un décalage : mesuré sur
 -- Studio, un cylindre de 8 studs d'épaisseur dont le sommet demandé est entre -3 et 0 donne une
 -- surface à y = 2 (= groundY), et un sommet demandé à -4 donne une surface à y = -2 (sous l'eau).
 -- On garde donc des cylindres de 8 studs : jamais d'épaisseur de 3 ou 12 (surface fausse, herbe absente).
-local function buildTerrain()
+local function buildTerrain(): (Vector3, number)
 	local terrain = Workspace.Terrain
-	local c = Plots.island.center
 	local waterY = Plots.island.waterLevel
 	local sea = Plots.island.seaSize
 	local r = Plots.island.radius
-	terrain:FillBlock(CFrame.new(c + Vector3.new(0, waterY - 10, 0)), Vector3.new(sea, 20, sea), Enum.Material.Water)
-	terrain:FillBlock(CFrame.new(c + Vector3.new(0, -24, 0)), Vector3.new(sea, 8, sea), Enum.Material.Sand)
+	terrain:FillBlock(CFrame.new(center + Vector3.new(0, waterY - 10, 0)), Vector3.new(sea, 20, sea), Enum.Material.Water)
+	terrain:FillBlock(CFrame.new(center + Vector3.new(0, -24, 0)), Vector3.new(sea, 8, sea), Enum.Material.Sand)
 	-- Haut-fond (surface -2, sous l'eau), plage et pelouse (surface 2).
-	terrain:FillCylinder(CFrame.new(c + Vector3.new(0, -8, 0)), 8, r + 24, Enum.Material.Sand)
-	terrain:FillCylinder(CFrame.new(c + Vector3.new(0, -5, 0)), 8, r, Enum.Material.Sand)
-	terrain:FillCylinder(CFrame.new(c + Vector3.new(0, -5, 0)), 8, r - 14, Enum.Material.Grass)
-	-- Relief : collines douces (sommet à 3 à 8 studs au-dessus du sol), loin des terrains et de la place ;
-	-- rochers et dunes au rivage. Tirage fixe : le décor est identique à chaque lancement.
+	terrain:FillCylinder(CFrame.new(center + Vector3.new(0, -8, 0)), 8, r + 24, Enum.Material.Sand)
+	terrain:FillCylinder(CFrame.new(center + Vector3.new(0, -5, 0)), 8, r, Enum.Material.Sand)
+	terrain:FillCylinder(CFrame.new(center + Vector3.new(0, -5, 0)), 8, r - 14, Enum.Material.Grass)
+
+	-- Colline du nord : grosse butte d'herbe, flancs de roche, sommet pour le phare.
+	local hill = Plots.hill
+	local hc = at(hill.angleDeg, hill.dist, 0)
+	terrain:FillBall(Vector3.new(hc.X, groundY + hill.rise - hill.radius, hc.Z), hill.radius, Enum.Material.Grass)
 	local rng = Random.new(11)
-	local ground = Plots.island.groundY
-	for _ = 1, 9 do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local dist = rng:NextNumber(50, 100)
-		local size = rng:NextNumber(12, 20)
-		local rise = rng:NextNumber(3, 8)
-		terrain:FillBall(c + Vector3.new(math.cos(angle) * dist, ground + rise - size, math.sin(angle) * dist), size, Enum.Material.Grass)
+	for i = 1, 14 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = rng:NextNumber(hill.radius * 0.35, hill.radius * 0.8)
+		local size = rng:NextNumber(8, 15)
+		local y = groundY + rng:NextNumber(2, hill.rise - 4)
+		terrain:FillBall(Vector3.new(hc.X + math.cos(a) * d, y, hc.Z + math.sin(a) * d), size, Enum.Material.Rock)
 	end
-	for _ = 1, 40 do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local dist = rng:NextNumber(r - 4, r + 10)
-		terrain:FillBall(c + Vector3.new(math.cos(angle) * dist, rng:NextNumber(-3, 0), math.sin(angle) * dist), rng:NextNumber(3, 5.5), if rng:NextNumber() < 0.5 then Enum.Material.Rock else Enum.Material.Sand)
+	-- Rochers et dunes au rivage, et gros rochers dans l'eau (tirage fixe : décor identique à chaque lancement).
+	for i = 1, 46 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = rng:NextNumber(r - 4, r + 30)
+		local y = if d > r + 8 then rng:NextNumber(-2, 1) else rng:NextNumber(-3, 0)
+		terrain:FillBall(center + Vector3.new(math.cos(a) * d, y, math.sin(a) * d), rng:NextNumber(3, 7), if i % 3 == 0 then Enum.Material.Sand else Enum.Material.Rock)
 	end
+	return hc, hill.radius
+end
+
+local function slab(parent: Instance, name: string, position: Vector3, size: Vector3, yawRad: number, color: Color3, material: Enum.Material): Part
+	return Props.part(parent, { Name = name, Size = size, CFrame = CFrame.new(position) * CFrame.Angles(0, yawRad, 0), Color = color, Material = material }) :: Part
+end
+
+local function cylinderPart(parent: Instance, name: string, position: Vector3, thickness: number, diameter: number, color: Color3, material: Enum.Material, transparency: number?): Part
+	return Props.part(parent, {
+		Name = name,
+		Size = Vector3.new(thickness, diameter, diameter),
+		CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = color,
+		Material = material,
+		Transparency = transparency or 0,
+	}, "Part") :: Part
 end
 
 local function buildPlaza(model: Model)
-	local c = Plots.island.center + Vector3.new(0, Plots.island.groundY, 0)
+	local c = at(0, 0)
 	local plaza = Instance.new("Model")
 	plaza.Name = "Plaza"
 	plaza.Parent = model
-	-- Grande place pavée, avec un liseré plus sombre.
-	local edge = Props.part(plaza, { Name = "PlazaEdge", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 62, 62), CFrame = CFrame.new(c + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = PAVING_EDGE, Material = Enum.Material.Cobblestone })
-	edge.Name = "PlazaEdge"
-	Props.part(plaza, { Name = "PlazaFloor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 56, 56), CFrame = CFrame.new(c + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = PAVING, Material = Enum.Material.Cobblestone })
-	-- Fontaine centrale provisoire.
-	Props.part(plaza, { Name = "FountainBasin", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 14, 14), CFrame = CFrame.new(c + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(190, 184, 170), Material = Enum.Material.Slate })
-	Props.part(plaza, { Name = "FountainWater", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 12, 12), CFrame = CFrame.new(c + Vector3.new(0, 2.25, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(80, 200, 230), Material = Enum.Material.Glass, Transparency = 0.35, CanCollide = false })
-	Props.part(plaza, { Name = "FountainSpire", Size = Vector3.new(2, 7, 2), Position = c + Vector3.new(0, 5, 0), Color = Color3.fromRGB(200, 195, 182), Material = Enum.Material.Slate })
-	-- Lanternes autour de la place.
-	for i = 1, 8 do
-		local a = i / 8 * math.pi * 2
-		Props.lantern(plaza, c + Vector3.new(math.cos(a) * 27, 0.4, math.sin(a) * 27))
+	local radius = Plots.plaza.radius
+	-- Grande place pavée ronde, liseré plus sombre, anneau de promenade et allées vers chaque terrain.
+	local edge = cylinderPart(plaza, "PlazaEdge", c + Vector3.new(0, 0.1, 0), 0.3, radius * 2 + 4, PAVING_EDGE, Enum.Material.Cobblestone)
+	edge.Shape = Enum.PartType.Cylinder
+	local floor = cylinderPart(plaza, "PlazaFloor", c + Vector3.new(0, 0.2, 0), 0.4, radius * 2, PAVING, Enum.Material.Cobblestone)
+	floor.Shape = Enum.PartType.Cylinder
+	local ring = Plots.plaza.ringRadius
+	local segments = 40
+	for i = 1, segments do
+		local a = i / segments * math.pi * 2
+		local p = c + Vector3.new(math.cos(a) * ring, 0.25, math.sin(a) * ring)
+		slab(plaza, "RingPath", p, Vector3.new(5, 0.4, (2 * math.pi * ring / segments) + 0.6), -a, PATH, Enum.Material.Cobblestone)
 	end
+	for slot = 1, Plots.slotCount do
+		local angle = Plots.ring.firstAngleDeg + (slot - 1) * Plots.ring.stepDeg
+		local from, to = Plots.plaza.ringRadius, Plots.ring.radius - 36
+		local mid = (from + to) / 2
+		slab(plaza, "PlotPath", at(angle, mid, groundY + 0.25), Vector3.new(5, 0.4, to - from), -math.rad(angle) + math.pi / 2, PATH, Enum.Material.Cobblestone)
+	end
+
+	-- Fontaine à deux étages, avec jet d'eau.
+	cylinderPart(plaza, "FountainBasin", c + Vector3.new(0, 1.4, 0), 2.4, 16, Color3.fromRGB(196, 190, 176), Enum.Material.Slate)
+	cylinderPart(plaza, "FountainWater", c + Vector3.new(0, 2.7, 0), 0.4, 13.6, Color3.fromRGB(80, 200, 230), Enum.Material.Glass, 0.35).CanCollide = false
+	cylinderPart(plaza, "FountainTier", c + Vector3.new(0, 4.6, 0), 1.4, 6, Color3.fromRGB(196, 190, 176), Enum.Material.Slate)
+	local spire = Props.part(plaza, { Name = "FountainSpire", Size = Vector3.new(1.4, 5, 1.4), Position = c + Vector3.new(0, 6.5, 0), Color = Color3.fromRGB(200, 195, 182), Material = Enum.Material.Slate })
+	local spray = Instance.new("ParticleEmitter")
+	spray.Color = ColorSequence.new(Color3.fromRGB(190, 235, 255))
+	spray.Size = NumberSequence.new(0.5, 0.1)
+	spray.Lifetime = NumberRange.new(1.2, 1.8)
+	spray.Speed = NumberRange.new(9, 12)
+	spray.SpreadAngle = Vector2.new(25, 25)
+	spray.Acceleration = Vector3.new(0, -22, 0)
+	spray.Rate = 40
+	spray.Parent = spire
+
+	-- Bancs et lanternes autour de la place.
+	for i = 1, 8 do
+		local angle = i / 8 * 360 + 22
+		local p = at(angle, radius - 8, groundY + 0.9)
+		slab(plaza, "Bench", p, Vector3.new(5, 0.6, 1.6), -math.rad(angle) + math.pi / 2, Color3.fromRGB(150, 108, 66), Enum.Material.WoodPlanks)
+	end
+	for i = 1, 24 do
+		local angle = i / 24 * 360
+		Props.lantern(plaza, at(angle, ring + 4.5, groundY + 0.3))
+	end
+
 	-- Spawn (désactivé tant que Plots.spawnOnNewIsland est faux).
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "IslandSpawn"
 	spawn.Anchored = true
 	spawn.Size = Vector3.new(6, 1, 6)
-	spawn.Position = c + Vector3.new(0, 0.8, 18)
+	spawn.Position = at(90, 20, groundY + 0.8)
 	spawn.Color = PAVING
 	spawn.Material = Enum.Material.Cobblestone
 	spawn.Enabled = Plots.spawnOnNewIsland
 	spawn.Parent = plaza
 end
 
-local function buildVegetation(model: Model)
+-- Colline du nord : cascade qui descend vers la place, bassin, phare au sommet.
+local function buildHill(model: Model, hc: Vector3, hillRadius: number)
+	local hill = Instance.new("Model")
+	hill.Name = "Hill"
+	hill.Parent = model
+	-- Les hauteurs viennent du Terrain réel (surfaces alignées sur des voxels).
+	local top = terrainHeight(hc.X, hc.Z, groundY + Plots.hill.rise)
+	Props.lighthouse(hill, Vector3.new(hc.X, top, hc.Z), at(90, 0))
+
+	-- Cascade : on suit le flanc sud de la colline (vers la place) par des rayons horizontaux.
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Workspace.Terrain }
+	local lastHit: Vector3? = nil
+	local y = top - 4
+	while y > groundY + 2 do
+		local hit = Workspace:Raycast(Vector3.new(hc.X, y, hc.Z + hillRadius + 12), Vector3.new(0, 0, -(hillRadius + 12)), params)
+		if hit then
+			local p = hit.Position + Vector3.new(0, 0, 0.5)
+			slab(hill, "Fall", p, Vector3.new(8, 3.4, 0.8), 0, Color3.fromRGB(170, 225, 250), Enum.Material.Neon).Transparency = 0.35
+			lastHit = p
+		end
+		y -= 3
+	end
+	if lastHit then
+		local base = Vector3.new(lastHit.X, groundY + 0.15, lastHit.Z + 7)
+		cylinderPart(hill, "Pool", base, 0.3, 22, Color3.fromRGB(70, 190, 225), Enum.Material.Glass, 0.3).CanCollide = false
+		local mist = Instance.new("ParticleEmitter")
+		mist.Color = ColorSequence.new(Color3.fromRGB(235, 248, 255))
+		mist.Size = NumberSequence.new(3, 7)
+		mist.Transparency = NumberSequence.new(0.6, 1)
+		mist.Lifetime = NumberRange.new(1.5, 2.5)
+		mist.Speed = NumberRange.new(2, 4)
+		mist.Rate = 18
+		local anchor = Props.part(hill, { Name = "Mist", Size = Vector3.new(6, 1, 2), Position = base + Vector3.new(0, 1.5, -5), Transparency = 1, CanCollide = false, CanQuery = false })
+		mist.Parent = anchor
+	end
+end
+
+local function buildVegetation(model: Model, hc: Vector3)
 	local folder = Instance.new("Model")
 	folder.Name = "Vegetation"
 	folder.Parent = model
-	local c = Plots.island.center
 	local rng = Random.new(23)
 	local r = Plots.island.radius
-	-- Palmiers sur la plage, jamais devant un ponton (les terrains sont sur l'arc).
-	for _ = 1, 70 do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local dist = rng:NextNumber(r - 22, r - 8)
-		local base = c + Vector3.new(math.cos(angle) * dist, Plots.island.groundY - 0.4, math.sin(angle) * dist)
-		local nearPlot = false
-		for slot = 1, Plots.slotCount do
-			if (Plots.slotCFrame(slot).Position - base).Magnitude < 48 then
-				nearPlot = true
-				break
+	local step = Plots.ring.stepDeg
+	local function nearPlotAxis(angle: number): boolean
+		for slot = 0, Plots.slotCount - 1 do
+			local plotAngle = Plots.ring.firstAngleDeg + slot * step
+			local diff = math.abs(((angle - plotAngle + 180) % 360) - 180)
+			if diff < 9 then
+				return true
 			end
 		end
-		if not nearPlot then
-			Props.palm(folder, base, rng:NextNumber(11, 16), Vector3.new(math.cos(angle) * 2, 0, math.sin(angle) * 2))
+		return false
+	end
+	-- Palmiers sur les plages, jamais dans l'axe d'un ponton.
+	for _ = 1, 90 do
+		local angle = rng:NextNumber(0, 360)
+		local dist = rng:NextNumber(r - 26, r - 10)
+		if not nearPlotAxis(angle) then
+			local base = at(angle, dist, groundY - 0.4)
+			Props.palm(folder, base, rng:NextNumber(11, 16), Vector3.new(math.cos(math.rad(angle)) * 2, 0, math.sin(math.rad(angle)) * 2))
 		end
 	end
-	-- Grands arbres et lanternes dans l'intérieur de l'île.
-	for _ = 1, 18 do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local dist = rng:NextNumber(50, 105)
-		Props.greatTree(folder, c + Vector3.new(math.cos(angle) * dist, Plots.island.groundY - 0.4, math.sin(angle) * dist), rng:NextNumber(14, 22))
+	-- Palmiers entre les terrains, côté place.
+	for slot = 0, Plots.slotCount do
+		local angle = Plots.ring.firstAngleDeg + (slot - 0.5) * step
+		for _, dist in { 78, 96 } do
+			Props.palm(folder, at(angle, dist, groundY - 0.4), rng:NextNumber(12, 15), Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)))
+		end
+	end
+	-- Arbres sur la colline.
+	for _ = 1, 9 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = rng:NextNumber(10, Plots.hill.radius * 0.7)
+		local x, z = hc.X + math.cos(a) * d, hc.Z + math.sin(a) * d
+		local y = terrainHeight(x, z, groundY)
+		if y > groundY + 1 then
+			Props.greatTree(folder, Vector3.new(x, y - 0.4, z), rng:NextNumber(12, 18))
+		end
+	end
+end
+
+-- Emplacements gardés libres (boutiques, PNJ) : repères invisibles hors Studio, pour la suite.
+local function buildReserved(model: Model)
+	local folder = Instance.new("Folder")
+	folder.Name = "ReservedLots"
+	folder.Parent = model
+	local visible = RunService:IsStudio()
+	local function marker(id: string, kind: string, angle: number, dist: number, size: Vector3)
+		local p = Props.part(folder, {
+			Name = id,
+			Size = size,
+			CFrame = CFrame.new(at(angle, dist, groundY + 0.3)) * CFrame.Angles(0, -math.rad(angle) + math.pi / 2, 0),
+			Color = if kind == "Shop" then Color3.fromRGB(255, 190, 70) else Color3.fromRGB(90, 220, 140),
+			Material = Enum.Material.Neon,
+			Transparency = if visible then 0.7 else 1,
+			CanCollide = false,
+			CanQuery = false,
+		})
+		p:SetAttribute("Kind", kind)
+		CollectionService:AddTag(p, if kind == "Shop" then "ShopLot" else "NpcLot")
+	end
+	for _, shop in Plots.reserved.shops do
+		marker(shop.id, "Shop", shop.angleDeg, shop.dist, Vector3.new(24, 0.4, 20))
+	end
+	for _, npc in Plots.reserved.npcs do
+		marker(npc.id, "Npc", npc.angleDeg, npc.dist, Vector3.new(4, 0.4, 4))
 	end
 end
 
@@ -130,7 +283,7 @@ local function buildTravelPoint()
 	prompt.HoldDuration = 0.5
 	prompt.MaxActivationDistance = 8
 	prompt.Parent = anchor
-	local destination = Plots.island.center + Vector3.new(0, Plots.island.groundY + 4, 12)
+	local destination = at(90, 22, groundY + 4)
 	prompt.Triggered:Connect(function(player)
 		local character = player.Character
 		if character then
@@ -141,19 +294,28 @@ local function buildTravelPoint()
 end
 
 function Island.start()
+	Ambience.apply("Sunset")
 	if Workspace:FindFirstChild("Island") then
 		return
 	end
-	buildTerrain()
+	local hillCenter, hillRadius = buildTerrain()
 	local model = Instance.new("Model")
 	model.Name = "Island"
 	buildPlaza(model)
-	buildVegetation(model)
+	buildHill(model, hillCenter, hillRadius)
+	buildVegetation(model, hillCenter)
+	buildReserved(model)
 	local plots = Instance.new("Folder")
 	plots.Name = "Plots"
 	plots.Parent = model
 	for slot = 1, Plots.slotCount do
 		Plot.build(plots, slot)
+	end
+	-- Beaucoup de lanternes : seules les lumières sans ombre restent (coût sur mobile).
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("PointLight") then
+			descendant.Shadows = false
+		end
 	end
 	model.Parent = Workspace
 	buildTravelPoint()

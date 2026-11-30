@@ -16,8 +16,9 @@ local Props = require(script.Parent.Props)
 local Plot = {}
 
 local WORLD_ID = "StarterBay" -- les prises du terrain viennent du seul monde actuel
-local WALL = Color3.fromRGB(246, 238, 222)
-local ROOF = Color3.fromRGB(46, 150, 160)
+local WALL = Color3.fromRGB(150, 104, 70)
+local ROOF = Color3.fromRGB(88, 62, 54)
+local WARM = Color3.fromRGB(255, 200, 125)
 local WOOD = Color3.fromRGB(150, 108, 66)
 local DARK_WOOD = Color3.fromRGB(98, 68, 42)
 local STONE = Color3.fromRGB(214, 208, 194)
@@ -29,7 +30,7 @@ local function localBox(parent: Instance, origin: CFrame, name: string, at: Vect
 		Size = size,
 		CFrame = origin * CFrame.new(at),
 		Color = WALL,
-		Material = Enum.Material.SmoothPlastic,
+		Material = Enum.Material.WoodPlanks,
 	})
 	if props then
 		for key, value in props do
@@ -119,7 +120,7 @@ local function buildRestaurantShell(model: Model, origin: CFrame)
 	localBox(folder, origin, "DoorBeam", Vector3.new(r.x, 1 + height - 1, frontZ), Vector3.new(8, 2, 1))
 	-- Grandes baies vitrées sur la façade.
 	for _, side in { -1, 1 } do
-		localBox(folder, origin, "Window", Vector3.new(r.x + side * (4 + halfSide / 2), wallY, frontZ - 0.1), Vector3.new(halfSide - 3, 3, 0.4), { Color = Color3.fromRGB(150, 220, 235), Material = Enum.Material.Glass, Transparency = 0.45 })
+		localBox(folder, origin, "Window", Vector3.new(r.x + side * (4 + halfSide / 2), wallY, frontZ - 0.1), Vector3.new(halfSide - 3, 3, 0.4), { Color = WARM, Material = Enum.Material.Neon, Transparency = 0.25 })
 	end
 	-- Toit à deux pans, débord vers la mer et enseigne.
 	local roofCf = origin * CFrame.new(r.x, 1 + height + 1, r.z)
@@ -133,7 +134,29 @@ local function buildRestaurantShell(model: Model, origin: CFrame)
 		})
 		p.Name = "Roof"
 	end
-	localBox(folder, origin, "Sign", Vector3.new(r.x, 1 + height - 0.2, frontZ - 1.4), Vector3.new(10, 2, 0.5), { Color = Color3.fromRGB(34, 60, 74) })
+	local sign = localBox(folder, origin, "Sign", Vector3.new(r.x, 1 + height - 0.2, frontZ - 1.4), Vector3.new(10, 2, 0.5), { Color = Color3.fromRGB(34, 60, 74), Material = Enum.Material.SmoothPlastic })
+	local face = Instance.new("SurfaceGui")
+	face.Face = Enum.NormalId.Front
+	face.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	face.PixelsPerStud = 40
+	face.Parent = sign
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Text = "SUSHI"
+	text.TextColor3 = Color3.fromRGB(255, 240, 220)
+	text.Font = Enum.Font.GothamBold
+	text.TextScaled = true
+	text.Parent = face
+	-- Auvent rayé au-dessus de la terrasse et lumière chaude à l'intérieur.
+	Props.awning(folder, origin * CFrame.new(r.x, 5.5, frontZ - 2.5), r.width - 8, 4, Color3.fromRGB(250, 250, 245), Color3.fromRGB(190, 70, 60))
+	local lamp = localBox(folder, origin, "InteriorLight", Vector3.new(r.x, 4.5, r.z), Vector3.new(1, 1, 1), { Transparency = 1, CanCollide = false, CanQuery = false })
+	local glow = Instance.new("PointLight")
+	glow.Color = WARM
+	glow.Range = 26
+	glow.Brightness = 1.6
+	glow.Shadows = false
+	glow.Parent = lamp
 	-- Terrasse devant la porte.
 	localBox(folder, origin, "Terrace", Vector3.new(r.x, 0.45, frontZ - 5), Vector3.new(r.width - 6, 0.9, 9), { Color = STONE, Material = Enum.Material.Cobblestone })
 end
@@ -179,7 +202,7 @@ end
 
 local function buildNamePlate(model: Model, origin: CFrame)
 	local s = Plots.layout.sign
-	local post = localBox(model, origin, "NamePlate", Vector3.new(s.x - 8, 3.5, s.z), Vector3.new(0.8, 7, 0.8), { Color = DARK_WOOD, Material = Enum.Material.Wood })
+	local post = localBox(model, origin, "NamePlate", Vector3.new(s.x, 3.5, s.z), Vector3.new(0.8, 7, 0.8), { Color = DARK_WOOD, Material = Enum.Material.Wood })
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NameGui"
 	gui.Size = UDim2.fromOffset(220, 46)

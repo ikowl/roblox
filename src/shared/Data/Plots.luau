@@ -13,29 +13,48 @@ local Plots = {
 
 	island = {
 		center = Vector3.new(1200, 0, 0), -- la grande île est à l'écart de la Baie des débuts (reste accessible)
-		radius = 215, -- rayon de la grande île (l'ancien village reste au centre, rayon 46)
+		radius = 190, -- rayon de la plage (la pelouse s'arrête 14 studs avant)
 		groundY = 2,
 		waterLevel = -1,
 		seaSize = 900, -- côté du bloc d'eau
 	},
 
-	-- Les terrains forment un arc le long de la côte ; le trou restant (nord-ouest) est réservé
-	-- à l'esplanade des événements.
+	-- Place ronde au centre, colline avec cascade et phare au nord (-Z), 14 terrains en arc au sud.
+	plaza = { radius = 50, ringRadius = 64 },
+	hill = { angleDeg = -90, dist = 112, radius = 44, rise = 20 },
+
+	-- Les terrains forment un arc autour de la place, face à la mer ; le trou (48°) est au pied de la colline.
 	ring = {
-		radius = 160, -- distance du centre de l'île au centre d'un terrain
-		firstAngleDeg = 150,
-		stepDeg = 22,
+		radius = 118, -- distance du centre de l'île au centre d'un terrain
+		firstAngleDeg = -66,
+		stepDeg = 24,
 	},
 
-	size = { width = 70, depth = 80 } :: PlotSize,
+	-- Emplacements gardés libres pour plus tard : boutiques (bâtiment de 24 x 20) et PNJ (sur la place).
+	reserved = {
+		shops = {
+			{ id = "ShopWestHill", angleDeg = -106, dist = 84 },
+			{ id = "ShopEastHill", angleDeg = -74, dist = 84 },
+			{ id = "ShopWestPlaza", angleDeg = 200, dist = 80 },
+			{ id = "ShopEastPlaza", angleDeg = -20, dist = 80 },
+		},
+		npcs = {
+			{ id = "PlazaChef", angleDeg = 90, dist = 28 },
+			{ id = "PlazaMerchant", angleDeg = 150, dist = 30 },
+			{ id = "PlazaFisher", angleDeg = 30, dist = 30 },
+			{ id = "PlazaSiren", angleDeg = -90, dist = 36 },
+		},
+	},
+
+	size = { width = 44, depth = 60 } :: PlotSize,
 
 	-- Positions locales (X, Z) des éléments d'un terrain.
 	layout = {
-		restaurant = { x = -4, z = 12, width = 32, depth = 26 },
-		aquarium = { x = -27, z = 14, width = 14, depth = 8 },
-		garden = { x = -24, z = -14, width = 20, depth = 18 }, -- espace de personnalisation
-		pier = { x = 20, startZ = -40, length = 46, width = 8 },
-		sign = { x = 20, z = -36 },
+		restaurant = { x = 0, z = 6, width = 28, depth = 22 },
+		aquarium = { x = -15, z = -18, width = 10, depth = 6 },
+		garden = { x = 0, z = 24, width = 36, depth = 10 }, -- espace de personnalisation
+		pier = { x = 0, startZ = -30, length = 56, width = 8 },
+		sign = { x = -9, z = -28 },
 	},
 
 	pierDeckTop = 0.6, -- dessus du ponton au-dessus du sol (local)
