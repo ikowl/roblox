@@ -204,7 +204,7 @@ local function buildMenuHolder()
 		Name = "MenuButtons",
 		AnchorPoint = Vector2.new(1, 0),
 		-- Sur téléphone, on décale la colonne vers la gauche : le bouton de saut de Roblox occupe le coin bas droit.
-		Position = UDim2.new(1, if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then -140 else -10, 0, 250),
+		Position = UDim2.new(1, if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then -175 else -10, 0, 250),
 		Size = UDim2.fromOffset(156, 300),
 		BackgroundTransparency = 1,
 	})
