@@ -207,6 +207,42 @@ local function buildAquarium(model: Model, origin: CFrame)
 	light.Parent = folder:FindFirstChild("Water") :: Instance
 end
 
+-- Grand bassin personnel pour les gros poissons : vitré, bordé d'une terrasse en bois, à droite du ponton.
+-- La partie « TankZone » (invisible) donne le volume d'eau où le système d'aquarium fera nager les géants.
+local function buildBigTank(model: Model, origin: CFrame)
+	local t = Plots.layout.bigTank
+	local folder = Instance.new("Model")
+	folder.Name = "BigTank"
+	folder.Parent = model
+	local centerZ = t.startZ - t.length / 2
+	local glass = { Color = Color3.fromRGB(160, 225, 240), Material = Enum.Material.Glass, Transparency = 0.6 }
+	localBox(folder, origin, "Base", Vector3.new(t.x, 0.6, centerZ), Vector3.new(t.width + 2, 1.2, t.length + 2), { Color = DARK_WOOD, Material = Enum.Material.Wood })
+	localBox(folder, origin, "WaterVolume", Vector3.new(t.x, 1.2 + (t.height - 0.8) / 2, centerZ), Vector3.new(t.width - 0.6, t.height - 0.8, t.length - 0.6), { Color = Color3.fromRGB(40, 175, 225), Material = Enum.Material.SmoothPlastic, Transparency = 0.35, CanCollide = false })
+	local zone = localBox(folder, origin, "TankZone", Vector3.new(t.x, 1.2 + (t.height - 1.5) / 2, centerZ), Vector3.new(t.width - 2, t.height - 1.5, t.length - 2), { Transparency = 1, CanCollide = false, CanQuery = false })
+	zone:SetAttribute("Zone", "BigTank")
+	local wallY = 1.2 + t.height / 2
+	for _, side in { -1, 1 } do
+		localBox(folder, origin, "GlassSide", Vector3.new(t.x + side * t.width / 2, wallY, centerZ), Vector3.new(0.4, t.height, t.length), glass)
+	end
+	for _, side in { -1, 1 } do
+		localBox(folder, origin, "GlassEnd", Vector3.new(t.x, wallY, centerZ + side * t.length / 2), Vector3.new(t.width, t.height, 0.4), glass)
+	end
+	-- Cadre de bois, terrasse sur le dessus (au bord) et marches côté ponton.
+	for _, side in { -1, 1 } do
+		localBox(folder, origin, "Frame", Vector3.new(t.x + side * t.width / 2, 1.2 + t.height + 0.3, centerZ), Vector3.new(1, 0.6, t.length + 1), { Color = DARK_WOOD, Material = Enum.Material.Wood })
+		localBox(folder, origin, "Frame", Vector3.new(t.x, 1.2 + t.height + 0.3, centerZ + side * t.length / 2), Vector3.new(t.width + 1, 0.6, 1), { Color = DARK_WOOD, Material = Enum.Material.Wood })
+	end
+	for i = 1, 4 do
+		localBox(folder, origin, "Step", Vector3.new(t.x - t.width / 2 - 1.2 - (4 - i) * 1.2, i * 0.6, t.startZ - 4), Vector3.new(1.4, i * 1.2, 3), { Color = WOOD, Material = Enum.Material.WoodPlanks })
+	end
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(120, 220, 255)
+	light.Range = 30
+	light.Brightness = 1.4
+	light.Shadows = false
+	light.Parent = zone
+end
+
 local function buildGarden(model: Model, origin: CFrame)
 	local g = Plots.layout.garden
 	local folder = Instance.new("Model")
@@ -266,6 +302,7 @@ function Plot.build(parent: Instance, slot: number): Model
 	buildPier(model, origin)
 	buildRestaurantShell(model, origin)
 	buildAquarium(model, origin)
+	buildBigTank(model, origin)
 	buildGarden(model, origin)
 	buildNamePlate(model, origin)
 	model.Parent = parent

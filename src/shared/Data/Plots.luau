@@ -53,6 +53,8 @@ local Plots = {
 		restaurant = { x = 0, z = 6, width = 28, depth = 22 },
 		aquarium = { x = -15, z = -18, width = 10, depth = 6 },
 		garden = { x = 0, z = 24, width = 36, depth = 10 }, -- espace de personnalisation
+		-- Bassin personnel des gros poissons (géants compris), vitré, à droite du ponton, sur la plage.
+		bigTank = { x = 15, startZ = -36, width = 16, length = 34, height = 9 },
 		pier = { x = 0, startZ = -30, length = 56, width = 8 },
 		sign = { x = -9, z = -28 },
 	},
