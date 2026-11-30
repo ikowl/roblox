@@ -37,10 +37,10 @@ local PRESETS: { [string]: Preset } = {
 	},
 	-- Coucher de soleil rose et orangé sur la grande île, eau turquoise.
 	Sunset = {
-		clockTime = 17.75,
-		brightness = 2.3,
-		ambient = Color3.fromRGB(110, 90, 120),
-		outdoorAmbient = Color3.fromRGB(190, 140, 130),
+		clockTime = 17.5,
+		brightness = 3,
+		ambient = Color3.fromRGB(140, 120, 150),
+		outdoorAmbient = Color3.fromRGB(215, 170, 160),
 		atmosphere = { density = 0.32, offset = 0.2, color = Color3.fromRGB(255, 170, 130), decay = Color3.fromRGB(120, 90, 150), glare = 0.6, haze = 1.8 },
 		bloom = { intensity = 0.7, size = 28, threshold = 1.3 },
 		sunRays = { intensity = 0.12, spread = 0.9 },

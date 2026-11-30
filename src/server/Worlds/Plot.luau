@@ -120,7 +120,7 @@ local function buildRestaurantShell(model: Model, origin: CFrame)
 	localBox(folder, origin, "DoorBeam", Vector3.new(r.x, 1 + height - 1, frontZ), Vector3.new(8, 2, 1))
 	-- Grandes baies vitrées sur la façade.
 	for _, side in { -1, 1 } do
-		localBox(folder, origin, "Window", Vector3.new(r.x + side * (4 + halfSide / 2), wallY, frontZ - 0.1), Vector3.new(halfSide - 3, 3, 0.4), { Color = WARM, Material = Enum.Material.Neon, Transparency = 0.25 })
+		localBox(folder, origin, "Window", Vector3.new(r.x + side * (4 + halfSide / 2), wallY, frontZ - 0.7), Vector3.new(halfSide - 3, 3, 0.4), { Color = WARM, Material = Enum.Material.Neon, Transparency = 0.25 })
 	end
 	-- Toit à deux pans, débord vers la mer et enseigne.
 	local roofCf = origin * CFrame.new(r.x, 1 + height + 1, r.z)
@@ -168,7 +168,7 @@ local function buildAquarium(model: Model, origin: CFrame)
 	folder.Parent = model
 	localBox(folder, origin, "Base", Vector3.new(a.x, 1.2, a.z), Vector3.new(a.width + 1, 2.4, a.depth + 1), { Color = DARK_WOOD, Material = Enum.Material.Wood })
 	localBox(folder, origin, "Glass", Vector3.new(a.x, 2.4 + 3.2, a.z), Vector3.new(a.width, 6.4, a.depth), { Color = Color3.fromRGB(160, 225, 240), Material = Enum.Material.Glass, Transparency = 0.65 })
-	localBox(folder, origin, "Water", Vector3.new(a.x, 2.4 + 2.8, a.z), Vector3.new(a.width - 0.6, 5.4, a.depth - 0.6), { Color = Color3.fromRGB(60, 170, 210), Material = Enum.Material.Glass, Transparency = 0.5, CanCollide = false })
+	localBox(folder, origin, "Water", Vector3.new(a.x, 2.4 + 2.8, a.z), Vector3.new(a.width - 0.6, 5.4, a.depth - 0.6), { Color = Color3.fromRGB(50, 190, 235), Material = Enum.Material.Glass, Transparency = 0.2, CanCollide = false })
 	localBox(folder, origin, "Sand", Vector3.new(a.x, 2.7, a.z), Vector3.new(a.width - 0.6, 0.6, a.depth - 0.6), { Color = Color3.fromRGB(235, 215, 160), Material = Enum.Material.Sand, CanCollide = false })
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(120, 220, 255)

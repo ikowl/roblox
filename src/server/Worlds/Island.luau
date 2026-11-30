@@ -38,6 +38,30 @@ local function terrainHeight(x: number, z: number, fallback: number): number
 	return if hit then hit.Position.Y else fallback
 end
 
+-- Vrai si l'angle (degrés) est dans l'axe d'un ponton : on n'y met ni rocher, ni dune, ni palmier.
+local function nearPlotAxis(angle: number, margin: number): boolean
+	for slot = 0, Plots.slotCount - 1 do
+		local plotAngle = Plots.ring.firstAngleDeg + slot * Plots.ring.stepDeg
+		if math.abs(((angle - plotAngle + 180) % 360) - 180) < margin then
+			return true
+		end
+	end
+	return false
+end
+
+-- Attend que le Terrain soit lisible par raycast (il ne l'est pas tout de suite après un Fill).
+local function waitForTerrain(x: number, z: number)
+	for _ = 1, 20 do
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { Workspace.Terrain }
+		if Workspace:Raycast(Vector3.new(x, 120, z), Vector3.new(0, -240, 0), params) then
+			return
+		end
+		task.wait(0.25)
+	end
+end
+
 -- Le Terrain de Roblox aligne les surfaces sur des voxels de 4 studs, avec un décalage : mesuré sur
 -- Studio, un cylindre de 8 studs d'épaisseur dont le sommet demandé est entre -3 et 0 donne une
 -- surface à y = 2 (= groundY), et un sommet demandé à -4 donne une surface à y = -2 (sous l'eau).
@@ -61,9 +85,9 @@ local function buildTerrain(): (Vector3, number)
 	local rng = Random.new(11)
 	for i = 1, 14 do
 		local a = rng:NextNumber(0, math.pi * 2)
-		local d = rng:NextNumber(hill.radius * 0.35, hill.radius * 0.8)
-		local size = rng:NextNumber(8, 15)
-		local y = groundY + rng:NextNumber(2, hill.rise - 4)
+		local d = rng:NextNumber(hill.radius * 0.3, hill.radius * 0.6)
+		local size = rng:NextNumber(5, 9)
+		local y = groundY + rng:NextNumber(1, hill.rise - 8)
 		terrain:FillBall(Vector3.new(hc.X + math.cos(a) * d, y, hc.Z + math.sin(a) * d), size, Enum.Material.Rock)
 	end
 	-- Rochers et dunes au rivage, et gros rochers dans l'eau (tirage fixe : décor identique à chaque lancement).
@@ -71,7 +95,9 @@ local function buildTerrain(): (Vector3, number)
 		local a = rng:NextNumber(0, math.pi * 2)
 		local d = rng:NextNumber(r - 4, r + 30)
 		local y = if d > r + 8 then rng:NextNumber(-2, 1) else rng:NextNumber(-3, 0)
-		terrain:FillBall(center + Vector3.new(math.cos(a) * d, y, math.sin(a) * d), rng:NextNumber(3, 7), if i % 3 == 0 then Enum.Material.Sand else Enum.Material.Rock)
+		if not nearPlotAxis(math.deg(a), 10) then
+			terrain:FillBall(center + Vector3.new(math.cos(a) * d, y, math.sin(a) * d), rng:NextNumber(3, 7), if i % 3 == 0 then Enum.Material.Sand else Enum.Material.Rock)
+		end
 	end
 	return hc, hill.radius
 end
@@ -199,21 +225,11 @@ local function buildVegetation(model: Model, hc: Vector3)
 	local rng = Random.new(23)
 	local r = Plots.island.radius
 	local step = Plots.ring.stepDeg
-	local function nearPlotAxis(angle: number): boolean
-		for slot = 0, Plots.slotCount - 1 do
-			local plotAngle = Plots.ring.firstAngleDeg + slot * step
-			local diff = math.abs(((angle - plotAngle + 180) % 360) - 180)
-			if diff < 9 then
-				return true
-			end
-		end
-		return false
-	end
 	-- Palmiers sur les plages, jamais dans l'axe d'un ponton.
 	for _ = 1, 90 do
 		local angle = rng:NextNumber(0, 360)
 		local dist = rng:NextNumber(r - 26, r - 10)
-		if not nearPlotAxis(angle) then
+		if not nearPlotAxis(angle, 9) then
 			local base = at(angle, dist, groundY - 0.4)
 			Props.palm(folder, base, rng:NextNumber(11, 16), Vector3.new(math.cos(math.rad(angle)) * 2, 0, math.sin(math.rad(angle)) * 2))
 		end
@@ -228,7 +244,7 @@ local function buildVegetation(model: Model, hc: Vector3)
 	-- Arbres sur la colline.
 	for _ = 1, 9 do
 		local a = rng:NextNumber(0, math.pi * 2)
-		local d = rng:NextNumber(10, Plots.hill.radius * 0.7)
+		local d = rng:NextNumber(4, Plots.hill.radius * 0.5)
 		local x, z = hc.X + math.cos(a) * d, hc.Z + math.sin(a) * d
 		local y = terrainHeight(x, z, groundY)
 		if y > groundY + 1 then
@@ -301,8 +317,6 @@ function Island.start()
 	local model = Instance.new("Model")
 	model.Name = "Island"
 	buildPlaza(model)
-	buildHill(model, hillCenter, hillRadius)
-	buildVegetation(model, hillCenter)
 	buildReserved(model)
 	local plots = Instance.new("Folder")
 	plots.Name = "Plots"
@@ -318,6 +332,17 @@ function Island.start()
 	end
 	model.Parent = Workspace
 	buildTravelPoint()
+	-- Colline, cascade et arbres lisent le Terrain par raycast : on attend qu'il soit prêt.
+	task.spawn(function()
+		waitForTerrain(hillCenter.X, hillCenter.Z)
+		buildHill(model, hillCenter, hillRadius)
+		buildVegetation(model, hillCenter)
+		for _, descendant in model:GetDescendants() do
+			if descendant:IsA("PointLight") then
+				descendant.Shadows = false
+			end
+		end
+	end)
 end
 
 return Island

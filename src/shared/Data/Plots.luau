@@ -21,7 +21,8 @@ local Plots = {
 
 	-- Place ronde au centre, colline avec cascade et phare au nord (-Z), 14 terrains en arc au sud.
 	plaza = { radius = 50, ringRadius = 64 },
-	hill = { angleDeg = -90, dist = 112, radius = 44, rise = 20 },
+	-- La colline est derrière les terrains, dans le trou de l'arc : rayon au sol d'environ 29 studs.
+	hill = { angleDeg = -90, dist = 150, radius = 30, rise = 22 },
 
 	-- Les terrains forment un arc autour de la place, face à la mer ; le trou (48°) est au pied de la colline.
 	ring = {
@@ -33,16 +34,15 @@ local Plots = {
 	-- Emplacements gardés libres pour plus tard : boutiques (bâtiment de 24 x 20) et PNJ (sur la place).
 	reserved = {
 		shops = {
-			{ id = "ShopWestHill", angleDeg = -106, dist = 84 },
-			{ id = "ShopEastHill", angleDeg = -74, dist = 84 },
-			{ id = "ShopWestPlaza", angleDeg = 200, dist = 80 },
-			{ id = "ShopEastPlaza", angleDeg = -20, dist = 80 },
+			{ id = "ShopHill", angleDeg = -90, dist = 86 },
+			{ id = "ShopPlazaWest", angleDeg = 180, dist = 34 },
+			{ id = "ShopPlazaEast", angleDeg = 0, dist = 34 },
 		},
 		npcs = {
-			{ id = "PlazaChef", angleDeg = 90, dist = 28 },
-			{ id = "PlazaMerchant", angleDeg = 150, dist = 30 },
-			{ id = "PlazaFisher", angleDeg = 30, dist = 30 },
-			{ id = "PlazaSiren", angleDeg = -90, dist = 36 },
+			{ id = "PlazaChef", angleDeg = 60, dist = 24 },
+			{ id = "PlazaMerchant", angleDeg = 120, dist = 24 },
+			{ id = "PlazaFisher", angleDeg = 240, dist = 24 },
+			{ id = "PlazaSiren", angleDeg = -90, dist = 28 },
 		},
 	},
 
