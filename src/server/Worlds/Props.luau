@@ -148,6 +148,28 @@ function Props.lighthouse(parent: Instance, base: Vector3, facing: Vector3): Mod
 	return asset or voxelLighthouse(parent, base, facing)
 end
 
+-- Arbres 3D : tous les modèles « Tree_* » de Assets.Models (feuillus colorés). Renvoie nil s'il n'y en a pas.
+local TREE_HEIGHT = 11 -- hauteur d'art à l'échelle 1
+function Props.treeModel(parent: Instance, base: Vector3, scale: number): Model?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local models = assets and assets:FindFirstChild("Models")
+	if not models then
+		return nil
+	end
+	local names = {}
+	for _, child in models:GetChildren() do
+		if child:IsA("Model") and string.sub(child.Name, 1, 5) == "Tree_" then
+			table.insert(names, child.Name)
+		end
+	end
+	if #names == 0 then
+		return nil
+	end
+	table.sort(names)
+	local key = math.floor(base.X * 5 + base.Z * 11)
+	return assetModel(parent, names[key % #names + 1], "Tree", base, TREE_HEIGHT * scale, (key % 628) / 100)
+end
+
 function Props.hut(parent: Instance, cf: CFrame, roofColor: Color3, wallColor: Color3?): Model
 	local m = model(parent, "Hut")
 	local WOOD = wallColor or WOOD

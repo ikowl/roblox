@@ -155,6 +155,9 @@ local function plaza(parent: Instance, center: Vector3, radius: number)
 end
 
 local function roundTree(parent: Instance, base: Vector3, scale: number, color: Color3)
+	if Props.treeModel(parent, base, scale) then
+		return
+	end
 	local trunkHeight = 4.5 * scale
 	local trunk = Props.part(parent, { Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(trunkHeight, scale, scale), CFrame = CFrame.new(base + Vector3.new(0, trunkHeight / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(110, 78, 52), Material = Enum.Material.Wood })
 	trunk.Name = "Trunk"
