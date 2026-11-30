@@ -393,7 +393,7 @@ local function buildTravelPoint()
 	local anchor = Props.part(Workspace, {
 		Name = "BoardingPoint",
 		Size = Vector3.new(6, 1, 6),
-		Position = Vector3.new(-8, 2.6, -20),
+		Position = Vector3.new(24, 2.6, 24), -- sur la plage sud-est de la Baie, dans l'ouverture de la couronne d'arbres
 		Color = Color3.fromRGB(80, 200, 255),
 		Material = Enum.Material.Neon,
 		Transparency = 0.4,

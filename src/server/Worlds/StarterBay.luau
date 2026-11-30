@@ -60,6 +60,8 @@ local function buildTerrain()
 	terrain:FillCylinder(CFrame.new(-8, -5, -8), 8, 26, grass)
 	-- Colline herbeuse au nord-ouest (phare et cascade), entourée de rochers.
 	terrain:FillBall(Vector3.new(-20, -2, -20), 11, grass)
+	terrain:FillBall(Vector3.new(-26, 0, -24), 9, grass)
+	terrain:FillBall(Vector3.new(-14, -1, -25), 7, grass)
 	-- Pelouses de la grande île, loin du village.
 	terrain:FillCylinder(CFrame.new(-30, -5, 30), 8, 15, grass)
 	terrain:FillCylinder(CFrame.new(32, -5, -30), 8, 15, grass)
@@ -69,6 +71,11 @@ local function buildTerrain()
 	terrain:FillBall(Vector3.new(-24, -3, -30), 6, rock)
 	terrain:FillBall(Vector3.new(-10, -3, -28), 5, rock)
 	terrain:FillBall(Vector3.new(-34, -5, -26), 4, rock)
+	terrain:FillBall(Vector3.new(-14, 1, -14), 3.5, rock)
+	terrain:FillBall(Vector3.new(-30, 2, -12), 4, rock)
+	terrain:FillBall(Vector3.new(-6, 0, -22), 3.5, rock)
+	terrain:FillBall(Vector3.new(-32, 3, -28), 4.5, rock)
+	terrain:FillBall(Vector3.new(-22, 5, -12), 3, rock)
 
 	-- Rochers sur le rivage (tirage fixe : le décor est le même à chaque lancement).
 	local rng = Random.new(7)
@@ -213,13 +220,8 @@ local function buildDecor(model: Model)
 	-- Barques : une au mouillage près du ponton, une tirée sur la plage.
 	Props.rowboat(decor, CFrame.new(58, WATER_LEVEL + 0.1, -13) * CFrame.Angles(0, math.rad(92), 0))
 	Props.rowboat(decor, CFrame.new(-38, 2.3, 20) * CFrame.Angles(0, math.rad(-35), 0))
-	Props.campfire(decor, Vector3.new(-14, 2, 4))
 	
-	-- Repère central : le grand arbre aux lanternes dorées, sur une place de pavés.
-	-- Placé à l'ouest du restaurant (qui commence à x = 12) et loin du guide du tutoriel (1, 1).
 	local treePos = Vector3.new(-4, 0, 8)
-	plaza(decor, treePos, 7)
-	Props.greatTree(decor, Vector3.new(treePos.X, groundY(treePos.X, treePos.Z) + 0.2, treePos.Z), 16)
 
 	local routes: { { Vector3 } } = {}
 	local function route(points: { Vector3 }, width: number)
@@ -269,25 +271,30 @@ local function buildDecor(model: Model)
 			return
 		end
 		local top = down.Position.Y
-		Props.lighthouse(decor, Vector3.new(hc.X, top, hc.Z), Vector3.new(10, top, 10))
+		Props.lighthouse(decor, Vector3.new(hc.X, top - 1.2, hc.Z), Vector3.new(10, top, 10))
 		local dir = Vector3.new(1, 0, 1).Unit
+		local firstHit: Vector3? = nil
 		local lastHit: Vector3? = nil
-		local y = top - 3
+		local y = top - 2
 		while y > 3.5 do
 			local hit = Workspace:Raycast(Vector3.new(hc.X, y, hc.Z) + dir * 24, -dir * 24, params)
 			if hit then
-				local p = hit.Position + dir * 0.5
-				local look = CFrame.lookAt(p, p + dir)
-				local fall = Props.part(decor, { Name = "Fall", Size = Vector3.new(5, 2.6, 1.2), CFrame = look, Color = Color3.fromRGB(110, 190, 240), Material = Enum.Material.Neon, Transparency = 0.45, CanCollide = false })
-				fall.Name = "Fall"
-				local foam = Props.part(decor, { Name = "FallFoam", Size = Vector3.new(3, 2.4, 0.5), CFrame = look * CFrame.new(0, 0, -0.5), Color = Color3.fromRGB(235, 248, 255), Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false })
-				foam.Name = "FallFoam"
-				lastHit = p
+				if not firstHit then
+					firstHit = hit.Position
+				end
+				lastHit = hit.Position
 			end
-			y -= 1.5
+			y -= 1
 		end
-		if lastHit then
-			local pool = Props.part(decor, { Name = "Pool", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 12, 12), CFrame = CFrame.new(lastHit.X + dir.X * 4, 2.15, lastHit.Z + dir.Z * 4) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(70, 190, 225), Material = Enum.Material.Glass, Transparency = 0.3, CanCollide = false })
+		if firstHit and lastHit then
+			local from, to = firstHit + Vector3.new(0, 0.5, 0), lastHit + Vector3.new(0, 0.5, 0)
+			local length = (to - from).Magnitude
+			local look = CFrame.lookAt((from + to) / 2, to)
+			local fall = Props.part(decor, { Name = "Fall", Size = Vector3.new(4.5, 0.5, length + 1), CFrame = look, Color = Color3.fromRGB(110, 190, 240), Material = Enum.Material.Neon, Transparency = 0.4, CanCollide = false })
+			fall.Name = "Fall"
+			local foam = Props.part(decor, { Name = "FallFoam", Size = Vector3.new(2.4, 0.3, length * 0.9), CFrame = look * CFrame.new(0, 0.2, 0), Color = Color3.fromRGB(235, 248, 255), Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false })
+			foam.Name = "FallFoam"
+			local pool = Props.part(decor, { Name = "Pool", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 9, 9), CFrame = CFrame.new(to.X + dir.X * 3, 2.15, to.Z + dir.Z * 3) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(70, 190, 225), Material = Enum.Material.Glass, Transparency = 0.3, CanCollide = false })
 			pool.Name = "Pool"
 		end
 	end)
@@ -362,8 +369,8 @@ local function buildModel(): Model
 	for _, side in { -1, 1 } do
 		part(model, { Name = "CageWalk", Size = Vector3.new(1.8, 0.4, half * 2 + 1.8), Position = Vector3.new(cage.X + side * half, 0.2, cage.Z), Color = lightWood, Material = Enum.Material.WoodPlanks })
 		part(model, { Name = "CageWalk", Size = Vector3.new(half * 2 + 1.8, 0.4, 1.8), Position = Vector3.new(cage.X, 0.2, cage.Z + side * half), Color = lightWood, Material = Enum.Material.WoodPlanks })
-		part(model, { Name = "CageNet", Size = Vector3.new(0.2, 6, half * 2), Position = Vector3.new(cage.X + side * half, -2.6, cage.Z), Color = netStyle.Color, Material = netStyle.Material, Transparency = netStyle.Transparency, CanCollide = false })
-		part(model, { Name = "CageNet", Size = Vector3.new(half * 2, 6, 0.2), Position = Vector3.new(cage.X, -2.6, cage.Z + side * half), Color = netStyle.Color, Material = netStyle.Material, Transparency = netStyle.Transparency, CanCollide = false })
+		part(model, { Name = "CageNet", Size = Vector3.new(0.2, 6, half * 2), Position = Vector3.new(cage.X + side * half, -2.6, cage.Z), Color = netStyle.Color, Material = netStyle.Material, Transparency = 0.3, CanCollide = false })
+		part(model, { Name = "CageNet", Size = Vector3.new(half * 2, 6, 0.2), Position = Vector3.new(cage.X, -2.6, cage.Z + side * half), Color = netStyle.Color, Material = netStyle.Material, Transparency = 0.3, CanCollide = false })
 		for _, sideZ in { -1, 1 } do
 			part(model, { Name = "CagePost", Size = Vector3.new(0.7, 3, 0.7), Position = Vector3.new(cage.X + side * half, 1.4, cage.Z + sideZ * half), Color = darkWood, Material = Enum.Material.Wood, CanCollide = false })
 		end
@@ -434,6 +441,11 @@ local function buildModel(): Model
 	stall.Parent = model
 	local counter = part(stall, { Name = "Counter", Size = Vector3.new(8, 3, 3), Position = Vector3.new(-12, 1.5, 14), Color = wood, Material = Enum.Material.WoodPlanks })
 	Props.awning(stall, CFrame.new(-12, 7, 15), 10, 6, Color3.fromRGB(226, 214, 180), Color3.fromRGB(196, 170, 120))
+	Props.crate(stall, Vector3.new(-17.5, 0, 12.5), 2, 0.3)
+	Props.crate(stall, Vector3.new(-17.5, 2, 12.5), 1.5, 0.9)
+	Props.barrel(stall, Vector3.new(-6.5, 0, 12.5))
+	Props.lantern(stall, Vector3.new(-7.5, 0, 17.5))
+	Props.lantern(stall, Vector3.new(-16.5, 0, 17.5))
 	-- Enseigne SUSHI sous l'auvent, côté clients (face -Z).
 	local sign = part(stall, { Name = "SushiSign", Size = Vector3.new(5, 1.4, 0.3), Position = Vector3.new(-12, 5.4, 12.4), Color = Color3.fromRGB(245, 240, 225), Material = Enum.Material.WoodPlanks })
 	local signGui = Instance.new("SurfaceGui")
