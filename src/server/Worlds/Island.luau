@@ -193,15 +193,15 @@ local function buildHill(model: Model, hc: Vector3, hillRadius: number)
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { Workspace.Terrain }
 	local lastHit: Vector3? = nil
-	local y = top - 4
+	local y = top - 3
 	while y > groundY + 2 do
 		local hit = Workspace:Raycast(Vector3.new(hc.X, y, hc.Z + hillRadius + 12), Vector3.new(0, 0, -(hillRadius + 12)), params)
 		if hit then
 			local p = hit.Position + Vector3.new(0, 0, 0.5)
-			slab(hill, "Fall", p, Vector3.new(8, 3.4, 0.8), 0, Color3.fromRGB(170, 225, 250), Enum.Material.Neon).Transparency = 0.35
+			slab(hill, "Fall", p, Vector3.new(7, 2.6, 0.6), 0, Color3.fromRGB(120, 195, 240), Enum.Material.Neon).Transparency = 0.3
 			lastHit = p
 		end
-		y -= 3
+		y -= 1.5
 	end
 	if lastHit then
 		local base = Vector3.new(lastHit.X, groundY + 0.15, lastHit.Z + 7)
@@ -229,8 +229,8 @@ local function buildVegetation(model: Model, hc: Vector3)
 	for _ = 1, 90 do
 		local angle = rng:NextNumber(0, 360)
 		local dist = rng:NextNumber(r - 26, r - 10)
-		if not nearPlotAxis(angle, 9) then
-			local base = at(angle, dist, groundY - 0.4)
+		local base = at(angle, dist, groundY - 0.4)
+		if not nearPlotAxis(angle, 9) and (base - hc).Magnitude > Plots.hill.radius + 18 then
 			Props.palm(folder, base, rng:NextNumber(11, 16), Vector3.new(math.cos(math.rad(angle)) * 2, 0, math.sin(math.rad(angle)) * 2))
 		end
 	end
@@ -242,12 +242,12 @@ local function buildVegetation(model: Model, hc: Vector3)
 		end
 	end
 	-- Arbres sur la colline.
-	for _ = 1, 9 do
+	for _ = 1, 5 do
 		local a = rng:NextNumber(0, math.pi * 2)
-		local d = rng:NextNumber(4, Plots.hill.radius * 0.5)
+		local d = rng:NextNumber(Plots.hill.radius * 0.4, Plots.hill.radius * 0.7)
 		local x, z = hc.X + math.cos(a) * d, hc.Z + math.sin(a) * d
 		local y = terrainHeight(x, z, groundY)
-		if y > groundY + 1 then
+		if y > groundY + 3 and y < terrainHeight(hc.X, hc.Z, groundY + 20) - 5 then
 			Props.greatTree(folder, Vector3.new(x, y - 0.4, z), rng:NextNumber(12, 18))
 		end
 	end

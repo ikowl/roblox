@@ -168,7 +168,7 @@ local function buildAquarium(model: Model, origin: CFrame)
 	folder.Parent = model
 	localBox(folder, origin, "Base", Vector3.new(a.x, 1.2, a.z), Vector3.new(a.width + 1, 2.4, a.depth + 1), { Color = DARK_WOOD, Material = Enum.Material.Wood })
 	localBox(folder, origin, "Glass", Vector3.new(a.x, 2.4 + 3.2, a.z), Vector3.new(a.width, 6.4, a.depth), { Color = Color3.fromRGB(160, 225, 240), Material = Enum.Material.Glass, Transparency = 0.65 })
-	localBox(folder, origin, "Water", Vector3.new(a.x, 2.4 + 2.8, a.z), Vector3.new(a.width - 0.6, 5.4, a.depth - 0.6), { Color = Color3.fromRGB(50, 190, 235), Material = Enum.Material.Glass, Transparency = 0.2, CanCollide = false })
+	localBox(folder, origin, "Water", Vector3.new(a.x, 2.4 + 2.8, a.z), Vector3.new(a.width - 0.6, 5.4, a.depth - 0.6), { Color = Color3.fromRGB(50, 190, 235), Material = Enum.Material.SmoothPlastic, Transparency = 0.3, CanCollide = false })
 	localBox(folder, origin, "Sand", Vector3.new(a.x, 2.7, a.z), Vector3.new(a.width - 0.6, 0.6, a.depth - 0.6), { Color = Color3.fromRGB(235, 215, 160), Material = Enum.Material.Sand, CanCollide = false })
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(120, 220, 255)
