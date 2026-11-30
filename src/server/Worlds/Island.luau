@@ -20,7 +20,7 @@ local Island = {}
 local PAVING = Color3.fromRGB(214, 168, 140)
 local PAVING_EDGE = Color3.fromRGB(184, 140, 116)
 local PATH = Color3.fromRGB(222, 206, 184)
-local DIRT = Color3.fromRGB(196, 150, 100)
+local DIRT = Color3.fromRGB(222, 178, 122)
 -- Palette de la référence TikTok d'Arthur : herbe vert vif et arbres ronds roses, orange, jaunes, rouges.
 local CANOPY_COLORS = {
 	Color3.fromRGB(255, 160, 195), -- cerisier
@@ -132,7 +132,7 @@ end
 
 -- Petit chemin de terre sinueux entre deux points de l'île (angle, distance) : suite de dalles qui suivent une sinusoïde.
 local function windingPath(parent: Instance, fromAngle: number, fromDist: number, toAngle: number, toDist: number, amplitude: number, width: number)
-	local steps = math.max(6, math.floor(math.abs(toDist - fromDist) / 4))
+	local steps = math.max(8, math.floor(math.abs(toDist - fromDist) / 2.5))
 	local points: { Vector3 } = {}
 	for i = 0, steps do
 		local t = i / steps
@@ -149,7 +149,7 @@ local function windingPath(parent: Instance, fromAngle: number, fromDist: number
 		local length = (b - a).Magnitude
 		Props.part(parent, {
 			Name = "DirtPath",
-			Size = Vector3.new(width, 0.4, length + 0.8),
+			Size = Vector3.new(width, 0.4, length + 1.6),
 			CFrame = CFrame.lookAt((a + b) / 2, b),
 			Color = DIRT,
 			Material = Enum.Material.Ground,
@@ -176,9 +176,9 @@ local function buildPlaza(model: Model)
 	-- Chemins de terre sinueux de la place vers chaque terrain, et vers la colline.
 	for slot = 1, Plots.slotCount do
 		local angle = Plots.ring.firstAngleDeg + (slot - 1) * Plots.ring.stepDeg
-		windingPath(plaza, angle, Plots.plaza.ringRadius, angle, Plots.ring.radius - 34, 3.5, 4)
+		windingPath(plaza, angle, Plots.plaza.ringRadius, angle, Plots.ring.radius - 34, 2.5, 4.5)
 	end
-	windingPath(plaza, Plots.hill.angleDeg, Plots.plaza.ringRadius, Plots.hill.angleDeg, Plots.hill.dist - 24, 5, 4.5)
+	windingPath(plaza, Plots.hill.angleDeg, Plots.plaza.ringRadius, Plots.hill.angleDeg, Plots.hill.dist - 36, 4, 5)
 
 	-- Fontaine à deux étages, avec jet d'eau.
 	cylinderPart(plaza, "FountainBasin", c + Vector3.new(0, 1.4, 0), 2.4, 16, Color3.fromRGB(196, 190, 176), Enum.Material.Slate)
@@ -237,7 +237,8 @@ local function buildHill(model: Model, hc: Vector3, hillRadius: number)
 		local hit = Workspace:Raycast(Vector3.new(hc.X, y, hc.Z + hillRadius + 12), Vector3.new(0, 0, -(hillRadius + 12)), params)
 		if hit then
 			local p = hit.Position + Vector3.new(0, 0, 0.5)
-			slab(hill, "Fall", p, Vector3.new(7, 2.6, 0.6), 0, Color3.fromRGB(120, 195, 240), Enum.Material.Neon).Transparency = 0.3
+			slab(hill, "Fall", p, Vector3.new(7, 2.6, 1.4), 0, Color3.fromRGB(110, 190, 240), Enum.Material.Neon).Transparency = 0.45
+			slab(hill, "FallFoam", p + Vector3.new(0, 0, 0.5), Vector3.new(4.5, 2.4, 0.6), 0, Color3.fromRGB(235, 248, 255), Enum.Material.Neon).Transparency = 0.2
 			lastHit = p
 		end
 		y -= 1.5
@@ -280,7 +281,7 @@ local function buildColorTrees(model: Model, hc: Vector3)
 	local function blocked(position: Vector3): boolean
 		local relative = position - center
 		local dist = relative.Magnitude
-		if dist < Plots.plaza.radius + 6 or dist > Plots.island.radius - 24 then
+		if dist < Plots.plaza.radius + 6 or dist > Plots.island.radius - 24 or math.abs(dist - Plots.plaza.ringRadius) < 9 then
 			return true
 		end
 		if (position - hc).Magnitude < Plots.hill.radius + 6 then

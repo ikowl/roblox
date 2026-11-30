@@ -37,16 +37,16 @@ local PRESETS: { [string]: Preset } = {
 	},
 	-- Coucher de soleil rose et orangé sur la grande île, eau turquoise.
 	Sunset = {
-		clockTime = 17.85,
-		brightness = 2.6,
-		ambient = Color3.fromRGB(125, 105, 135),
-		outdoorAmbient = Color3.fromRGB(215, 170, 160),
-		atmosphere = { density = 0.4, offset = 0.25, color = Color3.fromRGB(255, 160, 120), decay = Color3.fromRGB(120, 90, 150), glare = 0.6, haze = 1.8 },
-		bloom = { intensity = 0.7, size = 28, threshold = 1.3 },
-		sunRays = { intensity = 0.12, spread = 0.9 },
-		grade = { brightness = 0.02, contrast = 0.12, saturation = 0.25, tint = Color3.fromRGB(255, 235, 225) },
-		clouds = { cover = 0.6, density = 0.7, color = Color3.fromRGB(255, 200, 180) },
-		water = { color = Color3.fromRGB(30, 170, 190), transparency = 0.75, reflectance = 0.5, waveSize = 0.12, waveSpeed = 9 },
+		clockTime = 17.2,
+		brightness = 3.4,
+		ambient = Color3.fromRGB(150, 135, 155),
+		outdoorAmbient = Color3.fromRGB(230, 195, 175),
+		atmosphere = { density = 0.28, offset = 0.2, color = Color3.fromRGB(255, 185, 140), decay = Color3.fromRGB(140, 110, 170), glare = 0.5, haze = 1.1 },
+		bloom = { intensity = 0.6, size = 28, threshold = 1.4 },
+		sunRays = { intensity = 0.1, spread = 0.9 },
+		grade = { brightness = 0.04, contrast = 0.1, saturation = 0.38, tint = Color3.fromRGB(255, 238, 228) },
+		clouds = { cover = 0.55, density = 0.7, color = Color3.fromRGB(255, 205, 190) },
+		water = { color = Color3.fromRGB(40, 195, 215), transparency = 0.7, reflectance = 0.5, waveSize = 0.12, waveSpeed = 9 },
 	},
 }
 
