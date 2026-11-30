@@ -11,6 +11,8 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Plots = require(ReplicatedStorage:WaitForChild("Shared").Data.Plots)
+local Tutorial = require(ReplicatedStorage:WaitForChild("Shared").Data.Tutorial)
+local DataService = require(script.Parent.Parent.Services.DataService)
 local Ambience = require(script.Parent.Ambience)
 local Plot = require(script.Parent.Plot)
 local Props = require(script.Parent.Props)
@@ -407,6 +409,11 @@ local function buildTravelPoint()
 	prompt.Parent = anchor
 	local destination = at(90, 22, groundY + 4)
 	prompt.Triggered:Connect(function(player)
+		-- Réservé à la fin du tutoriel (le serveur décide).
+		local data = DataService.get(player)
+		if not data or data.tutorialStep ~= Tutorial.doneId then
+			return
+		end
 		local character = player.Character
 		if character then
 			character:PivotTo(CFrame.new(destination))

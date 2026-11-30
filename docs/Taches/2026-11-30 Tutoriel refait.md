@@ -15,5 +15,5 @@ pr: claude/project-thread-taklz1
 ## Suite (lots suivants, non faits)
 - Séquence d'arrivée (travelling, titre), bulles au-dessus des PNJ, traînée lumineuse au sol, première prise garantie.
 - PNJ refaits dans un style cohérent (voir fil décor de l'île).
-- « Embarquer » réservé à la fin du tutoriel (prompt introuvable dans cette branche : à brancher sur la PR 17).
+- « Embarquer » refusé par le serveur tant que le tutoriel n'est pas fini (fait dans Island.luau). Retour visuel (prompt grisé) à ajouter.
 - Aquarium et codex qui s'illuminent seuls. Test Studio non fait.
