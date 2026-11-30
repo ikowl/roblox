@@ -17,6 +17,7 @@ local Client = script.Parent.Parent
 local Dialog = require(Client.UI.Dialog)
 local Hud = require(Client.UI.Hud)
 local Kit = require(Client.UI.Kit)
+local Menus = require(Client.UI.Menus)
 local ReelMinigame = require(Client.UI.ReelMinigame)
 local DataController = require(script.Parent.DataController)
 local RodPose = require(script.Parent.RodPose)
@@ -85,6 +86,10 @@ local function buildCastButton(gui: ScreenGui)
 		TextSize = 24,
 		Visible = false,
 	}, nil)
+	local gloss = button:FindFirstChild("Gloss")
+	if gloss then
+		gloss:Destroy() -- le reflet rectangulaire dépasse d'un bouton rond
+	end
 	local corner = button:FindFirstChildOfClass("UICorner")
 	if corner then
 		corner.CornerRadius = UDim.new(0.5, 0)
@@ -118,7 +123,8 @@ local function buildCastButton(gui: ScreenGui)
 					end
 				end
 			end
-			button.Visible = nearest ~= nil
+			-- Caché sous un menu ou un dialogue : on lance alors avec le prompt (E).
+			button.Visible = nearest ~= nil and not Dialog.isOpen() and Menus.current() == nil
 		end
 	end)
 end

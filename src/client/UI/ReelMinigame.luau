@@ -96,6 +96,10 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 		Text = "RAMENER",
 		TextSize = 22,
 	})
+	local gloss = button:FindFirstChild("Gloss")
+	if gloss then
+		gloss:Destroy()
+	end
 	local corner = button:FindFirstChildOfClass("UICorner")
 	if corner then
 		corner.CornerRadius = UDim.new(0.5, 0)
