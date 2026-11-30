@@ -269,11 +269,16 @@ local function onStepChanged(newId: string, firstLoad: boolean)
 	end
 	local npc = npcById[step.npc]
 	if firstLoad then
-		-- Nouveau joueur : le Capitaine l'appelle. Joueur de retour : seulement le suivi d'objectif.
+		-- Nouveau joueur : consignes de la première étape, puis le dialogue se range (il cacherait « Lancer »).
 		if step.id == Tutorial.steps[1].id then
 			task.delay(1.5, function()
 				if currentId == step.id and not Dialog.isOpen() then
-					Dialog.say(npc, { "Hé, matelot ! Viens par ici, j'ai deux mots à te dire !" })
+					Dialog.say(npc, step.lines)
+					task.delay(9, function()
+						if currentId == step.id and Dialog.isOpen() then
+							Dialog.close()
+						end
+					end)
 				end
 			end)
 		end
@@ -292,6 +297,11 @@ local function onStepChanged(newId: string, firstLoad: boolean)
 		task.delay(0.8, function()
 			if currentId == step.id then
 				Dialog.say(npc, step.lines)
+				task.delay(9, function()
+					if currentId == step.id and Dialog.isOpen() then
+						Dialog.close()
+					end
+				end)
 			end
 		end)
 	end
@@ -332,6 +342,13 @@ function TutorialController.start(screenGui: ScreenGui, dataGetter: () -> any, d
 	gui = screenGui
 	getData = dataGetter
 	Dialog.init(gui)
+	-- Embarquer est refusé par le serveur avant la fin du tutoriel : on explique pourquoi.
+	game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
+		local data = getData()
+		if prompt.ActionText == "Embarquer" and data and data.tutorialStep ~= Tutorial.doneId then
+			Hud.toast("Le bateau part quand tu as fini ta première pêche !", nil)
+		end
+	end)
 	buildTracker()
 	buildArrow()
 

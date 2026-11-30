@@ -72,6 +72,12 @@ local function advance(player: Player, fromId: string)
 	end
 	local i = stepIndex[fromId]
 	local nextStep = Tutorial.steps[i + 1]
+	local bonus = Tutorial.steps[i].bonusCoins
+	if bonus then
+		DataService.update(player, "coins", function(coins)
+			return coins + bonus
+		end)
+	end
 	if nextStep then
 		DataService.update(player, "tutorialStep", function()
 			return nextStep.id
@@ -96,6 +102,11 @@ local function check(player: Player)
 	local step = currentStep(data)
 	if not step then
 		return
+	end
+	-- Les appâts utilisés en pêchant ne comptent pas contre le joueur : on suit le stock minimal.
+	local baitCount = countBaits(data.baits)
+	if baitCount < base.baits then
+		base.baits = baitCount
 	end
 	local done = (step.complete == "catch" and #data.inventory > base.inventory)
 		or (step.complete == "sell" and data.coins > base.coins)

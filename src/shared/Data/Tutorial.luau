@@ -18,6 +18,7 @@ export type Step = {
 	menu: string?,
 	target: string,
 	lines: { string },
+	bonusCoins: number?, -- pièces offertes à la fin de l'étape (pour pouvoir acheter l'étape suivante)
 }
 
 local Tutorial = {
@@ -43,6 +44,7 @@ local Tutorial = {
 			npc = "Margot",
 			objective = "Vends ta prise à Margot",
 			complete = "sell",
+			bonusCoins = 10,
 			target = "tag:Merchant",
 			lines = {
 				"Oh, un beau client ! Pose ça sur mon comptoir.",
