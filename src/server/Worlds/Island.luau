@@ -292,7 +292,7 @@ local function buildColorTrees(model: Model, hc: Vector3)
 			local plotAngle = Plots.ring.firstAngleDeg + slot * step
 			local diff = math.abs(((angle - plotAngle + 180) % 360) - 180)
 			-- dans l'emprise du terrain (et son ponton), ou le long du chemin
-			if dist > Plots.ring.radius - 36 and diff * math.pi / 180 * dist < 28 then
+			if dist > Plots.ring.radius - 36 and diff * math.pi / 180 * dist < 25 then
 				return true
 			end
 			if dist < Plots.ring.radius - 34 and diff * math.pi / 180 * dist < 6 then
@@ -308,8 +308,8 @@ local function buildColorTrees(model: Model, hc: Vector3)
 		return false
 	end
 	local placed = 0
-	for _ = 1, 400 do
-		if placed >= 130 then
+	for _ = 1, 2000 do
+		if placed >= 120 then
 			break
 		end
 		local angle = rng:NextNumber(0, 360)
