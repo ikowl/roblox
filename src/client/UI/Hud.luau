@@ -416,8 +416,14 @@ function Hud.levelUp(level: number)
 	Fx.rays(banner, c.gold, 420)
 	local plate = Kit.panel(banner, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(320, 90), BackgroundColor3 = c.deep }, c.gold)
 	Kit.corner(plate, 22)
-	Kit.text(plate, { Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 20), Text = "NIVEAU SUPÉRIEUR !", TextSize = 16, Font = Kit.fonts.bold, TextColor3 = c.teal, TextXAlignment = Enum.TextXAlignment.Center })
-	Kit.text(plate, { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 56), Text = `Niveau {level}`, TextSize = 46, Font = Kit.fonts.title, TextColor3 = c.gold, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeColor3 = Color3.fromRGB(70, 40, 0), TextStrokeTransparency = 0.1 })
+	Kit.text(plate, { Position = UDim2.fromOffset(40, 8), Size = UDim2.new(1, -40, 0, 20), Text = "NIVEAU SUPÉRIEUR !", TextSize = 16, Font = Kit.fonts.bold, TextColor3 = c.teal, TextXAlignment = Enum.TextXAlignment.Center })
+	Kit.text(plate, { Position = UDim2.fromOffset(40, 26), Size = UDim2.new(1, -40, 0, 56), Text = `Niveau {level}`, TextSize = 46, Font = Kit.fonts.title, TextColor3 = c.gold, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextStrokeColor3 = Color3.fromRGB(70, 40, 0), TextStrokeTransparency = 0.1 })
+	local badge = Kit.frame(plate, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(64, 64), BackgroundTransparency = 1 })
+	Icons.create(badge, "levelup", 64)
+	badge.Rotation = -40
+	local badgeScale = Kit.new("UIScale", { Scale = 0, Parent = badge }) :: UIScale
+	TweenService:Create(badgeScale, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	TweenService:Create(badge, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Rotation = 0 }):Play()
 	Kit.pop(plate)
 	Kit.sound("success")
 	Fx.confetti(banner.AbsolutePosition + banner.AbsoluteSize / 2, { c.gold, c.foam, c.coral, c.good }, 30)
@@ -468,20 +474,43 @@ function Hud.setStatus(text: string, duration: number?)
 	end
 end
 
--- Petite notification qui s'empile au-dessus du message d'état. kind : "good", "bad" ou nil.
-function Hud.toast(text: string, kind: string?)
+-- Notification illustrée qui s'empile au-dessus du message d'état.
+-- kind : "good", "bad" ou nil. icon : nom d'une icône d'Icons.luau ; sans icône, on la déduit du texte et du ton
+-- (pièces, niveau, succès, alerte, info).
+function Hud.toast(text: string, kind: string?, icon: string?)
 	local color = if kind == "good" then c.good elseif kind == "bad" then c.bad else c.foam
-	local toast = Kit.frame(toastHolder, {
-		Size = UDim2.new(0, 0, 0, 34),
+	local iconName = icon
+	if not iconName then
+		local lower = string.lower(text)
+		if string.find(lower, "niveau", 1, true) then
+			iconName = "levelup"
+		elseif string.find(lower, "pièce", 1, true) or string.find(lower, "piece", 1, true) then
+			iconName = "coin"
+		elseif kind == "bad" then
+			iconName = "warning"
+		elseif kind == "good" then
+			iconName = "check"
+		else
+			iconName = "info"
+		end
+	end
+	local toast = Kit.new("CanvasGroup", {
+		Size = UDim2.new(0, 0, 0, 46),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = c.night,
-		BackgroundTransparency = 0.1,
+		BackgroundTransparency = 0.05,
+		GroupTransparency = 1,
 		LayoutOrder = math.floor(os.clock() * 1000),
-	})
-	Kit.corner(toast, 17)
+		Parent = toastHolder,
+	}) :: CanvasGroup
+	Kit.corner(toast, 23)
 	Kit.gradient(toast, Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 190))
 	Kit.stroke(toast, color, 3, 0.1)
-	Kit.padding(toast, 0, 16)
+	Kit.padding(toast, 0, 12)
+	Kit.list(toast, Enum.FillDirection.Horizontal, 10).VerticalAlignment = Enum.VerticalAlignment.Center
+	local iconHolder = Kit.frame(toast, { Size = UDim2.fromOffset(32, 32), BackgroundTransparency = 1 })
+	Icons.create(iconHolder, iconName :: string, 32)
+	local iconScale = Kit.new("UIScale", { Scale = 0, Parent = iconHolder }) :: UIScale
 	Kit.text(toast, {
 		Size = UDim2.new(0, 0, 1, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -489,11 +518,18 @@ function Hud.toast(text: string, kind: string?)
 		TextSize = 17,
 		Font = Kit.fonts.bold,
 		TextWrapped = false,
+		TextYAlignment = Enum.TextYAlignment.Center,
 	})
 	Kit.sound(if kind == "bad" then "error" else "success")
-	Kit.pop(toast)
+	local scale = Kit.new("UIScale", { Scale = 0.7, Parent = toast }) :: UIScale
+	TweenService:Create(toast, TweenInfo.new(0.2), { GroupTransparency = 0 }):Play()
+	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(0.12, function()
+		TweenService:Create(iconScale, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end)
 	task.delay(3.5, function()
-		TweenService:Create(toast, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(toast, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Scale = 0.85 }):Play()
 		task.wait(0.4)
 		toast:Destroy()
 	end)

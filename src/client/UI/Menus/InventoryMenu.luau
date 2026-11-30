@@ -12,6 +12,7 @@ local Pricing = require(Shared.Util.Pricing)
 
 local Kit = require(script.Parent.Parent.Kit)
 local Thumb = require(script.Parent.Parent.Thumb)
+local Icons = require(script.Parent.Parent.Icons)
 
 local c = Kit.colors
 
@@ -109,34 +110,56 @@ local function render(data: any)
 			Kit.shine(card, Color3.new(1, 1, 1), 3)
 		end
 
+		-- Bandeau de rareté en haut de la carte.
+		local ribbon = Kit.frame(card, { Size = UDim2.new(1, 0, 0, 20), BackgroundColor3 = color:Lerp(c.night, 0.25), ZIndex = 3 })
+		Kit.corner(ribbon, 12)
+		Kit.frame(ribbon, { Position = UDim2.new(0, 0, 1, -10), Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = color:Lerp(c.night, 0.25), ZIndex = 3 })
+		Kit.text(ribbon, {
+			Size = UDim2.fromScale(1, 1),
+			Text = Kit.upper(if mutation then `{rarity and rarity.name or ""} · {mutation.name}` else (rarity and rarity.name or "")),
+			TextSize = 11,
+			Font = Kit.fonts.title,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextWrapped = false,
+			TextStrokeTransparency = 0.5,
+			ZIndex = 4,
+		})
+
+		-- Scène du poisson : disque lumineux de la couleur de rareté, le modèle tourne au survol.
 		local thumb = Thumb.create(card, item.catchId, true)
-		thumb.Position = UDim2.fromOffset(8, 8)
-		thumb.Size = UDim2.new(1, -16, 0, 74)
+		thumb.Position = UDim2.fromOffset(8, 26)
+		thumb.Size = UDim2.new(1, -16, 0, 72)
+		Thumb.spinOnHover(thumb, card)
 
 		Kit.text(card, {
-			Position = UDim2.fromOffset(8, 86),
+			Position = UDim2.fromOffset(8, 102),
 			Size = UDim2.new(1, -16, 0, 18),
 			Text = if catch then catch.name else item.catchId,
 			TextSize = 15,
-			Font = Kit.fonts.bold,
+			Font = Kit.fonts.title,
+			TextXAlignment = Enum.TextXAlignment.Center,
 			TextWrapped = false,
 		})
+		-- Poids à gauche, valeur avec pièce à droite.
 		Kit.text(card, {
-			Position = UDim2.fromOffset(8, 104),
-			Size = UDim2.new(1, -16, 0, 14),
-			Text = if mutation then `{rarity and rarity.name or ""} • {mutation.name}` else (rarity and rarity.name or ""),
-			TextSize = 12,
+			Position = UDim2.fromOffset(8, 124),
+			Size = UDim2.new(0.5, -8, 0, 16),
+			Text = `{item.weightKg} kg`,
+			TextSize = 13,
 			Font = Kit.fonts.bold,
-			TextColor3 = color,
+			TextColor3 = c.muted,
 			TextWrapped = false,
 		})
-		Kit.text(card, {
-			Position = UDim2.fromOffset(8, 120),
-			Size = UDim2.new(1, -16, 0, 14),
-			Text = `{item.weightKg} kg  •  {Kit.number(entry.value)} p`,
-			TextSize = 12,
-			Font = Kit.fonts.body,
+		local valueRow = Kit.frame(card, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 124), Size = UDim2.new(0.5, 0, 0, 16), BackgroundTransparency = 1 })
+		Icons.create(valueRow, "coin", 14).Position = UDim2.fromOffset(0, 1)
+		Kit.text(valueRow, {
+			Position = UDim2.fromOffset(18, 0),
+			Size = UDim2.new(1, -18, 1, 0),
+			Text = Kit.number(entry.value),
+			TextSize = 13,
+			Font = Kit.fonts.bold,
 			TextColor3 = c.gold,
+			TextXAlignment = Enum.TextXAlignment.Left,
 			TextWrapped = false,
 		})
 	end
@@ -144,14 +167,16 @@ local function render(data: any)
 end
 
 local function build(body: Frame)
+	local bagIcon = Kit.frame(body, { Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 1 })
+	Icons.create(bagIcon, "bag", 30)
 	summary = Kit.text(body, {
-		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.new(1, -330, 0, 22),
+		Position = UDim2.fromOffset(38, 0),
+		Size = UDim2.new(1, -368, 0, 22),
 		TextSize = 18,
 		Font = Kit.fonts.bold,
 		TextWrapped = false,
 	})
-	local track, setBar = Kit.bar(body, { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, -330, 0, 8) }, c.foam)
+	local track, setBar = Kit.bar(body, { Position = UDim2.fromOffset(38, 28), Size = UDim2.new(1, -368, 0, 8) }, c.foam)
 	track.Name = "Capacity"
 	capacityBar = setBar
 
@@ -184,7 +209,7 @@ local function build(body: Frame)
 		Parent = body,
 	}) :: ScrollingFrame
 	Kit.new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(132, 142),
+		CellSize = UDim2.fromOffset(136, 150),
 		CellPadding = UDim2.fromOffset(10, 10),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = grid,
