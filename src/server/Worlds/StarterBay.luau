@@ -45,6 +45,9 @@ end
 local function buildTerrain()
 	local terrain = Workspace.Terrain
 	local sand, grass, rock = Enum.Material.Sand, Enum.Material.Grass, Enum.Material.Rock
+	-- Même palette que la grande île : herbe bien verte, sable chaud.
+	terrain:SetMaterialColor(grass, Color3.fromRGB(118, 204, 52))
+	terrain:SetMaterialColor(sand, Color3.fromRGB(240, 222, 168))
 	-- Mer, fond de sable, puis l'île ronde par-dessus.
 	terrain:FillBlock(CFrame.new(0, WATER_LEVEL - 10, 0), Vector3.new(512, 20, 512), Enum.Material.Water)
 	terrain:FillBlock(CFrame.new(0, -24, 0), Vector3.new(512, 8, 512), sand)
@@ -93,6 +96,16 @@ end
 
 local PAVING = Color3.fromRGB(226, 220, 206)
 local PAVING_EDGE = Color3.fromRGB(200, 194, 180)
+local DIRT = Color3.fromRGB(222, 178, 122)
+local DIRT_EDGE = Color3.fromRGB(205, 160, 105)
+local CANOPY_COLORS = {
+	Color3.fromRGB(255, 160, 195), -- cerisier
+	Color3.fromRGB(255, 130, 175),
+	Color3.fromRGB(245, 150, 55), -- orange
+	Color3.fromRGB(240, 205, 70), -- jaune
+	Color3.fromRGB(215, 70, 50), -- rouge
+	Color3.fromRGB(110, 200, 70), -- vert
+}
 local CYAN = Color3.fromRGB(70, 230, 255)
 
 -- Chemin de pavés clairs : suite de dalles qui suivent le sol entre des points.
@@ -112,8 +125,8 @@ local function paveRoute(parent: Instance, points: { Vector3 }, width: number)
 			slab.Size = Vector3.new(width, 0.4, 3.4)
 			local dir = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
 			slab.CFrame = CFrame.lookAt(Vector3.new(pos.X, y + 0.05, pos.Z), Vector3.new(pos.X, y + 0.05, pos.Z) + dir)
-			slab.Color = if (k + i) % 2 == 0 then PAVING else PAVING_EDGE
-			slab.Material = Enum.Material.Cobblestone
+			slab.Color = if (k + i) % 2 == 0 then DIRT else DIRT_EDGE
+			slab.Material = Enum.Material.Ground
 			slab.TopSurface = Enum.SurfaceType.Smooth
 			slab.Parent = folder
 		end
@@ -138,6 +151,19 @@ local function plaza(parent: Instance, center: Vector3, radius: number)
 	ring.CFrame = disc.CFrame - Vector3.new(0, 0.05, 0)
 	ring.Color = PAVING_EDGE
 	ring.Parent = parent
+end
+
+local function roundTree(parent: Instance, base: Vector3, scale: number, color: Color3)
+	local trunkHeight = 4.5 * scale
+	local trunk = Props.part(parent, { Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(trunkHeight, scale, scale), CFrame = CFrame.new(base + Vector3.new(0, trunkHeight / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(110, 78, 52), Material = Enum.Material.Wood })
+	trunk.Name = "Trunk"
+	local top = base + Vector3.new(0, trunkHeight + 2.2 * scale, 0)
+	local offsets = { Vector3.new(0, 0, 0), Vector3.new(1.8, -0.6, 0.6), Vector3.new(-1.6, -0.4, -0.9), Vector3.new(0.2, 1.4, -0.4) }
+	local diameters = { 7.5, 5.2, 5.6, 4.6 }
+	for i, offset in offsets do
+		local ball = Props.part(parent, { Name = "Canopy", Shape = Enum.PartType.Ball, Size = Vector3.one * diameters[i] * scale, Position = top + offset * scale, Color = color:Lerp(Color3.new(1, 1, 1), if i == 4 then 0.15 else 0), Material = Enum.Material.Grass })
+		ball.CanCollide = false
+	end
 end
 
 local function buildDecor(model: Model)
@@ -198,12 +224,18 @@ local function buildDecor(model: Model)
 	plaza(decor, treePos, 7)
 	Props.greatTree(decor, Vector3.new(treePos.X, groundY(treePos.X, treePos.Z) + 0.2, treePos.Z), 16)
 
-	-- Chemins de pavés : apparition -> place -> ponton, place -> marchand, place -> statue.
-	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(-4, 0, 8) }, 4.5)
+	local routes: { { Vector3 } } = {}
+	local function route(points: { Vector3 }, width: number)
+		table.insert(routes, points)
+		paveRoute(decor, points, width)
+	end
+
+	-- Chemins de terre : apparition -> place -> ponton, place -> marchand, place -> statue.
+	route({ Vector3.new(-8, 0, -8), Vector3.new(-4, 0, 8) }, 4.5)
 	-- Vers le ponton en contournant le restaurant (x 12 à 27, z -4 à 9).
-	paveRoute(decor, { Vector3.new(-4, 0, 8), Vector3.new(6, 0, -4), Vector3.new(8, 0, -9), Vector3.new(29, 0, -9), Vector3.new(31, 0, -1) }, 4.5)
-	paveRoute(decor, { Vector3.new(-4, 0, 8), Vector3.new(-8, 0, 12), Vector3.new(-12, 0, 11.5) }, 3.5)
-	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(0, 0, -14) }, 3.5)
+	route({ Vector3.new(-4, 0, 8), Vector3.new(6, 0, -4), Vector3.new(8, 0, -9), Vector3.new(29, 0, -9), Vector3.new(31, 0, -1) }, 4.5)
+	route({ Vector3.new(-4, 0, 8), Vector3.new(-8, 0, 12), Vector3.new(-12, 0, 11.5) }, 3.5)
+	route({ Vector3.new(-8, 0, -8), Vector3.new(0, 0, -14) }, 3.5)
 
 	-- Palmiers sur le pourtour de la grande île (tirage fixe), sauf devant les pontons.
 	local ringRng = Random.new(11)
@@ -217,8 +249,55 @@ local function buildDecor(model: Model)
 		end
 	end
 	-- Sentiers vers les pontons ouest et nord.
-	paveRoute(decor, { Vector3.new(-8, 0, -8), Vector3.new(-30, 0, -2), Vector3.new(-44, 0, 0) }, 3.5)
-	paveRoute(decor, { Vector3.new(0, 0, -14), Vector3.new(0, 0, -44) }, 3.5)
+	route({ Vector3.new(-8, 0, -8), Vector3.new(-30, 0, -2), Vector3.new(-44, 0, 0) }, 3.5)
+	route({ Vector3.new(0, 0, -14), Vector3.new(0, 0, -44) }, 3.5)
+
+	-- Arbres ronds multicolores (comme sur la grande île) sur les pelouses, loin des bâtiments et des chemins.
+	local keepOut = {
+		{ Vector3.new(-8, 0, -8), 7 }, { Vector3.new(-4, 0, 8), 11 }, { Vector3.new(0, 0, -18), 6 },
+		{ Vector3.new(-25, 0, 10), 9 }, { Vector3.new(2, 0, 21), 9 }, { Vector3.new(-14, 0, 4), 6 },
+		{ Vector3.new(12, 0, 11), 6 }, { Vector3.new(20, 0, 2), 13 }, { Vector3.new(-12, 0, 15), 9 },
+		{ Vector3.new(-24, 0, -24), 10 },
+	}
+	local function nearRoute(x: number, z: number): boolean
+		for _, points in routes do
+			for i = 1, #points - 1 do
+				local a, b = points[i], points[i + 1]
+				local ab = Vector2.new(b.X - a.X, b.Z - a.Z)
+				local t = math.clamp((Vector2.new(x - a.X, z - a.Z)):Dot(ab) / ab:Dot(ab), 0, 1)
+				if (Vector2.new(a.X, a.Z) + ab * t - Vector2.new(x, z)).Magnitude < 5 then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	local patches = { { -8, -8, 15 }, { -30, 30, 11 }, { 32, -30, 11 }, { -36, -4, 7 } }
+	local treeRng = Random.new(23)
+	local placed = {}
+	for _ = 1, 400 do
+		if #placed >= 22 then
+			break
+		end
+		local patch = patches[treeRng:NextInteger(1, #patches)]
+		local angle, dist = treeRng:NextNumber(0, math.pi * 2), math.sqrt(treeRng:NextNumber()) * (patch[3] - 2)
+		local x, z = patch[1] + math.cos(angle) * dist, patch[2] + math.sin(angle) * dist
+		local ok = not nearRoute(x, z)
+		for _, area in keepOut do
+			if ok and (Vector2.new(x, z) - Vector2.new(area[1].X, area[1].Z)).Magnitude < area[2] then
+				ok = false
+			end
+		end
+		for _, other in placed do
+			if ok and (other - Vector2.new(x, z)).Magnitude < 7 then
+				ok = false
+			end
+		end
+		if ok then
+			table.insert(placed, Vector2.new(x, z))
+			roundTree(decor, Vector3.new(x, groundY(x, z) - 0.3, z), treeRng:NextNumber(0.9, 1.4), CANOPY_COLORS[treeRng:NextInteger(1, #CANOPY_COLORS)])
+		end
+	end
 
 	-- Barque amarrée le long du ponton.
 	Props.rowboat(decor, CFrame.new(46, WATER_LEVEL + 0.1, 8.5) * CFrame.Angles(0, math.rad(92), 0))
