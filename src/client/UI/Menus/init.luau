@@ -44,6 +44,10 @@ local headerIcon: Frame
 local blur: BlurEffect
 local bodyHolder: Frame
 local openId: string?
+local header: Frame
+local headerFill: { Frame } = {}
+local windowScale: UIScale
+local transitionToken = 0
 
 function Menus.init(gui: ScreenGui, getData: () -> any)
 	dataSource = getData
@@ -70,19 +74,40 @@ function Menus.init(gui: ScreenGui, getData: () -> any)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.new(0.82, 0, 0.84, 0),
-		BackgroundColor3 = c.night,
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 21,
 		Active = true, -- un clic dans la fenêtre ne la ferme pas
 	})
 	Kit.new("UISizeConstraint", { MaxSize = Vector2.new(900, 560), MinSize = Vector2.new(560, 360), Parent = window })
 	Kit.corner(window, 22)
-	Kit.gradient(window, Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 190))
-	titleStroke = Kit.stroke(window, c.foam, 4, 0.05)
+	windowScale = Kit.new("UIScale", { Parent = window }) :: UIScale
+	Kit.gradient(window, c.lagoon, c.night)
+	titleStroke = Kit.stroke(window, c.gold, 4, 0)
+	-- Liseré intérieur fin : le cadre doré du hublot.
+	local inner = Kit.frame(window, { Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, ZIndex = 21 })
+	Kit.corner(inner, 18)
+	Kit.stroke(inner, c.gold, 1.5, 0.55)
 
-	local header = Kit.frame(window, { Name = "Header", Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = c.deep, ZIndex = 22 })
+	header = Kit.frame(window, { Name = "Header", Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = c.deep, ZIndex = 22 })
 	Kit.corner(header, 18)
 	-- Cache les coins arrondis du bas de l'en-tête.
-	Kit.frame(header, { Position = UDim2.new(0, 0, 1, -18), Size = UDim2.new(1, 0, 0, 18), BackgroundColor3 = c.deep, ZIndex = 22 })
+	local cover = Kit.frame(header, { Position = UDim2.new(0, 0, 1, -18), Size = UDim2.new(1, 0, 0, 18), BackgroundColor3 = c.deep, ZIndex = 22 })
+	headerFill = { header, cover }
+	-- Liseré doré sous l'en-tête et petites bulles : le décor commun à toutes les fenêtres.
+	Kit.frame(header, { Position = UDim2.new(0, 0, 1, -3), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = c.gold, ZIndex = 23 })
+	for i, spec in { { 0.46, 0.3, 16 }, { 0.55, 0.62, 10 }, { 0.68, 0.28, 8 }, { 0.8, 0.55, 14 } } do
+		local bubble = Kit.frame(header, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(spec[1], spec[2]),
+			Size = UDim2.fromOffset(spec[3], spec[3]),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.85,
+			ZIndex = 22,
+		})
+		Kit.corner(bubble, 99)
+		Kit.stroke(bubble, Color3.new(1, 1, 1), 1, 0.6)
+		bubble.Name = `Bubble{i}`
+	end
 	headerIcon = Kit.frame(header, { Position = UDim2.fromOffset(16, 9), Size = UDim2.fromOffset(38, 38), BackgroundTransparency = 1 })
 	titleLabel = Kit.text(header, {
 		Position = UDim2.fromOffset(64, 0),
@@ -136,8 +161,18 @@ function Menus.close()
 		return
 	end
 	openId = nil
-	overlay.Visible = false
+	transitionToken += 1
+	local token = transitionToken
+	Kit.sound("click")
 	TweenService:Create(blur, TweenInfo.new(0.2), { Size = 0 }):Play()
+	TweenService:Create(overlay, TweenInfo.new(0.18), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(windowScale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.88 }):Play()
+	TweenService:Create(window, TweenInfo.new(0.18), { Position = UDim2.fromScale(0.5, 0.54) }):Play()
+	task.delay(0.2, function()
+		if transitionToken == token then
+			overlay.Visible = false
+		end
+	end)
 end
 
 function Menus.open(id: string)
@@ -157,13 +192,23 @@ function Menus.open(id: string)
 	headerIcon:ClearAllChildren()
 	Icons.create(headerIcon, menu.icon, 38)
 	TweenService:Create(blur, TweenInfo.new(0.25), { Size = 14 }):Play()
-	titleStroke.Color = menu.accent
+	local tint = menu.accent:Lerp(c.night, 0.6)
+	for _, part in headerFill do
+		part.BackgroundColor3 = tint
+	end
+	transitionToken += 1
+	overlay.BackgroundTransparency = 1
 	overlay.Visible = true
 	openId = id
 	Kit.sound("open")
-	-- Apparition en douceur.
-	window.Size = UDim2.new(0.74, 0, 0.76, 0)
-	TweenService:Create(window, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.new(0.82, 0, 0.84, 0) }):Play()
+	-- Apparition fluide : fond qui se fonce, fenêtre qui monte en grossissant avec un petit rebond.
+	windowScale.Scale = 0.86
+	window.Position = UDim2.fromScale(0.5, 0.56)
+	TweenService:Create(overlay, TweenInfo.new(0.2), { BackgroundTransparency = 0.5 }):Play()
+	TweenService:Create(windowScale, TweenInfo.new(0.32, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	TweenService:Create(window, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+	headerIcon.Rotation = -25
+	TweenService:Create(headerIcon, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Rotation = 0 }):Play()
 	if menu.onOpen then
 		menu.onOpen()
 	end

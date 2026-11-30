@@ -25,6 +25,10 @@ local FishingConfig = {
 	-- cuisiner doit rapporter nettement plus (voir Recipes.luau).
 	rawSellMultiplier = 0.6,
 
+	-- Série de prises réussies : chaque prise ajoute `perCatch` au multiplicateur de vente, plafonné à `cap`.
+	-- Une ligne cassée ou un poisson perdu remet la série à zéro (la série n'est pas sauvegardée).
+	streak = { perCatch = 0.02, cap = 1.5 },
+
 	-- Combat « maintenir pour ramener, relâcher quand le poisson tire ».
 	-- Ramener : la distance monte (0 = loin, 1 = au bord). Maintenir fait monter la tension ;
 	-- elle redescend quand on relâche. Tension pleine = la ligne casse.

@@ -14,6 +14,7 @@ local Remotes = require(Shared.Net.Remotes)
 local Hud = require(script.Parent.Parent.Hud)
 local Kit = require(script.Parent.Parent.Kit)
 local Icons = require(script.Parent.Parent.Icons)
+local ItemIcon = require(script.Parent.Parent.ItemIcon)
 local Fx = require(script.Parent.Parent.Fx)
 local Menus = require(script.Parent)
 
@@ -44,7 +45,7 @@ local function describe(reward: DailyRewards.DailyReward, bonus: number): (strin
 	if reward.crates then
 		for crateId, n in reward.crates do
 			local crate = Lookup.Crates[crateId]
-			return "crate", `{n} x {if crate then crate.name else crateId}`
+			return `crate:{crateId}`, `{n} x {if crate then crate.name else crateId}`
 		end
 	end
 	if reward.baits then
@@ -88,7 +89,7 @@ local function render(data: any)
 
 		Kit.text(card, { Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 20), Text = `Jour {day}`, TextSize = 16, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = if reward.big then c.gold else c.text, TextWrapped = false })
 		local icon, label = describe(reward, status.bonus)
-		local ico = Icons.create(card, icon, 52)
+		local ico: GuiObject = if string.sub(icon, 1, 6) == "crate:" then ItemIcon.create(card, "Crate", string.sub(icon, 7), 52) else Icons.create(card, icon, 52)
 		ico.Position = UDim2.new(0.5, -26, 0, 36)
 		Kit.text(card, { Position = UDim2.fromOffset(4, 96), Size = UDim2.new(1, -8, 0, 38), Text = label, TextSize = 14, Font = Kit.fonts.bold, TextXAlignment = Enum.TextXAlignment.Center })
 		if reward.crates and reward.coins then

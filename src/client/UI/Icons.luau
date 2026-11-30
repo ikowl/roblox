@@ -180,6 +180,53 @@ builders.check = function(root)
 	shape(root, { Position = at(0.62, 0.5), Size = at(0.2, 0.74), Rotation = 40, BackgroundColor3 = Color3.fromRGB(255, 255, 255) }, 0.4, 2)
 end
 
+-- Niveau supérieur : médaillon turquoise avec une flèche vers le haut.
+builders.levelup = function(root)
+	local ring = shape(root, { Position = at(0.5, 0.5), Size = at(0.94, 0.94), BackgroundColor3 = Color3.fromRGB(255, 205, 70) }, 0.5, 2)
+	grad(ring, Color3.fromRGB(255, 235, 140), Color3.fromRGB(235, 150, 30))
+	local disc = shape(ring, { Position = at(0.5, 0.5), Size = at(0.78, 0.78), BackgroundColor3 = Color3.fromRGB(40, 190, 180) }, 0.5, 1)
+	grad(disc, Color3.fromRGB(110, 235, 220), Color3.fromRGB(20, 130, 140))
+	shape(disc, { Position = at(0.5, 0.58), Size = at(0.2, 0.42), BackgroundColor3 = Color3.new(1, 1, 1) }, 0.2)
+	shape(disc, { Position = at(0.5, 0.3), Size = at(0.36, 0.36), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1) }, 0.12)
+end
+
+-- Attention (sac plein, erreur) : triangle d'avertissement rouge-orangé.
+builders.warning = function(root)
+	local tri = shape(root, { Position = at(0.5, 0.56), Size = at(0.7, 0.7), Rotation = 45, BackgroundColor3 = Color3.fromRGB(255, 110, 80) }, 0.14, 2)
+	grad(tri, Color3.fromRGB(255, 170, 110), Color3.fromRGB(225, 60, 50), 45)
+	shape(root, { Position = at(0.5, 0.52), Size = at(0.1, 0.3), BackgroundColor3 = Color3.new(1, 1, 1) }, 0.4)
+	shape(root, { Position = at(0.5, 0.76), Size = at(0.1, 0.1), BackgroundColor3 = Color3.new(1, 1, 1) }, 0.5)
+end
+
+-- Information : bulle turquoise avec un « i ».
+builders.info = function(root)
+	local bubble = shape(root, { Position = at(0.5, 0.5), Size = at(0.88, 0.88), BackgroundColor3 = Color3.fromRGB(60, 170, 240) }, 0.5, 2)
+	grad(bubble, Color3.fromRGB(130, 215, 255), Color3.fromRGB(30, 110, 210))
+	shape(bubble, { Position = at(0.5, 0.3), Size = at(0.14, 0.14), BackgroundColor3 = Color3.new(1, 1, 1) }, 0.5)
+	shape(bubble, { Position = at(0.5, 0.62), Size = at(0.14, 0.4), BackgroundColor3 = Color3.new(1, 1, 1) }, 0.3)
+end
+
+-- Aquarium / sac : bocal d'eau avec un petit poisson.
+builders.bag = function(root)
+	local jar = shape(root, { Position = at(0.5, 0.56), Size = at(0.8, 0.8), BackgroundColor3 = Color3.fromRGB(90, 200, 240) }, 0.3, 2)
+	grad(jar, Color3.fromRGB(190, 240, 255), Color3.fromRGB(40, 150, 220))
+	shape(root, { Position = at(0.5, 0.14), Size = at(0.58, 0.14), BackgroundColor3 = Color3.fromRGB(190, 120, 65) }, 0.4, 2)
+	local fish = shape(jar, { Position = at(0.5, 0.58), Size = at(0.46, 0.26), BackgroundColor3 = Color3.fromRGB(255, 160, 60) }, 0.5, 1)
+	shape(jar, { Position = at(0.22, 0.58), Size = at(0.16, 0.2), Rotation = 45, BackgroundColor3 = Color3.fromRGB(255, 120, 60) }, 0.12)
+	shape(fish, { Position = at(0.76, 0.4), Size = at(0.16, 0.3), BackgroundColor3 = OUTLINE }, 0.5)
+	shape(jar, { Position = at(0.28, 0.24), Size = at(0.1, 0.1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.4 }, 0.5)
+end
+
+-- Sushi : riz et tranche de poisson.
+builders.sushi = function(root)
+	local rice = shape(root, { Position = at(0.5, 0.64), Size = at(0.8, 0.4), BackgroundColor3 = Color3.fromRGB(250, 250, 245) }, 0.4, 2)
+	grad(rice, Color3.new(1, 1, 1), Color3.fromRGB(215, 220, 230))
+	local slice = shape(root, { Position = at(0.5, 0.4), Size = at(0.86, 0.3), BackgroundColor3 = Color3.fromRGB(255, 120, 90) }, 0.4, 2)
+	grad(slice, Color3.fromRGB(255, 170, 140), Color3.fromRGB(235, 80, 70))
+	shape(slice, { Position = at(0.3, 0.5), Size = at(0.14, 0.5), BackgroundColor3 = Color3.fromRGB(255, 225, 210), Rotation = 20 }, 0.4)
+	shape(slice, { Position = at(0.62, 0.5), Size = at(0.14, 0.5), BackgroundColor3 = Color3.fromRGB(255, 225, 210), Rotation = 20 }, 0.4)
+end
+
 -- Crée l'icône dans `parent`. `size` est en pixels (par défaut 32). Un nom inconnu donne une étoile.
 function Icons.create(parent: Instance, name: string, size: number?): Frame
 	local px = size or 32

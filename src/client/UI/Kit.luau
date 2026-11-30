@@ -13,16 +13,18 @@ local Rarities = require(ReplicatedStorage:WaitForChild("Shared").Data.Rarities)
 local Kit = {}
 
 Kit.colors = {
-	night = Color3.fromRGB(11, 20, 38), -- fond des fenêtres
-	deep = Color3.fromRGB(24, 42, 72), -- cartes
-	sea = Color3.fromRGB(38, 70, 112), -- cartes survolées, pistes de barres
+	lagoon = Color3.fromRGB(31, 147, 168), -- haut du verre marin des fenêtres
+	ink = Color3.fromRGB(6, 28, 51), -- contours
+	night = Color3.fromRGB(9, 43, 77), -- fond des fenêtres (bas du verre marin)
+	deep = Color3.fromRGB(15, 79, 116), -- cartes
+	sea = Color3.fromRGB(31, 147, 168), -- cartes survolées, onglets
 	teal = Color3.fromRGB(40, 200, 190), -- accent secondaire
 	coral = Color3.fromRGB(255, 110, 95), -- accent chaud
 	foam = Color3.fromRGB(80, 190, 255), -- accent bleu
 	gold = Color3.fromRGB(255, 196, 64), -- pièces, accent principal
 	sand = Color3.fromRGB(255, 236, 200),
 	text = Color3.fromRGB(255, 255, 255),
-	muted = Color3.fromRGB(160, 185, 210),
+	muted = Color3.fromRGB(169, 219, 230),
 	good = Color3.fromRGB(90, 210, 120),
 	bad = Color3.fromRGB(235, 90, 90),
 	locked = Color3.fromRGB(70, 80, 95),
@@ -176,6 +178,14 @@ function Kit.button(parent: Instance, props: { [string]: any }?, onClick: (() ->
 	end
 	Kit.corner(b, 10)
 	Kit.stroke(b, Color3.fromRGB(8, 14, 28), 2.5, 0.25)
+	-- Texte sombre (boutons dorés) : pas de contour de texte, il le rendrait flou. Texte clair : contour léger.
+	local function updateTextStroke()
+		local color = b.TextColor3
+		local dark = (color.R * 0.3 + color.G * 0.59 + color.B * 0.11) < 0.45
+		b.TextStrokeTransparency = if dark then 1 else 0.45
+	end
+	updateTextStroke()
+	b:GetPropertyChangedSignal("TextColor3"):Connect(updateTextStroke)
 	Kit.new("UITextSizeConstraint", { MaxTextSize = b.TextSize, Parent = b })
 	b.TextScaled = true
 	-- Dégradé clair en haut, plus sombre en bas : la couleur du bouton reste celle choisie.
@@ -195,11 +205,27 @@ function Kit.button(parent: Instance, props: { [string]: any }?, onClick: (() ->
 	local scale = Kit.new("UIScale", { Parent = b }) :: UIScale
 	b.MouseEnter:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.14, Enum.EasingStyle.Back), { Scale = 1.07 }):Play()
+		TweenService:Create(gloss, TweenInfo.new(0.14), { BackgroundTransparency = 0.6 }):Play()
 	end)
 	b.MouseLeave:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.14), { Scale = 1 }):Play()
+		TweenService:Create(gloss, TweenInfo.new(0.14), { BackgroundTransparency = 0.82 }):Play()
 	end)
 	b.Activated:Connect(function()
+		-- Onde claire qui part du centre du bouton.
+		local ripple = Kit.frame(b, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(10, 10),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.5,
+			ZIndex = b.ZIndex + 1,
+		})
+		Kit.corner(ripple, 99)
+		TweenService:Create(ripple, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromOffset(b.AbsoluteSize.Y, b.AbsoluteSize.Y), BackgroundTransparency = 1 }):Play()
+		task.delay(0.4, function()
+			ripple:Destroy()
+		end)
 		Kit.sound("click")
 		scale.Scale = 0.9
 		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
