@@ -3,7 +3,8 @@
 -- Le client ne joue que le mini-jeu et dit s'il l'a réussi ; une réussite trop rapide
 -- ou trop tardive est refusée.
 --
--- Déroulé : prompt « Pêcher » -> Waiting -> (délai) Bite -> client ReelResult -> Result ou Escaped.
+-- Déroulé : prompt « Pêcher » (ou bouton « Lancer » : remote CastRequest) -> Waiting -> (délai) Bite
+-- -> le client ramène (maintenir / relâcher) -> ReelResult -> Result ou Escaped.
 -- Le marchand (prompt « Vendre tout ») vend tout le sac.
 
 local CollectionService = game:GetService("CollectionService")
@@ -49,8 +50,10 @@ type Session = {
 	worldId: string,
 	luck: number,
 	biteAt: number,
+	assisted: boolean,
 	reelParams: { [string]: any }?,
 	bobber: BasePart,
+	rod: Model?,
 }
 
 local sessions: { [Player]: Session } = {}
@@ -93,10 +96,57 @@ local function endSession(player: Player)
 		if session.bobber then
 			session.bobber:Destroy()
 		end
+		if session.rod then
+			session.rod:Destroy()
+		end
 	end
 end
 
-local function makeBobber(player: Player, position: Vector3): BasePart
+-- Canne tenue en main pendant la session (en plus de la ligne). Renvoie le modèle et l'attachement du bout.
+local function makeRod(player: Player): (Model?, Attachment?)
+	local character = player.Character
+	local hand = character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
+	if not hand or not hand:IsA("BasePart") then
+		return nil, nil
+	end
+	local model = Instance.new("Model")
+	model.Name = "HeldRod"
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.18, 0.18, 4.2)
+	handle.Color = Color3.fromRGB(150, 105, 60)
+	handle.Material = Enum.Material.Wood
+	handle.CanCollide = false
+	handle.Massless = true
+	handle.Parent = model
+	local grip = Instance.new("Part")
+	grip.Name = "Grip"
+	grip.Size = Vector3.new(0.26, 0.26, 1)
+	grip.Color = Color3.fromRGB(60, 45, 40)
+	grip.CanCollide = false
+	grip.Massless = true
+	grip.CFrame = handle.CFrame * CFrame.new(0, 0, 1.6)
+	grip.Parent = model
+	local gripWeld = Instance.new("WeldConstraint")
+	gripWeld.Part0 = handle
+	gripWeld.Part1 = grip
+	gripWeld.Parent = grip
+	local tip = Instance.new("Attachment")
+	tip.Name = "Tip"
+	tip.Position = Vector3.new(0, 0, -2.1)
+	tip.Parent = handle
+	model.PrimaryPart = handle
+	-- Le manche dans la paume, la canne qui pointe devant le joueur.
+	model:PivotTo(hand.CFrame * CFrame.new(0, -0.3, -1.5))
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = hand
+	weld.Part1 = handle
+	weld.Parent = handle
+	model.Parent = player.Character
+	return model, tip
+end
+
+local function makeBobber(player: Player, position: Vector3, tip: Attachment?): BasePart
 	local bobber = Instance.new("Part")
 	bobber.Name = `Bobber_{player.Name}`
 	bobber.Shape = Enum.PartType.Ball
@@ -119,9 +169,11 @@ local function makeBobber(player: Player, position: Vector3): BasePart
 	-- Ligne entre la main du joueur et le bouchon.
 	local character = player.Character
 	local hand = character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
-	if hand then
-		local a0 = Instance.new("Attachment")
-		a0.Parent = hand
+	if tip or hand then
+		local a0 = tip or Instance.new("Attachment")
+		if not tip and hand then
+			a0.Parent = hand
+		end
 		local a1 = Instance.new("Attachment")
 		a1.Parent = bobber
 		local beam = Instance.new("Beam")
@@ -133,7 +185,9 @@ local function makeBobber(player: Player, position: Vector3): BasePart
 		beam.FaceCamera = true
 		beam.Parent = bobber
 		bobber.Destroying:Connect(function()
-			a0:Destroy()
+			if not tip then
+				a0:Destroy()
+			end
 		end)
 	end
 	return bobber
@@ -172,6 +226,7 @@ local function rollMutation(goldenMultiplier: number): string?
 end
 
 local function onCast(player: Player, spot: BasePart)
+
 	local data = DataService.get(player)
 	if not data or sessions[player] then
 		return
@@ -216,9 +271,13 @@ local function onCast(player: Player, spot: BasePart)
 		end
 	end
 
+	-- Première prise : touche rapide et poisson docile.
+	local assisted = next(data.codex) == nil
 	local delayRange = FishingConfig.biteDelay
-	local delay = rng:NextNumber(delayRange.min, delayRange.max) / lureSpeed
+	local delay = if assisted then FishingConfig.assist.biteDelay else rng:NextNumber(delayRange.min, delayRange.max) / lureSpeed
 	nextSessionId += 1
+	local rodModel, rodTip = makeRod(player)
+	local bobber = makeBobber(player, (spot:GetAttribute("BobberPosition") :: Vector3?) or spot.Position, rodTip)
 	local session: Session = {
 		id = nextSessionId,
 		state = "Waiting",
@@ -226,8 +285,10 @@ local function onCast(player: Player, spot: BasePart)
 		worldId = worldId,
 		luck = luck,
 		biteAt = os.clock() + delay,
+		assisted = assisted,
 		reelParams = nil,
-		bobber = makeBobber(player, (spot:GetAttribute("BobberPosition") :: Vector3?) or spot.Position),
+		bobber = bobber,
+		rod = rodModel,
 	}
 	sessions[player] = session
 	setOccupant(spot, player)
@@ -245,23 +306,32 @@ local function onCast(player: Player, spot: BasePart)
 			return
 		end
 
-		local cfg = FishingConfig.minigame
+		local cfg = FishingConfig.fight
 		local hookDifficulty = class.passive.hookDifficulty or 1
+		-- Plus de contrôle (canne, classe, talents) = la tension monte moins vite.
+		local control = rod.control / hookDifficulty * AbilityService.multiplier(player, "skillWidth") * SirenService.multiplier(player, "skillWidth")
+		local difficulty = 1 + 0.15 * (luck - 1)
 		session.state = "Bite"
 		session.biteAt = os.clock()
 		session.reelParams = {
 			duration = FishingConfig.reelTimeout,
-			zoneWidth = math.clamp(cfg.zoneWidth * rod.control / hookDifficulty * AbilityService.multiplier(player, "skillWidth") * SirenService.multiplier(player, "skillWidth"), 0.1, 0.6),
-			fishSpeed = cfg.fishSpeed * (1 + 0.15 * (luck - 1)),
-			startProgress = cfg.startProgress,
-			gainPerSecond = cfg.gainPerSecond,
-			lossPerSecond = cfg.lossPerSecond,
-			acceleration = cfg.acceleration,
+			biteWindow = FishingConfig.biteWindow,
+			assisted = assisted,
+			reelPerSecond = cfg.reelPerSecond,
+			tensionRise = cfg.tensionRise / math.clamp(control, 0.5, 3),
+			tensionFall = cfg.tensionFall,
+			pullRise = cfg.pullRise,
+			pullSlip = cfg.pullSlip,
+			warnTime = cfg.warnTime,
+			pullDuration = { cfg.pullDuration.min, cfg.pullDuration.max },
+			calmDuration = { cfg.calmDuration.min / difficulty, cfg.calmDuration.max / difficulty },
+			startDistance = cfg.startDistance,
+			reactionGrace = cfg.reactionGrace,
 		}
 		session.bobber.Position -= Vector3.new(0, 0.4, 0)
 		send(player, "Bite", session.reelParams)
 
-		task.delay(FishingConfig.reelTimeout + 3, function()
+		task.delay(FishingConfig.biteWindow + FishingConfig.reelTimeout + 3, function()
 			if sessions[player] == session then
 				endSession(player)
 				send(player, "Escaped")
@@ -277,7 +347,7 @@ local function onReelResult(player: Player, success: unknown)
 	end
 	local elapsed = os.clock() - session.biteAt
 	endSession(player)
-	if success ~= true or elapsed < FishingConfig.minReelSeconds or elapsed > FishingConfig.reelTimeout + 2 then
+	if success ~= true or elapsed < FishingConfig.minReelSeconds or elapsed > FishingConfig.biteWindow + FishingConfig.reelTimeout + 2 then
 		send(player, "Escaped")
 		return
 	end
@@ -425,6 +495,19 @@ local function bindMerchant(counter: Instance)
 	end
 end
 
+-- Lancer depuis le bouton « Lancer » du client : le serveur vérifie le spot et la distance.
+local function onCastRequest(player: Player, spot: unknown)
+	if typeof(spot) ~= "Instance" or not spot:IsA("BasePart") or not CollectionService:HasTag(spot, "FishingSpot") then
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or (root.Position - spot.Position).Magnitude > FishingConfig.castButtonDistance + 4 then
+		return
+	end
+	onCast(player, spot)
+end
+
 function FishingService.start()
 	-- Annonces venues des autres serveurs (le serveur d'origine a déjà annoncé en local).
 	task.spawn(function()
@@ -454,6 +537,7 @@ function FishingService.start()
 	CollectionService:GetInstanceAddedSignal("Merchant"):Connect(bindMerchant)
 
 	Remotes.event("ReelResult").OnServerEvent:Connect(onReelResult)
+	Remotes.event("CastRequest").OnServerEvent:Connect(onCastRequest)
 
 	Players.PlayerRemoving:Connect(function(player)
 		endSession(player)

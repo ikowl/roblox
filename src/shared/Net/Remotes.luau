@@ -11,7 +11,8 @@ local EVENTS = {
 	"DataChanged", -- serveur -> client : (key: string, value: any)
 	"Announce", -- serveur -> clients : (message: string, color: Color3?)
 	"FishingState", -- serveur -> client : (state: "Waiting" | "Bite" | "Result" | "Escaped" | "Message", payload: any?)
-	"ReelResult", -- client -> serveur : (success: boolean) à la fin du mini-jeu
+	"ReelResult", -- client -> serveur : (success: boolean) à la fin du combat
+	"CastRequest", -- client -> serveur : (spot: BasePart) lancer depuis le bouton « Lancer » (le serveur vérifie le tag et la distance)
 	"OpenKitchen", -- serveur -> client : () le joueur a utilisé le plan de travail
 	"SirenEvent", -- serveur -> client : (kind: "Offer", payload: { ids: { string }, timeout: number })
 	"ServiceEvent", -- serveur -> client : (kind: "Started" | "Arrive" | "Leave" | "Ended", payload)
