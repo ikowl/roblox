@@ -205,11 +205,11 @@ local function buildMenuHolder()
 		AnchorPoint = Vector2.new(1, 0),
 		-- Sur téléphone, on décale la colonne vers la gauche : le bouton de saut de Roblox occupe le coin bas droit.
 		Position = UDim2.new(1, if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then -175 else -10, 0, 250),
-		Size = UDim2.fromOffset(156, 300),
+		Size = UDim2.fromOffset(164, 340),
 		BackgroundTransparency = 1,
 	})
 	Kit.new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(74, 66),
+		CellSize = UDim2.fromOffset(78, 78),
 		CellPadding = UDim2.fromOffset(8, 8),
 		FillDirectionMaxCells = 2,
 		HorizontalAlignment = Enum.HorizontalAlignment.Right,
@@ -252,31 +252,39 @@ end
 
 -- Ajoute un bouton de menu à droite de l'écran. `icon` est un nom d'Icons.luau.
 function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: string?, accent: Color3, onClick: () -> ()): TextButton
-	local base = accent:Lerp(c.night, 0.55)
+	local base = accent:Lerp(Color3.new(1, 1, 1), 0.1)
 	local b = Kit.button(menuHolder, {
 		Name = id,
-		Size = UDim2.fromOffset(74, 66),
+		Size = UDim2.fromOffset(78, 78),
 		BackgroundColor3 = base,
 		Text = "",
 		LayoutOrder = #menuHolder:GetChildren(),
 	}, onClick)
 	local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
-	stroke.Color = accent
-	stroke.Transparency = 0.1
+	stroke.Color = c.ink
+	stroke.Transparency = 0
 	stroke.Thickness = 3
 	b.TextScaled = false
-	local ico = Icons.create(b, icon, 34)
-	ico.Position = UDim2.new(0.5, -17, 0, 5)
+	local ico = Icons.create(b, icon, 44)
+	ico.Position = UDim2.new(0.5, -22, 0, 5)
+	-- Au survol, l'icône se soulève et pivote.
+	b.MouseEnter:Connect(function()
+		TweenService:Create(ico, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -22, 0, 1), Rotation = -6 }):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -22, 0, 5), Rotation = 0 }):Play()
+	end)
 	Kit.text(b, {
-		Position = UDim2.fromOffset(0, 43),
-		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.fromOffset(0, 54),
+		Size = UDim2.new(1, 0, 0, 18),
 		Text = label,
-		TextSize = 12,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Kit.fonts.bold,
+		Font = Kit.fonts.title,
 		TextColor3 = c.text,
 		TextWrapped = false,
-		TextStrokeTransparency = 0.3,
+		TextStrokeColor3 = c.ink,
+		TextStrokeTransparency = 0,
 	})
 	if hotkey then
 		local chip = Kit.frame(b, {
@@ -302,9 +310,9 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 		Position = UDim2.new(1, 6, 0, -6),
 		Size = UDim2.fromOffset(30, 20),
 		BackgroundTransparency = 0,
-		BackgroundColor3 = c.bad,
+		BackgroundColor3 = Color3.fromRGB(235, 80, 60),
 		Text = "",
-		TextSize = 12,
+		TextSize = 13,
 		Font = Kit.fonts.title,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
@@ -312,7 +320,7 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 		ZIndex = 4,
 	})
 	Kit.corner(badge, 10)
-	Kit.stroke(badge, Color3.new(1, 1, 1), 2, 0.1)
+	Kit.stroke(badge, c.ink, 2.5, 0)
 	menuButtons[id] = b
 	badges[id] = badge
 	return b

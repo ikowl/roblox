@@ -107,6 +107,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `ItemIcon.create(parent, itemType, itemId, size?)` (`UI/ItemIcon.luau`) : illustration propre à chaque objet. `itemType` : `Rod`, `Bait`, `Crate`, `Companion`, `Cosmetic`, `Coins`, `Catch` (modèle 3D via Thumb). Une nouvelle canne ou crate ajoute sa palette dans ce fichier.
 - `Icons.create(parent, name, size?)` : nouvelles icônes `levelup`, `warning`, `info`, `bag`, `sushi`.
 - `Hud.toast(text, kind?, icon?)` : notification illustrée (icône déduite du texte et du ton si absente).
+- `CombatGauge.create(gui, fishName) -> { update(distance, tension, phase), destroy() }` (`UI/CombatGauge.luau`) : jauge verticale du combat, affichage seul. À brancher sur `callbacks.onFrame` de `ReelMinigame.run` une fois la PR 18 fusionnée.
 - `Thumb.spinOnHover(thumb, target)` : la prise tourne quand on survole la carte.
 - `Icons.create(parent, name, size?)` : icônes dessinées en code (coin, fish, rod, shop, crate, book, shield, worm, shrimp, star, lock, chef, gift). Le champ `icon` d'un menu est un nom d'icône.
 - `Fx.coinBurst(from, to, count)`, `Fx.confetti(origin, colors, count)`, `Fx.flash(color, strength?)`, `Fx.rays(parent, color, size)`, `Hud.levelUp(level)`.
