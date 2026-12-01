@@ -32,16 +32,16 @@ local UiController = {}
 
 local c = Kit.colors
 
--- id, menu, touche, libellé court du bouton
-local LAYOUT: { { id: string, menu: any, key: Enum.KeyCode, label: string } } = {
-	{ id = "Inventory", menu = InventoryMenu.menu, key = Enum.KeyCode.Q, label = "Aquarium" },
-	{ id = "Shop", menu = ShopMenu.menu, key = Enum.KeyCode.B, label = "Boutique" },
-	{ id = "Crates", menu = CratesMenu.menu, key = Enum.KeyCode.V, label = "Crates" },
-	{ id = "Codex", menu = CodexMenu.menu, key = Enum.KeyCode.C, label = "Codex" },
-	{ id = "Classes", menu = ClassesMenu.menu, key = Enum.KeyCode.K, label = "Classes" },
-	{ id = "Companions", menu = CompanionsMenu.menu, key = Enum.KeyCode.N, label = "Compagnons" },
-	{ id = "Daily", menu = DailyMenu.menu, key = Enum.KeyCode.G, label = "Cadeau" },
-	{ id = "Premium", menu = PremiumMenu.menu, key = Enum.KeyCode.P, label = "Premium" },
+-- id, menu, touche, libellé court, icône et couleur du bouton (maquette d'Arthur)
+local LAYOUT: { { id: string, menu: any, key: Enum.KeyCode, label: string, icon: string, color: Color3 } } = {
+	{ id = "Inventory", menu = InventoryMenu.menu, key = Enum.KeyCode.Q, label = "Aquarium", icon = "fish", color = Color3.fromRGB(240, 140, 40) },
+	{ id = "Shop", menu = ShopMenu.menu, key = Enum.KeyCode.B, label = "Boutique", icon = "shop", color = Color3.fromRGB(70, 170, 60) },
+	{ id = "Codex", menu = CodexMenu.menu, key = Enum.KeyCode.C, label = "Livre de pêche", icon = "book", color = Color3.fromRGB(50, 110, 210) },
+	{ id = "Classes", menu = ClassesMenu.menu, key = Enum.KeyCode.K, label = "Personnage", icon = "captain", color = Color3.fromRGB(130, 70, 190) },
+	{ id = "Crates", menu = CratesMenu.menu, key = Enum.KeyCode.V, label = "Crates", icon = "crate", color = Color3.fromRGB(215, 120, 50) },
+	{ id = "Companions", menu = CompanionsMenu.menu, key = Enum.KeyCode.N, label = "Compagnons", icon = CompanionsMenu.menu.icon, color = Color3.fromRGB(40, 170, 170) },
+	{ id = "Daily", menu = DailyMenu.menu, key = Enum.KeyCode.G, label = "Cadeau", icon = "gift", color = Color3.fromRGB(225, 85, 65) },
+	{ id = "Premium", menu = PremiumMenu.menu, key = Enum.KeyCode.P, label = "Premium", icon = "crown", color = Color3.fromRGB(200, 55, 70) },
 }
 
 local function updateBadges(data: any)
@@ -67,7 +67,7 @@ function UiController.start()
 
 	for _, entry in LAYOUT do
 		Menus.register(entry.menu)
-		Hud.addMenuButton(entry.id, entry.menu.icon, entry.label, string.sub(entry.key.Name, 1, 1), entry.menu.accent, function()
+		Hud.addMenuButton(entry.id, entry.icon, entry.label, string.sub(entry.key.Name, 1, 1), entry.color, function()
 			Menus.toggle(entry.id)
 		end)
 	end

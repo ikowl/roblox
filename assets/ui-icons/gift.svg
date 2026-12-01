@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" stroke-linejoin="round" stroke-linecap="round"><defs>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a0"/><stop offset="1" stop-color="#f0a020"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a263"/><stop offset="1" stop-color="#9a5a2a"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f8"/><stop offset="1" stop-color="#8a93a6"/></linearGradient>
+<linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb8ff"/><stop offset="1" stop-color="#2459c8"/></linearGradient>
+<linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7a"/><stop offset="1" stop-color="#d02838"/></linearGradient>
+<linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9af06a"/><stop offset="1" stop-color="#2f9a3a"/></linearGradient>
+<linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd0a0"/><stop offset="1" stop-color="#e59a68"/></linearGradient>
+<linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd6e6"/></linearGradient>
+<linearGradient id="purple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d59aff"/><stop offset="1" stop-color="#7a36c8"/></linearGradient>
+</defs>
+<rect x="40" y="108" width="176" height="124" rx="12" fill="url(#red)" stroke="#1b1f3b" stroke-width="7"/>
+<rect x="28" y="76" width="200" height="48" rx="12" fill="url(#red)" stroke="#1b1f3b" stroke-width="7"/>
+<rect x="110" y="76" width="36" height="156" fill="url(#gold)" stroke="#1b1f3b" stroke-width="4"/>
+<path d="M128 76 C96 22 52 44 80 72 Z" fill="url(#gold)" stroke="#1b1f3b" stroke-width="7"/><path d="M128 76 C160 22 204 44 176 72 Z" fill="url(#gold)" stroke="#1b1f3b" stroke-width="7"/>
+<circle cx="128" cy="80" r="14" fill="url(#gold)" stroke="#1b1f3b" stroke-width="7"/>
+<path d="M50 134v80" stroke="#fff" stroke-width="6" opacity="0.4"/><path d="M44 88h80" stroke="#fff" stroke-width="6" opacity="0.4"/></svg>

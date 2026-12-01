@@ -10,6 +10,21 @@ local Kit = require(script.Parent.Kit)
 
 local Icons = {}
 
+-- Icônes illustrées (PNG dans assets/ui-icons/avec-contour/ : contour blanc, fine bordure sombre et ombre intégrés). Importer chaque PNG dans Studio (« Importer »),
+-- puis coller ici son id « rbxassetid://... ». Tant qu'un id est vide, l'icône dessinée en code sert de secours.
+local IMAGE_IDS: { [string]: string } = {
+	coin = "rbxassetid://81019925951928",
+	fish = "rbxassetid://93449782417571",
+	rod = "rbxassetid://103706704649646",
+	shop = "rbxassetid://127297521873175",
+	book = "rbxassetid://75037744652024",
+	captain = "rbxassetid://74115994964689",
+	gift = "rbxassetid://86733366748232",
+	crate = "rbxassetid://89439351721034",
+	crown = "rbxassetid://80136800781207",
+	star = "rbxassetid://71672243922541",
+}
+
 local OUTLINE = Color3.fromRGB(14, 22, 38)
 
 type Props = { [string]: any }
@@ -228,7 +243,31 @@ builders.sushi = function(root)
 end
 
 -- Crée l'icône dans `parent`. `size` est en pixels (par défaut 32). Un nom inconnu donne une étoile.
-function Icons.create(parent: Instance, name: string, size: number?): Frame
+builders.captain = function(root)
+	local face = shape(root, { Position = at(0.5, 0.52), Size = at(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(235, 175, 130) }, 0.5, 2)
+	local shirt = shape(root, { Position = at(0.5, 0.92), Size = at(0.9, 0.34), BackgroundColor3 = Color3.fromRGB(245, 245, 250) }, 0.3, 2)
+	for _, x in { 0.25, 0.5, 0.75 } do
+		shape(shirt, { Position = at(x, 0.5), Size = at(0.1, 0.9), BackgroundColor3 = Color3.fromRGB(40, 70, 140) })
+	end
+	local hat = shape(root, { Position = at(0.5, 0.24), Size = at(0.6, 0.26), BackgroundColor3 = Color3.fromRGB(250, 250, 255) }, 0.3, 2)
+	shape(root, { Position = at(0.5, 0.36), Size = at(0.72, 0.1), BackgroundColor3 = Color3.fromRGB(30, 40, 80) }, 0.4, 1.5)
+	shape(hat, { Position = at(0.5, 0.5), Size = at(0.2, 0.4), BackgroundColor3 = Color3.fromRGB(255, 200, 60) }, 0.5)
+	for _, x in { 0.4, 0.6 } do
+		shape(face, { Position = at(x, 0.42), Size = at(0.1, 0.12), BackgroundColor3 = OUTLINE }, 0.5)
+	end
+	shape(face, { Position = at(0.5, 0.68), Size = at(0.62, 0.14), BackgroundColor3 = Color3.fromRGB(60, 40, 30) }, 0.5)
+end
+
+builders.hourglass = function(root)
+	local top = shape(root, { Position = at(0.5, 0.3), Size = at(0.56, 0.4), BackgroundColor3 = Color3.fromRGB(245, 225, 160) }, 0.3, 1.5)
+	shape(root, { Position = at(0.5, 0.7), Size = at(0.56, 0.4), BackgroundColor3 = Color3.fromRGB(235, 190, 90) }, 0.3, 1.5)
+	shape(root, { Position = at(0.5, 0.06), Size = at(0.8, 0.12), BackgroundColor3 = Color3.fromRGB(150, 94, 48) }, 0.4, 1.5)
+	shape(root, { Position = at(0.5, 0.94), Size = at(0.8, 0.12), BackgroundColor3 = Color3.fromRGB(150, 94, 48) }, 0.4, 1.5)
+	shape(top, { Position = at(0.5, 0.85), Size = at(0.1, 0.3), BackgroundColor3 = Color3.fromRGB(235, 190, 90) })
+end
+
+-- sticker = true : contour sombre épais autour de l'illustration (effet autocollant des boutons de menu).
+function Icons.create(parent: Instance, name: string, size: number?, sticker: boolean?): Frame
 	local px = size or 32
 	local root = Kit.new("Frame", {
 		Name = `Icon_{name}`,
@@ -236,6 +275,34 @@ function Icons.create(parent: Instance, name: string, size: number?): Frame
 		Size = UDim2.fromOffset(px, px),
 		Parent = parent,
 	}) :: Frame
+	local imageId = IMAGE_IDS[name]
+	if imageId and imageId ~= "" then
+		local function layer(offset: Vector2, color: Color3?, z: number)
+			local img = Kit.new("ImageLabel", {
+				BackgroundTransparency = 1,
+				Image = imageId,
+				ImageColor3 = color or Color3.new(1, 1, 1),
+				ScaleType = Enum.ScaleType.Fit,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, offset.X, 0.5, offset.Y),
+				Size = UDim2.new(1, if sticker then -8 else 0, 1, if sticker then -8 else 0),
+				ZIndex = z,
+				Parent = root,
+			})
+			return img
+		end
+		if sticker then
+			-- Ombre portée, puis contour : copies sombres décalées dans 8 directions.
+			local dark = Color3.fromRGB(16, 22, 44)
+			layer(Vector2.new(0, 4), Color3.new(0, 0, 0), 1).ImageTransparency = 0.6
+			for i = 0, 7 do
+				local a = i * math.pi / 4
+				layer(Vector2.new(math.cos(a) * 3, math.sin(a) * 3), dark, 2)
+			end
+		end
+		layer(Vector2.zero, nil, 3)
+		return root
+	end
 	local build = builders[name] or builders.star
 	build(root)
 	return root
