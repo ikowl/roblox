@@ -60,7 +60,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 
 - `Guides.start()` : construit les PNJ de `Data/Npcs.luau` (appelé par `TutorialService`). Un modèle `Npc_<id>` posé dans Workspace, ou `ReplicatedStorage.Assets.Npcs.<id>`, remplace le PNJ généré. Tag `Npc`, attribut `NpcId`, prompt « Parler ».
 
-- `StarterBay.start()` : construit le décor provisoire, sauf si un modèle `StarterBay` existe déjà dans Workspace.
+- `StarterBay.start()` : reconstruit l'île du tutoriel depuis zéro (low-poly, lac central, falaises et cascade au nord, ponton dans le lac). Détruit d'abord tout `Workspace.StarterBay`, `Island` et `Baseplate` hérités du place, et vide le Terrain ; `Island.start()` reconstruit la grande île ensuite. Contrats conservés : tag `FishingSpot` (dossier `FishingSpots/Spot{i}`, attributs `World`, `BobberPosition`), ponton `Dock`, tag `Merchant` sur le comptoir, `SpawnLocation` (ancre `Spawn` des PNJ). Le bouchon des spots du ponton est à la surface du lac (y = 2,22) ; ceux de la plage restent à la mer (y = -1).
 - `Restaurant.start()` : plan de travail, comptoir et aquarium (plateforme 15 x 13 en (19,5 ; 2,5), à l'est du village) et terrasse de 3 tables au nord, sauf si un modèle `Restaurant` existe déjà.
 
 ## DataController (client)
@@ -102,7 +102,8 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 
 - `Ambience.apply(worldId)` : lumière, nuages et eau d'un monde.
 - `ArtGallery.start()` : vitrine de tous les modèles au large (x = 220), dans Studio seulement.
-- `Props.palm`, `Props.lighthouse`, `Props.hut(parent, cf, roofColor, wallColor?)`, `Props.awning`, `Props.dome`, `Props.greatTree`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.rowboat`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables.
+- `Props.palm`, `Props.lighthouse`, `Props.awning`, `Props.dome`, `Props.greatTree`, `Props.barrel`, `Props.crate`, `Props.lantern`, `Props.campfire`, `Props.dryingRack`, `Props.trophy` : éléments de décor voxel réutilisables (`Props.hut` et `Props.rowboat` supprimés : plus utilisés).
+- `Art/LowPoly` (`ReplicatedStorage.Shared.Art.LowPoly`) : palette `LowPoly.Palette` et éléments low-poly colorés posés au sol (face avant vers -Z) : `part`, `disc`, `strip`, `rock`, `cliff`, `tree(kind "Round"|"Pine")`, `bush`, `fence`, `bench`, `lantern`, `parasol`, `lilyPad`, `house`, `stall` (renvoie le comptoir à taguer), `noticeBoard`. Pour l'île principale.
 - `Hud.getGui()`, `Hud.toast(text, kind?)`, `Hud.floatText(text, color)`, `Hud.setBadge(menuId, text?, color?)`, `Hud.setHighlight(menuId?)`, `Hud.addMenuButton(...)`, `Hud.getMenuButton(menuId)`.
 - `Menus.open(id)`, `Menus.close()`, `Menus.toggle(id)`, `Menus.current()`, `Menus.opened` (signal). Ids : `Inventory` (affiché « Aquarium »), `Shop`, `Crates`, `Codex`, `Classes`. Pour ajouter une fenêtre : un fichier dans `UI/Menus/` qui renvoie `{ menu = {id, title, icon, accent, build, refresh} }`, puis une ligne dans `UiController.LAYOUT`.
 - `Kit` : couleurs, polices, `Kit.button` (glossy), `Kit.panel`, `Kit.text`, `Kit.frame`, `Kit.bar`, `Kit.hover`, `Kit.shine`, `Kit.appear`, `Kit.number`, `Kit.percent`, `Kit.sound`. Boutons : onde au clic, reflet au survol.

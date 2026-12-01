@@ -1,6 +1,6 @@
 --!strict
--- Éléments de décor voxel réutilisables pour tous les mondes : palmiers, phare, cabanes,
--- tonneaux, caisses, lanternes, barque, feu de camp, statue de poisson.
+-- Éléments de décor voxel réutilisables pour tous les mondes : palmiers, phare,
+-- tonneaux, caisses, lanternes, feu de camp, statue de poisson.
 -- Chaque fonction construit un Model et le range dans `parent`.
 -- Ces chiffres sont des tailles de décor (art), pas des chiffres de gameplay.
 
@@ -111,7 +111,6 @@ local function voxelLighthouse(parent: Instance, base: Vector3, facing: Vector3)
 	return m
 end
 
--- Cabane de pêcheur (murs de couleur `wallColor`, bois par défaut), porte tournée vers -Z du CFrame donné (posé au sol).
 -- Vrais modèles 3D (importés dans le place : ReplicatedStorage.Assets.Models). Ils sont posés au sol,
 -- mis à l'échelle sur une hauteur voulue ; s'il manque un modèle on garde la version en formes simples.
 local function assetModel(parent: Instance, assetName: string, name: string, base: Vector3, height: number, yawRad: number): Model?
@@ -168,35 +167,6 @@ function Props.treeModel(parent: Instance, base: Vector3, scale: number): Model?
 	table.sort(names)
 	local key = math.floor(base.X * 5 + base.Z * 11)
 	return assetModel(parent, names[key % #names + 1], "Tree", base, TREE_HEIGHT * scale, (key % 628) / 100)
-end
-
-function Props.hut(parent: Instance, cf: CFrame, roofColor: Color3, wallColor: Color3?): Model
-	local m = model(parent, "Hut")
-	local WOOD = wallColor or WOOD
-	local w, d, h = 8, 7, 5
-	Props.part(m, { Name = "Floor", Size = Vector3.new(w + 1, 0.6, d + 1), CFrame = cf * CFrame.new(0, 0.3, 0), Color = DARK_WOOD, Material = Enum.Material.WoodPlanks })
-	Props.part(m, { Name = "WallBack", Size = Vector3.new(w, h, 0.5), CFrame = cf * CFrame.new(0, h / 2 + 0.6, d / 2), Color = WOOD, Material = Enum.Material.WoodPlanks })
-	Props.part(m, { Name = "WallFront", Size = Vector3.new(w, h, 0.5), CFrame = cf * CFrame.new(0, h / 2 + 0.6, -d / 2), Color = WOOD, Material = Enum.Material.WoodPlanks })
-	for _, x in { -w / 2, w / 2 } do
-		Props.part(m, { Name = "WallSide", Size = Vector3.new(0.5, h, d), CFrame = cf * CFrame.new(x, h / 2 + 0.6, 0), Color = WOOD, Material = Enum.Material.WoodPlanks })
-	end
-	for _, x in { -w / 2, w / 2 } do
-		for _, z in { -d / 2, d / 2 } do
-			Props.part(m, { Name = "Beam", Size = Vector3.new(0.7, h + 0.4, 0.7), CFrame = cf * CFrame.new(x, h / 2 + 0.6, z), Color = DARK_WOOD, Material = Enum.Material.Wood })
-		end
-	end
-	Props.part(m, { Name = "Door", Size = Vector3.new(2, 3.4, 0.2), CFrame = cf * CFrame.new(-1.5, 2.3, -d / 2 - 0.3), Color = DARK_WOOD, Material = Enum.Material.WoodPlanks })
-	Props.part(m, { Name = "Window", Size = Vector3.new(1.6, 1.2, 0.2), CFrame = cf * CFrame.new(1.8, 3.4, -d / 2 - 0.3), Color = WARM_LIGHT, Material = Enum.Material.Neon, Transparency = 0.2 })
-	-- Toit à deux pentes (le côté haut d'un WedgePart est vers +Z).
-	local rh, rd = 2.6, d / 2 + 0.8
-	Props.part(m, { Name = "Roof", Size = Vector3.new(w + 1.6, rh, rd), CFrame = cf * CFrame.new(0, h + 0.6 + rh / 2, -rd / 2), Color = roofColor, Material = Enum.Material.Fabric }, "WedgePart")
-	Props.part(m, { Name = "Roof", Size = Vector3.new(w + 1.6, rh, rd), CFrame = cf * CFrame.new(0, h + 0.6 + rh / 2, rd / 2) * CFrame.Angles(0, math.pi, 0), Color = roofColor, Material = Enum.Material.Fabric }, "WedgePart")
-	local light = Instance.new("PointLight")
-	light.Color = WARM_LIGHT
-	light.Range = 10
-	light.Brightness = 0.8
-	light.Parent = m:FindFirstChild("Window")
-	return m
 end
 
 -- Auvent rayé (bandes alternées) au-dessus d'un comptoir : `cf` = centre du toit, largeur sur X.
@@ -293,33 +263,6 @@ function Props.lantern(parent: Instance, base: Vector3): Model
 	light.Brightness = 1.2
 	light.Shadows = true
 	light.Parent = glass
-	return m
-end
-
--- Barque amarrée, posée sur l'eau (cf = centre au niveau de l'eau, avant vers -Z).
-function Props.rowboat(parent: Instance, cf: CFrame): Model
-	local m = model(parent, "Rowboat")
-	local hull = Color3.fromRGB(235, 235, 225)
-	local stripe = Color3.fromRGB(40, 110, 170)
-	Props.part(m, { Name = "Bottom", Size = Vector3.new(3, 0.4, 8), CFrame = cf * CFrame.new(0, -0.3, 0), Color = DARK_WOOD, Material = Enum.Material.WoodPlanks })
-	for _, x in { -1.7, 1.7 } do
-		Props.part(m, { Name = "Side", Size = Vector3.new(0.4, 1.3, 8), CFrame = cf * CFrame.new(x, 0.35, 0), Color = hull, Material = Enum.Material.WoodPlanks })
-		Props.part(m, { Name = "Stripe", Size = Vector3.new(0.45, 0.3, 8), CFrame = cf * CFrame.new(x, 0.75, 0), Color = stripe, Material = Enum.Material.WoodPlanks })
-	end
-	Props.part(m, { Name = "Bow", Size = Vector3.new(2.6, 1.3, 1.2), CFrame = cf * CFrame.new(0, 0.35, -4.5), Color = hull, Material = Enum.Material.WoodPlanks })
-	Props.part(m, { Name = "BowTip", Size = Vector3.new(1.4, 1.3, 0.8), CFrame = cf * CFrame.new(0, 0.35, -5.4), Color = stripe, Material = Enum.Material.WoodPlanks })
-	Props.part(m, { Name = "Stern", Size = Vector3.new(3.8, 1.3, 0.4), CFrame = cf * CFrame.new(0, 0.35, 4.1), Color = stripe, Material = Enum.Material.WoodPlanks })
-	for _, z in { -1.5, 1.8 } do
-		Props.part(m, { Name = "Bench", Size = Vector3.new(3, 0.25, 0.9), CFrame = cf * CFrame.new(0, 0.6, z), Color = WOOD, Material = Enum.Material.WoodPlanks })
-	end
-	for _, x in { -1, 1 } do
-		Props.part(m, { Name = "Oar", Size = Vector3.new(0.2, 0.2, 6), CFrame = cf * CFrame.new(x * 0.6, 0.8, 0.5) * CFrame.Angles(0, x * 0.15, 0), Color = WOOD, Material = Enum.Material.Wood })
-	end
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.CanCollide = false
-		end
-	end
 	return m
 end
 

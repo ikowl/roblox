@@ -22,18 +22,18 @@ export type Preset = {
 }
 
 local PRESETS: { [string]: Preset } = {
-	-- Fin d'après-midi dorée, eau turquoise et claire.
+	-- Grand jour chaud et coloré : ciel bleu franc, lumière dorée, mer bleu profond (turquoise sur les hauts-fonds).
 	StarterBay = {
-		clockTime = 16.6,
-		brightness = 2.6,
-		ambient = Color3.fromRGB(85, 85, 100),
-		outdoorAmbient = Color3.fromRGB(150, 135, 125),
-		atmosphere = { density = 0.28, offset = 0.12, color = Color3.fromRGB(205, 175, 145), decay = Color3.fromRGB(105, 115, 155), glare = 0.45, haze = 1.4 },
-		bloom = { intensity = 0.55, size = 26, threshold = 1.5 },
-		sunRays = { intensity = 0.07, spread = 0.8 },
-		grade = { brightness = 0.02, contrast = 0.1, saturation = 0.18, tint = Color3.fromRGB(255, 247, 238) },
-		clouds = { cover = 0.55, density = 0.65, color = Color3.fromRGB(255, 245, 235) },
-		water = { color = Color3.fromRGB(28, 145, 160), transparency = 0.8, reflectance = 0.45, waveSize = 0.12, waveSpeed = 9 },
+		clockTime = 14.8,
+		brightness = 3,
+		ambient = Color3.fromRGB(118, 118, 140),
+		outdoorAmbient = Color3.fromRGB(165, 160, 160),
+		atmosphere = { density = 0.22, offset = 0.1, color = Color3.fromRGB(188, 214, 240), decay = Color3.fromRGB(110, 150, 210), glare = 0.3, haze = 0.9 },
+		bloom = { intensity = 0.45, size = 24, threshold = 1.6 },
+		sunRays = { intensity = 0.05, spread = 0.8 },
+		grade = { brightness = 0.02, contrast = 0.08, saturation = 0.3, tint = Color3.fromRGB(255, 248, 238) },
+		clouds = { cover = 0.45, density = 0.6, color = Color3.fromRGB(255, 248, 240) },
+		water = { color = Color3.fromRGB(14, 104, 196), transparency = 0.55, reflectance = 0.35, waveSize = 0.1, waveSpeed = 8 },
 	},
 	-- Coucher de soleil rose et orangé sur la grande île, eau turquoise.
 	Sunset = {
