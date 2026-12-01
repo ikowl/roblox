@@ -286,16 +286,17 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 		Text = "",
 	}, onClick)
 	local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
-	stroke.Color = BUTTON_STROKE
-	stroke.Transparency = 0
-	stroke.Thickness = BUTTON_STROKE_SIZE
-	b.TextScaled = false
-	-- Liseré intérieur de la couleur complémentaire du bouton (rouge -> bleu-vert, orange -> bleu...).
+	-- Cadre : contour foncé de la couleur du bouton (comme la maquette : brun sur orange, vert foncé sur vert).
 	local hue, sat, val = accent:ToHSV()
-	local contrast = Color3.fromHSV((hue + 0.5) % 1, math.clamp(sat, 0.5, 0.85), math.max(val, 0.9))
+	stroke.Color = Color3.fromHSV(hue, math.clamp(sat + 0.1, 0, 1), val * 0.32)
+	stroke.Transparency = 0
+	stroke.Thickness = BUTTON_STROKE_SIZE + 0.5
+	b.TextScaled = false
+	-- Liseré intérieur : version claire de la couleur du bouton.
+	local lighter = Color3.fromHSV(hue, math.clamp(sat * 0.55, 0, 1), math.min(val + 0.12, 1))
 	local rim = Kit.frame(b, { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1 })
 	Kit.corner(rim, 8)
-	Kit.stroke(rim, contrast, 3, 0)
+	Kit.stroke(rim, lighter, 2.5, 0.2)
 	local ico = Icons.create(b, icon, 70, true)
 	ico.Position = UDim2.new(0.5, -35, 0, 3)
 	-- Au survol, l'icône se soulève et pivote.
