@@ -112,7 +112,7 @@ function Dialog.init(gui: ScreenGui)
 		Position = if TOUCH_ONLY then UDim2.new(0, 12, 1, -24) else UDim2.new(0.5, 0, 1, -24),
 		Size = if TOUCH_ONLY then UDim2.new(1, -360, 0, 150) else UDim2.new(0.7, 0, 0, 150),
 		Visible = false,
-		ZIndex = 30,
+		ZIndex = 15,
 	})
 	Kit.new("UISizeConstraint", { MaxSize = Vector2.new(760, 150), MinSize = Vector2.new(420, 150), Parent = box })
 
