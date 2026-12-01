@@ -1,15 +1,13 @@
 ---
-type: tache
-date: AAAA-MM-JJ
+date: 
+agent: 
+pr: 
 ---
 
-# Titre qui décrit la fonctionnalité
+# Titre de la tâche
 
 ## Fait
-- Une ligne par point, sans code.
 
 ## Décisions prises
-- Décision et raison.
 
-## Reste à faire
-- Point non terminé ou non testé dans Studio.
+## Reste à faire / pour la tâche suivante
