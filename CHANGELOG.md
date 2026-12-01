@@ -2,7 +2,7 @@
 
 Une ligne par PR fusionnée, la plus récente en haut. Détail : `docs/Taches/`. PR 13, 14 et 16 : non listées comme fusionnées sur GitHub (regroupées dans d'autres PR).
 
-- PR 24 : modèles 3D low-poly des îles (kit généré en Python, `Art/ModelKit`), repli sur les blocs.
+- PR 24 : sol et nature en 3D low-poly (kit généré en Python, `Art/ModelKit`), bâtiments gardés en blocs.
 - PR 20 : sous-agents Claude Code et `CLAUDE.md` allégé.
 - PR 19 : habillage des menus Q, B, V, C et notifications illustrées (UI « Océan doré »).
 - PR 18 : pêche en un seul bouton (lancer, touche, combat maintenir/relâcher).

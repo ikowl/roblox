@@ -12,14 +12,14 @@ LowPoly.Palette = {
 	-- Roche violet-gris facettée
 	rock = { Color3.fromRGB(126, 112, 150), Color3.fromRGB(146, 132, 170), Color3.fromRGB(108, 98, 134), Color3.fromRGB(160, 148, 182) },
 	-- Herbe
-	grass = Color3.fromRGB(98, 184, 60),
-	grassLight = Color3.fromRGB(132, 204, 74),
-	grassDark = Color3.fromRGB(66, 148, 58),
+	grass = Color3.fromRGB(86, 202, 54),
+	grassLight = Color3.fromRGB(122, 220, 70),
+	grassDark = Color3.fromRGB(60, 170, 50),
 	-- Sable et terre
 	sand = Color3.fromRGB(242, 214, 150),
 	sandWarm = Color3.fromRGB(230, 192, 128),
 	sandWet = Color3.fromRGB(214, 180, 122),
-	dirt = Color3.fromRGB(208, 158, 100),
+	dirt = Color3.fromRGB(238, 212, 156),
 	seabed = Color3.fromRGB(236, 214, 160),
 	-- Feuillages
 	leaf = { Color3.fromRGB(84, 184, 70), Color3.fromRGB(58, 156, 66), Color3.fromRGB(122, 206, 78) },
@@ -104,7 +104,18 @@ function LowPoly.strip(parent: Instance, name: string, a: Vector3, b: Vector3, w
 	local mid = Vector3.new((a.X + b.X) / 2, topY - 0.05, (a.Z + b.Z) / 2)
 	local length = Vector2.new(b.X - a.X, b.Z - a.Z).Magnitude
 	local look = CFrame.lookAt(mid, Vector3.new(b.X, mid.Y, b.Z))
-	return LowPoly.part(parent, { Name = name, CFrame = look, Size = Vector3.new(width, 0.1, length), Color = color, Material = material or SMOOTH, CanCollide = solid == true, CastShadow = false })
+	local path = LowPoly.part(parent, { Name = name, CFrame = look, Size = Vector3.new(width, 0.1, length), Color = color, Material = material or SMOOTH, CanCollide = solid == true, CastShadow = false })
+	-- Chemin de terre : quelques dalles de pierre posées dessus (une tous les ~8 studs), comme sur la référence d'Arthur.
+	if color == P.dirt and width >= 3 then
+		local count = math.floor(length / 8)
+		for i = 1, count do
+			local t = (i - 0.5) / count
+			local side = if i % 2 == 0 then 1 else -1
+			local along = look * CFrame.new(side * width * 0.2, 0.07, (t - 0.5) * length * -1)
+			LowPoly.part(parent, { Name = "Slab", CFrame = along * CFrame.Angles(0, (i * 0.7) % 1, 0), Size = Vector3.new(1.5 + (i % 3) * 0.3, 0.08, 1.3 + (i % 2) * 0.4), Color = P.stone:Lerp(Color3.new(1, 1, 1), 0.15), CanCollide = false, CastShadow = false })
+		end
+	end
+	return path
 end
 
 -- Rocher facetté : trois blocs penchés et deux cales, sommet plus clair (5 pièces). `base` = point au sol.

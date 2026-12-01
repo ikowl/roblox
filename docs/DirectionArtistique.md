@@ -23,3 +23,7 @@ Images de référence d'Arthur : île tuto, île principale, coupe du lac en cou
 ## Captures
 - Captures : voir le dossier projet `captures-ile/` (ile_*.jpg).
 
+
+## Mise à jour 01/12 (soir)
+- Sol et nature : style des nouvelles références d'Arthur (herbe vert vif, chemins beige avec dalles de pierre, arbres en nuages, palmiers, rochers anguleux). Kit 3D : `docs/Savoir-faire/Kit-de-modeles-3d.md`.
+- Bâtiments, pontons, caisses : on garde l'ancien style en blocs.

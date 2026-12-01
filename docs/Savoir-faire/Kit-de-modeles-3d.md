@@ -6,6 +6,10 @@ fichiers: tools/meshgen/, assets/models/, src/shared/Art/ModelKit.luau, src/shar
 
 # Kit de vrais modèles 3D low-poly (générés en Python, importés une fois)
 
+## Décision d'Arthur (01/12)
+
+Sol et nature : nouveau style (kit 3D, herbe vert vif, chemins beige avec dalles de pierre). Bâtiments, pontons et caisses : on garde l'ancien style en blocs. Les modèles de bâtiments existent dans `models.py` mais sont archivés (`ARCHIVED`, non exportés ; `MESHGEN_ALL=1` pour les réexporter). Le kit exporté compte donc 17 modèles de nature et d'éclairage (5 451 triangles).
+
 ## Résultat attendu
 
 24 modèles d'après les images de référence d'Arthur du 01/12 (ponton à cordes, restaurant japonais, cabane de pêcheur, arbres en nuages) : arbres (feuillu teinté vert/rose/orange, sapin, palmier), 3 rochers dont un moussu, buisson, hibiscus, lampadaire, guirlande de lanternes, cristaux (bleus, violets, mixtes), 2 coraux, algues, nénuphar, tronçon et bout de ponton, panneau de classement, caisses/tonneaux, cabane de pêcheur, cabane du tuto, restaurant japonais (12 000 triangles en tout), à la place des empilements de blocs. Sans le kit importé, le jeu retombe sur les blocs (rien ne casse).

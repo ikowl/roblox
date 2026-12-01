@@ -660,6 +660,11 @@ def crates_props():
     return {"crates": (cr, C["crate"], "Wood", None), "barrels": (ba, C["barrel"], "Wood", None)}
 
 
+# Modèles gardés en archive (non exportés) : décision d'Arthur du 01/12, bâtiments et pontons restent en blocs (ancien style).
+# Mettre MESHGEN_ALL=1 pour les exporter quand même.
+ARCHIVED = {"Cabin", "RestaurantShell", "DockSection", "DockEnd", "FishShack", "SignBoard", "Crates"}
+
+
 def build_all():
     MODELS.clear()
     reg("TreeRound", "Feuillu : tronc, 4 touffes de feuillage (teinte au choix)", **tree_round())
@@ -685,4 +690,9 @@ def build_all():
     reg("FishShack", "Cabane de pêcheur rapiécée", **fish_shack())
     reg("Cabin", "Cabane en bois de l'île du tutoriel", **cabin())
     reg("RestaurantShell", "Coque du restaurant de terrain (24 x 18)", **restaurant_shell())
+    import os
+    if not os.environ.get("MESHGEN_ALL"):
+        for k in list(MODELS):
+            if k in ARCHIVED:
+                del MODELS[k]
     return MODELS

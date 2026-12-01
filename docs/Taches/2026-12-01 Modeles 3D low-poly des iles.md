@@ -13,6 +13,8 @@ pr: claude/project-thread-mlt3x8 (suite de la PR 22)
 - Collisions, lumières, fumée, comptoir, enseigne, terrasse : inchangés (contrats gameplay conservés).
 - Aperçus : `captures-ile/kit_*.jpg`.
 
+- Décision d'Arthur : sol et nature en nouveau style, bâtiments et pontons en ancien style : modèles de bâtiments archivés (non exportés), herbe plus vive, chemins beige avec dalles de pierre.
+
 ## Reste à faire
 
 - Importer `assets/models/AbyssesKit.obj` dans Studio puis le déplacer dans `ReplicatedStorage.ModelKit` (voir `docs/Savoir-faire/Kit-de-modeles-3d.md`), puis un test Studio (un seul à la fois, après le fil UI).
