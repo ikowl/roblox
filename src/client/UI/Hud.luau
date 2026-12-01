@@ -52,6 +52,8 @@ local shownLevel = 0
 local pill: Frame
 local fishLabel: TextLabel
 local COIN_SIZE = 36
+local BUTTON_STROKE = Color3.new(1, 1, 1) -- contour blanc fin des boutons de menu
+local BUTTON_STROKE_SIZE = 2.5
 
 local rareRevealToken = 0
 
@@ -225,12 +227,12 @@ local function buildMenuHolder()
 		AnchorPoint = if TOUCH_ONLY then Vector2.new(1, 0) else Vector2.new(0, 0),
 		-- Sur téléphone, on décale la colonne vers la gauche : le bouton de saut de Roblox occupe le coin bas droit.
 		Position = if TOUCH_ONLY then UDim2.new(1, -175, 0, 250) else UDim2.fromOffset(12, 130),
-		Size = UDim2.fromOffset(184, 440),
+		Size = UDim2.fromOffset(190, 500),
 		BackgroundTransparency = 1,
 	})
 	Kit.new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(86, 112),
-		CellPadding = UDim2.fromOffset(8, 4),
+		CellSize = UDim2.fromOffset(80, 106),
+		CellPadding = UDim2.fromOffset(22, 10),
 		FillDirectionMaxCells = 2,
 		HorizontalAlignment = if TOUCH_ONLY then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left,
 		SortOrder = Enum.SortOrder.LayoutOrder,
@@ -273,35 +275,40 @@ end
 -- Ajoute un bouton de menu à droite de l'écran. `icon` est un nom d'Icons.luau.
 function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: string?, accent: Color3, onClick: () -> ()): TextButton
 	local base = accent:Lerp(Color3.new(1, 1, 1), 0.1)
-	local b = Kit.button(menuHolder, {
+	-- Chaque bouton est dans une case de la grille : cases espacées, bouton un peu plus petit.
+	local cell = Kit.frame(menuHolder, { Name = `{id}Cell`, BackgroundTransparency = 1, LayoutOrder = #menuHolder:GetChildren() })
+	local b = Kit.button(cell, {
 		Name = id,
-		Size = UDim2.fromOffset(86, 86),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(80, 80),
 		BackgroundColor3 = base,
 		Text = "",
-		LayoutOrder = #menuHolder:GetChildren(),
 	}, onClick)
 	local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
-	stroke.Color = Color3.fromRGB(20, 30, 60)
+	stroke.Color = BUTTON_STROKE
 	stroke.Transparency = 0
-	stroke.Thickness = 3.5
+	stroke.Thickness = BUTTON_STROKE_SIZE
 	b.TextScaled = false
-	-- Liseré clair intérieur : le bord « bonbon » des boutons de la maquette.
+	-- Liseré intérieur de la couleur complémentaire du bouton (rouge -> bleu-vert, orange -> bleu...).
+	local hue, sat, val = accent:ToHSV()
+	local contrast = Color3.fromHSV((hue + 0.5) % 1, math.clamp(sat, 0.5, 0.85), math.max(val, 0.9))
 	local rim = Kit.frame(b, { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1 })
 	Kit.corner(rim, 8)
-	Kit.stroke(rim, Color3.new(1, 1, 1), 2, 0.55)
-	local ico = Icons.create(b, icon, 78, true)
-	ico.Position = UDim2.new(0.5, -39, 0, 4)
+	Kit.stroke(rim, contrast, 3, 0)
+	local ico = Icons.create(b, icon, 70, true)
+	ico.Position = UDim2.new(0.5, -35, 0, 3)
 	-- Au survol, l'icône se soulève et pivote.
 	b.MouseEnter:Connect(function()
-		TweenService:Create(ico, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -39, 0, 0), Rotation = -6 }):Play()
+		TweenService:Create(ico, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -35, 0, -1), Rotation = -6 }):Play()
 	end)
 	b.MouseLeave:Connect(function()
-		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -39, 0, 4), Rotation = 0 }):Play()
+		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -35, 0, 3), Rotation = 0 }):Play()
 	end)
 	-- Libellé sous le bouton, sur une petite planche de bois.
 	local plank = Kit.wood(b, {
 		Name = "LabelPlank",
-		Position = UDim2.fromOffset(-4, 88),
+		Position = UDim2.fromOffset(-4, 84),
 		Size = UDim2.new(1, 8, 0, 20),
 	}, true)
 	Kit.corner(plank, 6)
@@ -381,9 +388,9 @@ end
 -- Fait clignoter le contour d'un bouton de menu (tutoriel). nil : arrête.
 function Hud.setHighlight(id: string?)
 	if highlightStroke then
-		highlightStroke.Color = Color3.new(0, 0, 0)
-		highlightStroke.Transparency = 0.55
-		highlightStroke.Thickness = 2
+		highlightStroke.Color = BUTTON_STROKE
+		highlightStroke.Transparency = 0
+		highlightStroke.Thickness = BUTTON_STROKE_SIZE
 		highlightStroke = nil
 	end
 	local b = id and menuButtons[id]

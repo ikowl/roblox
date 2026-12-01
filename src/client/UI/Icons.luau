@@ -285,7 +285,7 @@ function Icons.create(parent: Instance, name: string, size: number?, sticker: bo
 				ScaleType = Enum.ScaleType.Fit,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(0.5, offset.X, 0.5, offset.Y),
-				Size = UDim2.new(1, if sticker then -10 else 0, 1, if sticker then -10 else 0),
+				Size = UDim2.new(1, if sticker then -8 else 0, 1, if sticker then -8 else 0),
 				ZIndex = z,
 				Parent = root,
 			})
@@ -294,10 +294,10 @@ function Icons.create(parent: Instance, name: string, size: number?, sticker: bo
 		if sticker then
 			-- Ombre portée, puis contour : copies sombres décalées dans 8 directions.
 			local dark = Color3.fromRGB(16, 22, 44)
-			layer(Vector2.new(0, 6), Color3.new(0, 0, 0), 1).ImageTransparency = 0.6
+			layer(Vector2.new(0, 4), Color3.new(0, 0, 0), 1).ImageTransparency = 0.6
 			for i = 0, 7 do
 				local a = i * math.pi / 4
-				layer(Vector2.new(math.cos(a) * 4, math.sin(a) * 4), dark, 2)
+				layer(Vector2.new(math.cos(a) * 3, math.sin(a) * 3), dark, 2)
 			end
 		end
 		layer(Vector2.zero, nil, 3)
