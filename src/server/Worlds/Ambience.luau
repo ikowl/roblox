@@ -35,7 +35,21 @@ local PRESETS: { [string]: Preset } = {
 		clouds = { cover = 0.45, density = 0.6, color = Color3.fromRGB(255, 248, 240) },
 		water = { color = Color3.fromRGB(14, 104, 196), transparency = 0.55, reflectance = 0.35, waveSize = 0.1, waveSpeed = 8 },
 	},
-	-- Coucher de soleil rose et orangé sur la grande île, eau turquoise.
+	-- Grande île : belle journée lumineuse, ciel bleu franc et couleurs très saturées (herbe vive, lac bleu, arbres roses et orange).
+	-- Appliquée par Worlds/Island seulement quand l'île est le point d'arrivée (Plots.spawnOnNewIsland), pour ne pas changer la Baie.
+	Island = {
+		clockTime = 13.6,
+		brightness = 3.1,
+		ambient = Color3.fromRGB(128, 132, 152),
+		outdoorAmbient = Color3.fromRGB(176, 174, 172),
+		atmosphere = { density = 0.2, offset = 0.12, color = Color3.fromRGB(184, 214, 244), decay = Color3.fromRGB(104, 150, 214), glare = 0.25, haze = 0.7 },
+		bloom = { intensity = 0.4, size = 24, threshold = 1.6 },
+		sunRays = { intensity = 0.06, spread = 0.8 },
+		grade = { brightness = 0.02, contrast = 0.1, saturation = 0.4, tint = Color3.fromRGB(255, 250, 240) },
+		clouds = { cover = 0.4, density = 0.55, color = Color3.fromRGB(255, 252, 248) },
+		water = { color = Color3.fromRGB(20, 128, 210), transparency = 0.55, reflectance = 0.35, waveSize = 0.1, waveSpeed = 8 },
+	},
+	-- Coucher de soleil rose et orangé, eau turquoise (disponible, plus utilisé par la grande île).
 	Sunset = {
 		clockTime = 17.5,
 		brightness = 2.9,

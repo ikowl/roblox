@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FishArt = require(ReplicatedStorage:WaitForChild("Shared").Art.FishArt)
+local IslandArt = require(ReplicatedStorage:WaitForChild("Shared").Art.IslandArt)
 
 local Props = {}
 
@@ -40,37 +41,6 @@ local function column(parent: Instance, center: Vector3, height: number, diamete
 	p.Size = Vector3.new(height, diameter, diameter)
 	p.CFrame = CFrame.new(center) * CFrame.Angles(0, 0, math.rad(90))
 	return p
-end
-
-local function voxelPalm(parent: Instance, base: Vector3, height: number, lean: Vector3): Model
-	local m = model(parent, "Palm")
-	local segments = math.max(3, math.floor(height / 1.6))
-	local top = base
-	for i = 0, segments - 1 do
-		local t = i / segments
-		local center = base + Vector3.new(0, 0.8 + i * 1.6, 0) + lean * (t * t)
-		Props.part(m, {
-			Name = "Trunk",
-			Size = Vector3.new(1.3 - t * 0.4, 1.7, 1.3 - t * 0.4),
-			CFrame = CFrame.new(center) * CFrame.Angles(0, i * 0.5, 0),
-			Color = if i % 2 == 0 then Color3.fromRGB(150, 110, 70) else Color3.fromRGB(125, 90, 58),
-			Material = Enum.Material.Wood,
-		})
-		top = center + Vector3.new(0, 0.8, 0)
-	end
-	local leafColors = { Color3.fromRGB(70, 160, 60), Color3.fromRGB(55, 135, 50) }
-	for i = 0, 6 do
-		local root = CFrame.new(top) * CFrame.Angles(0, i * (2 * math.pi / 7) + lean.X, 0) * CFrame.Angles(math.rad(-12), 0, 0)
-		local color = leafColors[i % 2 + 1]
-		Props.part(m, { Name = "Leaf", Size = Vector3.new(1.8, 0.3, 3.6), CFrame = root * CFrame.new(0, 0, -1.8), Color = color, Material = Enum.Material.Grass, CanCollide = false })
-		Props.part(m, { Name = "LeafTip", Size = Vector3.new(1.2, 0.25, 3), CFrame = root * CFrame.new(0, 0, -3.6) * CFrame.Angles(math.rad(-38), 0, 0) * CFrame.new(0, 0, -1.4), Color = color, Material = Enum.Material.Grass, CanCollide = false })
-	end
-	for i = 0, 2 do
-		local a = i * 2.1
-		local p = Props.part(m, { Name = "Coconut", Size = Vector3.new(0.8, 0.8, 0.8), Position = top + Vector3.new(math.cos(a) * 0.7, -0.7, math.sin(a) * 0.7), Color = Color3.fromRGB(90, 60, 35) }) :: Part
-		p.Shape = Enum.PartType.Ball
-	end
-	return m
 end
 
 -- Phare rayé rouge et blanc. Sa lampe est éteinte : c'est l'histoire du Vieux Brochet.
@@ -131,13 +101,12 @@ local function assetModel(parent: Instance, assetName: string, name: string, bas
 	return m
 end
 
-local PALM_VARIANTS = { "Palm_A", "Palm_B", "Palm_C" }
 local LIGHTHOUSE_HEIGHT = 30 -- hauteur d'art du phare 3D
 
+-- Palmier low-poly coloré (Art/IslandArt.palm). `lean` : sens de l'inclinaison du tronc (seule sa direction compte).
 function Props.palm(parent: Instance, base: Vector3, height: number, lean: Vector3): Model
-	local key = math.floor(base.X * 7 + base.Z * 13)
-	local asset = assetModel(parent, PALM_VARIANTS[key % 3 + 1], "Palm", base, height, (key % 628) / 100)
-	return asset or voxelPalm(parent, base, height, lean)
+	local yaw = if lean.Magnitude > 0.01 then math.atan2(lean.Z, lean.X) else 0
+	return IslandArt.palm(parent, base, height, yaw, math.floor(base.X * 7 + base.Z * 13))
 end
 
 function Props.lighthouse(parent: Instance, base: Vector3, facing: Vector3): Model
@@ -251,7 +220,7 @@ function Props.crate(parent: Instance, base: Vector3, size: number?, turn: numbe
 	})
 end
 
--- Lanterne sur poteau, avec une vraie lumière chaude.
+-- Lanterne sur poteau, avec une vraie lumière chaude (sans ombres : léger). Pour beaucoup de lanternes, préférer IslandArt.lantern (sans lumière).
 function Props.lantern(parent: Instance, base: Vector3): Model
 	local m = model(parent, "Lantern")
 	Props.part(m, { Name = "Pole", Size = Vector3.new(0.35, 4.5, 0.35), Position = base + Vector3.new(0, 2.25, 0), Color = DARK_WOOD, Material = Enum.Material.Wood })
@@ -261,7 +230,7 @@ function Props.lantern(parent: Instance, base: Vector3): Model
 	light.Color = WARM_LIGHT
 	light.Range = 16
 	light.Brightness = 1.2
-	light.Shadows = true
+	light.Shadows = false
 	light.Parent = glass
 	return m
 end
@@ -284,7 +253,7 @@ function Props.campfire(parent: Instance, base: Vector3): Model
 	light.Color = Color3.fromRGB(255, 150, 70)
 	light.Range = 18
 	light.Brightness = 1.6
-	light.Shadows = true
+	light.Shadows = false
 	light.Parent = core
 	return m
 end

@@ -120,7 +120,8 @@ end
 
 -- Masse de falaise : un grand bloc, une dalle et une épaule penchées, un bonnet d'herbe sur le dessus.
 -- `cf` = centre de la base (au sol ou plus bas), hauteur totale `height`. Renvoie le CFrame du dessus (pour y poser un arbre).
-function LowPoly.cliff(parent: Instance, cf: CFrame, width: number, height: number, depth: number, seed: number): CFrame
+-- `capColor` : couleur du dessus en roche (montagnes hautes) à la place du bonnet d'herbe.
+function LowPoly.cliff(parent: Instance, cf: CFrame, width: number, height: number, depth: number, seed: number, capColor: Color3?): CFrame
 	local m = model(parent, "Cliff")
 	local rng = Random.new(seed)
 	local c = P.rock
@@ -128,7 +129,11 @@ function LowPoly.cliff(parent: Instance, cf: CFrame, width: number, height: numb
 	block(m, "Cliff", cf * CFrame.new(0, (height - 0.5) / 2, 0), Vector3.new(width, height - 0.5, depth), c[k], Enum.Material.Rock, true)
 	block(m, "Slab", cf * CFrame.new(rng:NextNumber(-2, 2), height * 0.3, -depth * 0.5) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.18, 0.18)), Vector3.new(width * 0.6, height * 0.55, depth * 0.5), c[k % #c + 1], Enum.Material.Rock, true)
 	block(m, "Shoulder", cf * CFrame.new(width * 0.38 * (if k % 2 == 0 then 1 else -1), height * 0.22, depth * 0.1) * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0), Vector3.new(width * 0.4, height * 0.45, depth * 0.8), c[(k + 1) % #c + 1], Enum.Material.Rock, true)
-	block(m, "Cap", cf * CFrame.new(0, height - 0.25, 0), Vector3.new(width - 0.9, 0.5, depth - 0.9), if k % 2 == 0 then P.grass else P.grassLight, Enum.Material.Grass, true)
+	if capColor then
+		block(m, "Cap", cf * CFrame.new(0, height - 0.25, 0), Vector3.new(width - 0.9, 0.5, depth - 0.9), capColor, Enum.Material.Rock, true)
+	else
+		block(m, "Cap", cf * CFrame.new(0, height - 0.25, 0), Vector3.new(width - 0.9, 0.5, depth - 0.9), if k % 2 == 0 then P.grass else P.grassLight, Enum.Material.Grass, true)
+	end
 	return cf * CFrame.new(0, height, 0)
 end
 

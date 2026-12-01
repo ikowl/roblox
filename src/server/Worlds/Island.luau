@@ -1,397 +1,670 @@
 --!strict
--- Grande île d'Abysses, d'après l'image de référence d'Arthur (30/11) : place ronde avec fontaine au centre,
--- colline avec cascade et phare au nord, 14 terrains personnels en arc face à la mer, plages, rochers, palmiers.
--- Construite à l'écart de la Baie des débuts (Data/Plots : island.center) pour ne pas casser le tutoriel.
--- On y va par le prompt « Embarquer » posé sur le sable de la Baie, ou par le spawn si Plots.spawnOnNewIsland.
--- Si un modèle « Island » existe déjà dans Workspace, on ne construit rien.
+-- Grande île d'Abysses, reconstruite en low-poly 3D coloré (palette et éléments : Art/LowPoly et Art/IslandArt ;
+-- méthode « disques » : docs/Savoir-faire/Ile-low-poly-en-disques.md). Île ovale vue du dessus :
+--   - au centre, un grand lac rond en anneaux de bleus (clair au bord, foncé au centre), des nénuphars, un fond en gradins
+--     (plateaux de sable puis de pierre, de plus en plus sombres) avec épaves, coffres, algues, coraux et cristaux ;
+--   - 8 pontons en planches qui avancent dans le lac (S, SE, E, NE, N, NO, O, SO), un terrain de joueur par ponton
+--     (Worlds/Plot : restaurant en bois chaleureux, jardin, ferme à poissons) ;
+--   - au nord, des montagnes rocheuses facettées, une cascade qui tombe dans un ruisseau jusqu'au lac, et le grand hall
+--     de bois (futur lieu commun et boutiques) au pied ; à l'est du hall, les trois classements ;
+--   - au sud, des plages de sable avec palmiers, parasols et bancs ; partout, une plaine d'herbe vive, des chemins de terre
+--     courbes, des arbres variés (feuillus verts, roses, orange, rouges, sapins), des buissons fleuris et des rochers.
+-- Le sol n'est PAS du Terrain : des disques empilés à des hauteurs exactes (herbe 2,0). Le Terrain ne sert qu'à la mer
+-- (autour de l'île) et à ses hauts-fonds. Le lac est un trou rond dans le sol : un fond en gradins en parts, de l'eau faite de
+-- disques transparents, et un sol invisible à 1 stud sous la surface pour qu'on y patauge sans se noyer.
+-- Coût : environ 2000 pièces (affichées au démarrage), 10 lumières sans ombres, 2 émetteurs de particules, 11 tweens.
+--
+-- Contrats (voir docs/Interfaces.md) :
+--   Workspace.Island (modèle) > Plots > Plot{N} (PlotService) ; Leaderboards (tag LeaderboardBoard) ; ReservedLots (tags
+--   ShopLot et NpcLot) ; IslandSpawn (SpawnLocation, actif si Plots.spawnOnNewIsland) ; Workspace.BoardingPoint (prompt « Embarquer »
+--   posé sur la plage de la Baie des débuts, avec le tag BoardingPoint).
+-- Island.start() détruit d'abord tout Workspace.Island et Workspace.BoardingPoint hérités du place, puis reconstruit.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-local Plots = require(ReplicatedStorage:WaitForChild("Shared").Data.Plots)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Plots = require(Shared.Data.Plots)
+local LowPoly = require(Shared.Art.LowPoly)
+local IslandArt = require(Shared.Art.IslandArt)
 local Ambience = require(script.Parent.Ambience)
 local Leaderboards = require(script.Parent.Leaderboards)
 local Plot = require(script.Parent.Plot)
-local Props = require(script.Parent.Props)
 
 local Island = {}
 
-local PAVING = Color3.fromRGB(214, 168, 140)
-local PAVING_EDGE = Color3.fromRGB(184, 140, 116)
-local PATH = Color3.fromRGB(222, 206, 184)
-local DIRT = Color3.fromRGB(222, 178, 122)
--- Palette de la référence TikTok d'Arthur : herbe vert vif et arbres ronds roses, orange, jaunes, rouges.
-local CANOPY_COLORS = {
-	Color3.fromRGB(255, 160, 195), -- cerisier
-	Color3.fromRGB(255, 130, 175),
-	Color3.fromRGB(245, 150, 55), -- orange
-	Color3.fromRGB(240, 205, 70), -- jaune
-	Color3.fromRGB(215, 70, 50), -- rouge
-	Color3.fromRGB(110, 200, 70), -- vert
-}
+local P = LowPoly.Palette
+local CENTER = Plots.island.center
+local GROUND = Plots.island.groundY
+local SEA_Y = Plots.island.waterLevel
+local EL = Plots.island.ellipse
+local LAKE_R = Plots.lake.radius
+local LAKE_Y = Plots.lake.surfaceY
+local PATH_R = Plots.ring.pathRadius
+local HALL = Plots.hall
+local PLAZA = Plots.forecourt
+local FALL = Plots.waterfall
+local TAU = math.pi * 2
 
-local center = Plots.island.center
-local groundY = Plots.island.groundY
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Outils
 
--- Point de l'île à (angle en degrés, distance du centre), à la hauteur `y` (sol par défaut).
-local function at(angleDeg: number, dist: number, y: number?): Vector3
+-- Point de l'île (repère de l'île : origine au centre du lac) converti en position du monde.
+local function V(x: number, y: number, z: number): Vector3
+	return CENTER + Vector3.new(x, y, z)
+end
+
+local function folder(parent: Instance, name: string): Folder
+	local f = Instance.new("Folder")
+	f.Name = name
+	f.Parent = parent
+	return f
+end
+
+local function part(parent: Instance, props: { [string]: any }): Part
+	return LowPoly.part(parent, props) :: Part
+end
+
+-- Disque dont le dessus est à topY, centré en (x, z) dans le repère de l'île.
+local function disc(parent: Instance, name: string, x: number, z: number, radius: number, topY: number, thickness: number, color: Color3, material: Enum.Material?, solid: boolean?): BasePart
+	return LowPoly.disc(parent, name, CENTER.X + x, CENTER.Z + z, radius, topY, thickness, color, material, solid)
+end
+
+-- Point de l'ovale de l'île à l'angle `angle` (radians), à l'échelle `k` (1 = le bord de l'île).
+local function ellipsePoint(angle: number, k: number): (number, number)
+	return EL.x + math.cos(angle) * EL.rx * k, EL.z + math.sin(angle) * EL.rz * k
+end
+
+-- Échelle de l'ovale où se trouve le point (0 = centre de l'ovale, 1 = bord de l'île).
+local function ellipseK(x: number, z: number): number
+	local dx, dz = (x - EL.x) / EL.rx, (z - EL.z) / EL.rz
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+local function polar(angleDeg: number, dist: number): (number, number)
 	local a = math.rad(angleDeg)
-	return center + Vector3.new(math.cos(a) * dist, y or groundY, math.sin(a) * dist)
+	return math.cos(a) * dist, math.sin(a) * dist
 end
 
-local function terrainHeight(x: number, z: number, fallback: number): number
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { Workspace.Terrain }
-	local hit = Workspace:Raycast(Vector3.new(x, 120, z), Vector3.new(0, -240, 0), params)
-	return if hit then hit.Position.Y else fallback
+local function distToSegment(p: Vector2, a: Vector2, b: Vector2): number
+	local ab = b - a
+	local t = math.clamp((p - a):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+	return (p - (a + ab * t)).Magnitude
 end
 
--- Vrai si l'angle (degrés) est dans l'axe d'un ponton : on n'y met ni rocher, ni dune, ni palmier.
-local function nearPlotAxis(angle: number, margin: number): boolean
-	for slot = 0, Plots.slotCount - 1 do
-		local plotAngle = Plots.ring.firstAngleDeg + slot * Plots.ring.stepDeg
-		if math.abs(((angle - plotAngle + 180) % 360) - 180) < margin then
+-- Emprise des terrains (pelouse, couloir du ponton, ferme) dans le repère local d'un terrain, avec une marge.
+local origins: { CFrame } = {}
+for slot = 1, Plots.slotCount do
+	origins[slot] = Plots.slotCFrame(slot)
+end
+
+local function inPlots(x: number, z: number, margin: number): boolean
+	local layout = Plots.layout
+	local padX = Plots.size.width / 2 + 2 + margin
+	local padZ0 = layout.pad.z - layout.pad.depth / 2 - 1 - margin
+	local padZ1 = layout.pad.z + layout.pad.depth / 2 + 1 + margin
+	local pierX = layout.pier.width / 2 + 2 + margin
+	local pierZ = layout.pier.startZ - layout.pier.length - 4 - margin
+	local f = layout.fishFarm
+	local world = V(x, GROUND, z)
+	for _, origin in origins do
+		local p = origin:PointToObjectSpace(world)
+		if math.abs(p.X) <= padX and p.Z >= padZ0 and p.Z <= padZ1 then
+			return true
+		end
+		if math.abs(p.X) <= pierX and p.Z >= pierZ and p.Z < padZ0 then
+			return true
+		end
+		if math.abs(p.X - f.x) <= f.width / 2 + 2 + margin and p.Z >= f.startZ - f.length - 2 - margin and p.Z <= f.startZ + 2 + margin then
 			return true
 		end
 	end
 	return false
 end
 
--- Attend que le Terrain soit lisible par raycast (il ne l'est pas tout de suite après un Fill).
-local function waitForTerrain(x: number, z: number)
-	for _ = 1, 20 do
-		local params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Include
-		params.FilterDescendantsInstances = { Workspace.Terrain }
-		if Workspace:Raycast(Vector3.new(x, 120, z), Vector3.new(0, -240, 0), params) then
-			return
-		end
-		task.wait(0.25)
-	end
+-- Rectangles réservés (centre x, z, demi-largeur, demi-profondeur) : hall et son porche, boutiques, classements.
+local reservedRects: { { number } } = {
+	{ HALL.x, HALL.z + 4, HALL.width / 2 + 4, HALL.depth / 2 + 10 },
+}
+for _, lot in Plots.reserved.shops do
+	table.insert(reservedRects, { lot.x, lot.z, (lot.width or 24) / 2, (lot.depth or 20) / 2 })
+end
+for _, board in Plots.boards do
+	table.insert(reservedRects, { board.x, board.z, 8.5, 3 })
 end
 
--- Le Terrain de Roblox aligne les surfaces sur des voxels de 4 studs, avec un décalage : mesuré sur
--- Studio, un cylindre de 8 studs d'épaisseur dont le sommet demandé est entre -3 et 0 donne une
--- surface à y = 2 (= groundY), et un sommet demandé à -4 donne une surface à y = -2 (sous l'eau).
--- On garde donc des cylindres de 8 studs : jamais d'épaisseur de 3 ou 12 (surface fausse, herbe absente).
-local function buildTerrain(): (Vector3, number)
+-- Segments de chemins posés (pour garder les arbres à distance) : remplis par buildPaths.
+local pathSegments: { { Vector2 } } = {}
+
+local function nearPaths(x: number, z: number, dist: number): boolean
+	local p = Vector2.new(x, z)
+	for _, seg in pathSegments do
+		if distToSegment(p, seg[1], seg[2]) < dist then
+			return true
+		end
+	end
+	local pts = Plots.stream
+	for i = 1, #pts - 1 do
+		if distToSegment(p, Vector2.new(pts[i][1], pts[i][2]), Vector2.new(pts[i + 1][1], pts[i + 1][2])) < dist + 3 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Vrai si (x, z) est un endroit à garder libre d'arbres et de buissons.
+local function blocked(x: number, z: number, margin: number): boolean
+	if Vector2.new(x, z).Magnitude < LAKE_R + 16 + margin then
+		return true
+	end
+	local k = ellipseK(x, z)
+	if k > 0.9 or (k > 0.7 and z < -100) then
+		return true
+	end
+	if inPlots(x, z, 8 + margin) then
+		return true
+	end
+	for _, r in reservedRects do
+		if math.abs(x - r[1]) < r[3] + 4 + margin and math.abs(z - r[2]) < r[4] + 4 + margin then
+			return true
+		end
+	end
+	if Vector2.new(x - PLAZA.x, z - PLAZA.z).Magnitude < PLAZA.radius + 4 then
+		return true
+	end
+	return nearPaths(x, z, 5 + margin)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Mer et hauts-fonds (Terrain)
+
+local function buildSea()
 	local terrain = Workspace.Terrain
-	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(118, 204, 52))
-	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(240, 222, 168))
-	local waterY = Plots.island.waterLevel
-	local sea = Plots.island.seaSize
-	local r = Plots.island.radius
-	terrain:FillBlock(CFrame.new(center + Vector3.new(0, waterY - 10, 0)), Vector3.new(sea, 20, sea), Enum.Material.Water)
-	terrain:FillBlock(CFrame.new(center + Vector3.new(0, -24, 0)), Vector3.new(sea, 8, sea), Enum.Material.Sand)
-	-- Haut-fond (surface -2, sous l'eau), plage et pelouse (surface 2).
-	terrain:FillCylinder(CFrame.new(center + Vector3.new(0, -8, 0)), 8, r + 24, Enum.Material.Sand)
-	terrain:FillCylinder(CFrame.new(center + Vector3.new(0, -5, 0)), 8, r, Enum.Material.Sand)
-	terrain:FillCylinder(CFrame.new(center + Vector3.new(0, -5, 0)), 8, r - 14, Enum.Material.Grass)
-
-	-- Colline du nord : grosse butte d'herbe, flancs de roche, sommet pour le phare.
-	local hill = Plots.hill
-	local hc = at(hill.angleDeg, hill.dist, 0)
-	terrain:FillBall(Vector3.new(hc.X, groundY + hill.rise - hill.radius, hc.Z), hill.radius, Enum.Material.Grass)
-	local rng = Random.new(11)
-	for i = 1, 14 do
-		local a = rng:NextNumber(0, math.pi * 2)
-		local d = rng:NextNumber(hill.radius * 0.3, hill.radius * 0.6)
-		local size = rng:NextNumber(5, 9)
-		local y = groundY + rng:NextNumber(1, hill.rise - 8)
-		terrain:FillBall(Vector3.new(hc.X + math.cos(a) * d, y, hc.Z + math.sin(a) * d), size, Enum.Material.Rock)
+	local size = Plots.island.seaSize
+	-- On repart d'une zone vide : un ancien relief de l'île (collines, fosses de ferme) ne doit pas rester.
+	terrain:FillBlock(CFrame.new(V(0, 20, 0)), Vector3.new(size, 120, size), Enum.Material.Air)
+	terrain:SetMaterialColor(Enum.Material.Sand, P.seabed)
+	terrain:FillBlock(CFrame.new(V(0, SEA_Y - 10, 0)), Vector3.new(size, 20, size), Enum.Material.Water)
+	terrain:FillBlock(CFrame.new(V(0, -24, 0)), Vector3.new(size, 8, size), Enum.Material.Sand)
+	-- Hauts-fonds de sable en trois marches autour de l'île (dessus à -2, -3,5 puis -7) : turquoise sous l'eau claire.
+	-- (Le Terrain aligne ses surfaces sur des voxels de 4 studs : on garde des cylindres de 12 studs d'épaisseur.)
+	local n = 36
+	for i = 0, n - 1 do
+		local a = i / n * TAU
+		local x1, z1 = ellipsePoint(a, 1.0)
+		local x2, z2 = ellipsePoint(a, 1.1)
+		local x3, z3 = ellipsePoint(a, 1.2)
+		terrain:FillCylinder(CFrame.new(V(x3, -13, z3)), 12, 40, Enum.Material.Sand)
+		terrain:FillCylinder(CFrame.new(V(x2, -9.5, z2)), 12, 46, Enum.Material.Sand)
+		terrain:FillCylinder(CFrame.new(V(x1, -8, z1)), 12, 52, Enum.Material.Sand)
 	end
-	-- Rochers et dunes au rivage, et gros rochers dans l'eau (tirage fixe : décor identique à chaque lancement).
-	for i = 1, 46 do
-		local a = rng:NextNumber(0, math.pi * 2)
-		local d = rng:NextNumber(r - 4, r + 30)
-		local y = if d > r + 8 then rng:NextNumber(-2, 1) else rng:NextNumber(-3, 0)
-		if not nearPlotAxis(math.deg(a), 10) then
-			terrain:FillBall(center + Vector3.new(math.cos(a) * d, y, math.sin(a) * d), rng:NextNumber(3, 7), if i % 3 == 0 then Enum.Material.Sand else Enum.Material.Rock)
+	-- Le lac est un trou : pas d'eau de mer dedans (son eau et son fond sont faits de parts).
+	terrain:FillCylinder(CFrame.new(V(0, -7, 0)), 28, LAKE_R + 4, Enum.Material.Air)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Sol : disques de herbe, de sable, anneaux autour du lac
+
+local function buildGround(model: Model)
+	local g = folder(model, "Ground")
+	local count = 0
+	-- Sol plein : léger décalage de hauteur d'un disque à l'autre (0,004) pour éviter le scintillement des dessus qui se chevauchent.
+	local function land(name: string, x: number, z: number, radius: number, top: number, color: Color3, material: Enum.Material)
+		count += 1
+		disc(g, name, x, z, radius, top + (count % 5) * 0.004, top + 6, color, material, true)
+	end
+	-- Anneau de disques le long de l'ovale (côte irrégulière : rayons et distances au bord tirés au hasard, graine fixe).
+	local function coast(name: string, k: number, n: number, radius: number, top: number, color: Color3, material: Enum.Material, seed: number)
+		local rng = Random.new(seed)
+		for i = 0, n - 1 do
+			local a = (i + rng:NextNumber(-0.3, 0.3)) / n * TAU
+			local x, z = ellipsePoint(a, k + rng:NextNumber(-0.02, 0.02))
+			land(name, x, z, radius * rng:NextNumber(0.85, 1.1), top, color, material)
 		end
 	end
-	return hc, hill.radius
-end
-
-local function slab(parent: Instance, name: string, position: Vector3, size: Vector3, yawRad: number, color: Color3, material: Enum.Material): Part
-	return Props.part(parent, { Name = name, Size = size, CFrame = CFrame.new(position) * CFrame.Angles(0, yawRad, 0), Color = color, Material = material }) :: Part
-end
-
-local function cylinderPart(parent: Instance, name: string, position: Vector3, thickness: number, diameter: number, color: Color3, material: Enum.Material, transparency: number?): Part
-	return Props.part(parent, {
-		Name = name,
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(thickness, diameter, diameter),
-		CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = color,
-		Material = material,
-		Transparency = transparency or 0,
-	}, "Part") :: Part
-end
-
--- Petit chemin de terre sinueux entre deux points de l'île (angle, distance) : suite de dalles qui suivent une sinusoïde.
-local function windingPath(parent: Instance, fromAngle: number, fromDist: number, toAngle: number, toDist: number, amplitude: number, width: number)
-	local steps = math.max(8, math.floor(math.abs(toDist - fromDist) / 2.5))
-	local points: { Vector3 } = {}
-	for i = 0, steps do
-		local t = i / steps
-		local angle = fromAngle + (toAngle - fromAngle) * t
-		local dist = fromDist + (toDist - fromDist) * t
-		local radial = at(angle, dist, groundY + 0.25)
-		local a = math.rad(angle)
-		local side = Vector3.new(-math.sin(a), 0, math.cos(a))
-		local sway = math.sin(t * math.pi * 2.2 + fromAngle) * amplitude * math.sin(t * math.pi) -- nul aux deux bouts
-		table.insert(points, radial + side * sway)
-	end
-	for i = 1, #points - 1 do
-		local a, b = points[i], points[i + 1]
-		local length = (b - a).Magnitude
-		Props.part(parent, {
-			Name = "DirtPath",
-			Size = Vector3.new(width, 0.4, length + 1.6),
-			CFrame = CFrame.lookAt((a + b) / 2, b),
-			Color = DIRT,
-			Material = Enum.Material.Ground,
-		})
-	end
-end
-
-local function buildPlaza(model: Model)
-	local c = at(0, 0)
-	local plaza = Instance.new("Model")
-	plaza.Name = "Plaza"
-	plaza.Parent = model
-	local radius = Plots.plaza.radius
-	-- Grande place pavée ronde, liseré plus sombre, anneau de promenade et allées vers chaque terrain.
-	cylinderPart(plaza, "PlazaEdge", c + Vector3.new(0, 0.1, 0), 0.3, radius * 2 + 4, PAVING_EDGE, Enum.Material.Cobblestone)
-	cylinderPart(plaza, "PlazaFloor", c + Vector3.new(0, 0.2, 0), 0.4, radius * 2, PAVING, Enum.Material.Cobblestone)
-	local ring = Plots.plaza.ringRadius
-	local segments = 40
-	for i = 1, segments do
-		local a = i / segments * math.pi * 2
-		local p = c + Vector3.new(math.cos(a) * ring, 0.25, math.sin(a) * ring)
-		slab(plaza, "RingPath", p, Vector3.new(5, 0.4, (2 * math.pi * ring / segments) + 0.6), -a, PATH, Enum.Material.Cobblestone)
-	end
-	-- Chemins de terre sinueux de la place vers chaque terrain, et vers la colline.
-	for slot = 1, Plots.slotCount do
-		local angle = Plots.ring.firstAngleDeg + (slot - 1) * Plots.ring.stepDeg
-		windingPath(plaza, angle, Plots.plaza.ringRadius, angle, Plots.ring.radius - 34, 2.5, 4.5)
-	end
-	windingPath(plaza, Plots.hill.angleDeg, Plots.plaza.ringRadius, Plots.hill.angleDeg, Plots.hill.dist - 36, 4, 5)
-
-	-- Fontaine à deux étages, avec jet d'eau.
-	cylinderPart(plaza, "FountainBasin", c + Vector3.new(0, 1.4, 0), 2.4, 16, Color3.fromRGB(196, 190, 176), Enum.Material.Slate)
-	cylinderPart(plaza, "FountainWater", c + Vector3.new(0, 2.7, 0), 0.4, 13.6, Color3.fromRGB(80, 200, 230), Enum.Material.Glass, 0.35).CanCollide = false
-	cylinderPart(plaza, "FountainTier", c + Vector3.new(0, 4.6, 0), 1.4, 6, Color3.fromRGB(196, 190, 176), Enum.Material.Slate)
-	local spire = Props.part(plaza, { Name = "FountainSpire", Size = Vector3.new(1.4, 5, 1.4), Position = c + Vector3.new(0, 6.5, 0), Color = Color3.fromRGB(200, 195, 182), Material = Enum.Material.Slate })
-	local spray = Instance.new("ParticleEmitter")
-	spray.Color = ColorSequence.new(Color3.fromRGB(190, 235, 255))
-	spray.Size = NumberSequence.new(0.5, 0.1)
-	spray.Lifetime = NumberRange.new(1.2, 1.8)
-	spray.Speed = NumberRange.new(9, 12)
-	spray.SpreadAngle = Vector2.new(25, 25)
-	spray.Acceleration = Vector3.new(0, -22, 0)
-	spray.Rate = 40
-	spray.Parent = spire
-
-	-- Bancs et lanternes autour de la place.
-	for i = 1, 8 do
-		local angle = i / 8 * 360 + 22
-		local p = at(angle, radius - 8, groundY + 0.9)
-		slab(plaza, "Bench", p, Vector3.new(5, 0.6, 1.6), -math.rad(angle) + math.pi / 2, Color3.fromRGB(150, 108, 66), Enum.Material.WoodPlanks)
-	end
-	for i = 1, 24 do
-		local angle = i / 24 * 360
-		Props.lantern(plaza, at(angle, ring + 4.5, groundY + 0.3))
-	end
-
-	-- Spawn (désactivé tant que Plots.spawnOnNewIsland est faux).
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "IslandSpawn"
-	spawn.Anchored = true
-	spawn.Size = Vector3.new(6, 1, 6)
-	spawn.Position = at(90, 20, groundY + 0.8)
-	spawn.Color = PAVING
-	spawn.Material = Enum.Material.Cobblestone
-	spawn.Enabled = Plots.spawnOnNewIsland
-	spawn.Parent = plaza
-end
-
--- Colline du nord : cascade qui descend vers la place, bassin, phare au sommet.
-local function buildHill(model: Model, hc: Vector3, hillRadius: number)
-	local hill = Instance.new("Model")
-	hill.Name = "Hill"
-	hill.Parent = model
-	-- Les hauteurs viennent du Terrain réel (surfaces alignées sur des voxels).
-	local top = terrainHeight(hc.X, hc.Z, groundY + Plots.hill.rise)
-	Props.lighthouse(hill, Vector3.new(hc.X, top, hc.Z), at(90, 0))
-
-	-- Cascade : on suit le flanc sud de la colline (vers la place) par des rayons horizontaux.
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { Workspace.Terrain }
-	local lastHit: Vector3? = nil
-	local y = top - 3
-	while y > groundY + 2 do
-		local hit = Workspace:Raycast(Vector3.new(hc.X, y, hc.Z + hillRadius + 12), Vector3.new(0, 0, -(hillRadius + 12)), params)
-		if hit then
-			local p = hit.Position + Vector3.new(0, 0, 0.5)
-			slab(hill, "Fall", p, Vector3.new(7, 2.6, 1.4), 0, Color3.fromRGB(110, 190, 240), Enum.Material.Neon).Transparency = 0.45
-			slab(hill, "FallFoam", p + Vector3.new(0, 0, 0.5), Vector3.new(4.5, 2.4, 0.6), 0, Color3.fromRGB(235, 248, 255), Enum.Material.Neon).Transparency = 0.2
-			lastHit = p
+	-- Anneau de disques autour du lac.
+	local function ring(name: string, dist: number, radius: number, spacing: number, top: number, color: Color3, material: Enum.Material)
+		local n = math.ceil(TAU * dist / spacing)
+		for i = 0, n - 1 do
+			local a = i / n * TAU
+			land(name, math.cos(a) * dist, math.sin(a) * dist, radius, top, color, material)
 		end
-		y -= 1.5
 	end
-	if lastHit then
-		local base = Vector3.new(lastHit.X, groundY + 0.15, lastHit.Z + 7)
-		cylinderPart(hill, "Pool", base, 0.3, 22, Color3.fromRGB(70, 190, 225), Enum.Material.Glass, 0.3).CanCollide = false
-		local mist = Instance.new("ParticleEmitter")
-		mist.Color = ColorSequence.new(Color3.fromRGB(235, 248, 255))
-		mist.Size = NumberSequence.new(3, 7)
-		mist.Transparency = NumberSequence.new(0.6, 1)
-		mist.Lifetime = NumberRange.new(1.5, 2.5)
-		mist.Speed = NumberRange.new(2, 4)
-		mist.Rate = 18
-		local anchor = Props.part(hill, { Name = "Mist", Size = Vector3.new(6, 1, 2), Position = base + Vector3.new(0, 1.5, -5), Transparency = 1, CanCollide = false, CanQuery = false })
-		mist.Parent = anchor
-	end
-end
 
--- Arbre rond et coloré (houppier en boules), façon référence TikTok : cerisier rose, orange, jaune, rouge.
-local function roundTree(parent: Instance, base: Vector3, scale: number, color: Color3)
-	if Props.treeModel(parent, base, scale) then
-		return
-	end
-	local trunkHeight = 4.5 * scale
-	local trunk = Props.part(parent, { Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(trunkHeight, 1 * scale, 1 * scale), CFrame = CFrame.new(base + Vector3.new(0, trunkHeight / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(110, 78, 52), Material = Enum.Material.Wood })
-	trunk.Name = "Trunk"
-	local top = base + Vector3.new(0, trunkHeight + 2.2 * scale, 0)
-	local offsets = { Vector3.new(0, 0, 0), Vector3.new(1.8, -0.6, 0.6), Vector3.new(-1.6, -0.4, -0.9), Vector3.new(0.2, 1.4, -0.4) }
-	local diameters = { 7.5, 5.2, 5.6, 4.6 }
-	for i, offset in offsets do
-		local ball = Props.part(parent, { Name = "Canopy", Shape = Enum.PartType.Ball, Size = Vector3.one * diameters[i] * scale, Position = top + offset * scale, Color = color:Lerp(Color3.new(1, 1, 1), if i == 4 then 0.15 else 0), Material = Enum.Material.Grass })
-		ball.CanCollide = false
-	end
-end
-
-local function buildColorTrees(model: Model, hc: Vector3)
-	local folder = Instance.new("Model")
-	folder.Name = "ColorTrees"
-	folder.Parent = model
-	local rng = Random.new(31)
-	local step = Plots.ring.stepDeg
-	local function blocked(position: Vector3): boolean
-		local relative = position - center
-		local dist = relative.Magnitude
-		if dist < Plots.plaza.radius + 6 or dist > Plots.island.radius - 24 or math.abs(dist - Plots.plaza.ringRadius) < 9 then
-			return true
-		end
-		if (position - hc).Magnitude < Plots.hill.radius + 6 then
-			return true
-		end
-		local angle = math.deg(math.atan2(relative.Z, relative.X))
-		for slot = 0, Plots.slotCount - 1 do
-			local plotAngle = Plots.ring.firstAngleDeg + slot * step
-			local diff = math.abs(((angle - plotAngle + 180) % 360) - 180)
-			-- dans l'emprise du terrain (et son ponton), ou le long du chemin
-			if dist > Plots.ring.radius - 36 and diff * math.pi / 180 * dist < 25 then
-				return true
-			end
-			if dist < Plots.ring.radius - 34 and diff * math.pi / 180 * dist < 6 then
-				return true
+	-- Plage en gradins autour de l'île, puis la côte d'herbe.
+	coast("SandOuter", 1.07, 42, 22, 0.2, P.sandWet, Enum.Material.Sand, 3)
+	coast("SandInner", 1.0, 42, 22, 1.2, P.sand, Enum.Material.Sand, 4)
+	coast("GrassCoast", 0.94, 44, 19, GROUND, P.grass, Enum.Material.Grass, 5)
+	-- Grande plaine : grosses disques sur une grille (hors du lac), puis deux anneaux qui rejoignent le lac.
+	for gx = -4, 4 do
+		for gz = -4, 4 do
+			local x, z = gx * 52, EL.z + gz * 52
+			if ellipseK(x, z) <= 0.8 and Vector2.new(x, z).Magnitude >= LAKE_R + 42 then
+				land("Grass", x, z, 38, GROUND, P.grass, Enum.Material.Grass)
 			end
 		end
-		local reserved = Plots.reserved
-		for _, shop in reserved.shops do
-			if (position - at(shop.angleDeg, shop.dist)).Magnitude < 20 then
-				return true
-			end
-		end
-		return false
 	end
-	local placed = 0
-	for _ = 1, 2000 do
-		if placed >= 120 then
+	ring("RimB", 110, 16, 22, GROUND, P.grass, Enum.Material.Grass)
+	ring("RimA", 91, 12, 16, GROUND, P.grass, Enum.Material.Grass)
+	-- Sable de rive tout autour du lac (la rive ne mord pas dans le lac : le disque touche le bord à l'intérieur).
+	ring("Shore", LAKE_R + 9, 9, 12, 2.07, P.sand, Enum.Material.Sand)
+	-- Plages plus larges dans les creux entre les terrains du sud (SE-S et S-SO), d'où partent des chemins.
+	for _, gap in { 67.5, 112.5 } do
+		for _, da in { -6, 0, 6 } do
+			local x, z = polar(gap + da, LAKE_R + 22)
+			land("BeachGap", x, z, 11, 2.05, P.sand, Enum.Material.Sand)
+		end
+	end
+	-- Plage du sud, sur la côte : de grandes plaques de sable doré par-dessus l'herbe.
+	for deg = 50, 130, 10 do
+		local x, z = ellipsePoint(math.rad(deg), 0.9)
+		land("SouthBeach", x, z, 21, 2.03, P.sandWarm, Enum.Material.Sand)
+	end
+	-- Taches de herbe plus claire ou plus sombre (sans collision) : la plaine n'est pas plate à l'oeil.
+	local rng = Random.new(17)
+	local patches = 0
+	for _ = 1, 200 do
+		if patches >= 14 then
 			break
 		end
-		local angle = rng:NextNumber(0, 360)
-		local dist = rng:NextNumber(Plots.plaza.radius + 8, Plots.island.radius - 26)
-		local position = at(angle, dist, groundY - 0.3)
-		if not blocked(position) then
-			placed += 1
-			roundTree(folder, position, rng:NextNumber(0.9, 1.5), CANOPY_COLORS[rng:NextInteger(1, #CANOPY_COLORS)])
+		local a = rng:NextNumber(0, TAU)
+		local x, z = ellipsePoint(a, rng:NextNumber(0.35, 0.75))
+		if not blocked(x, z, 4) then
+			patches += 1
+			disc(g, "Patch", x, z, rng:NextNumber(9, 18), GROUND + 0.02 + patches * 0.001, 0.1, if patches % 2 == 0 then P.grassLight else P.grassDark, Enum.Material.Grass, false)
+		end
+	end
+	-- Parvis dallé devant le hall : c'est là qu'on arrive.
+	disc(g, "Forecourt", PLAZA.x, PLAZA.z, PLAZA.radius + 1.2, GROUND + 0.06, 0.2, P.stone:Lerp(P.sandWarm, 0.5), Enum.Material.Cobblestone, false)
+	disc(g, "Forecourt", PLAZA.x, PLAZA.z, PLAZA.radius, GROUND + 0.08, 0.2, P.stone, Enum.Material.Cobblestone, false)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Lac : fond en gradins, eau en anneaux de bleus, nénuphars, décor du fond
+
+local function buildLake(model: Model)
+	local lake = folder(model, "Lake")
+	local layers = Plots.lake.layers
+
+	-- Fond en gradins : du bord (sable clair, peu profond) au centre (pierre sombre). Les plateaux extérieurs sont des
+	-- couronnes (14 blocs alignés autour du lac, qui se recouvrent un peu), le plateau du centre est un disque.
+	local bedColors = { P.seabed, Color3.fromRGB(190, 202, 172), Color3.fromRGB(116, 138, 158), Color3.fromRGB(58, 70, 124) }
+	local bedMaterials = { Enum.Material.Sand, Enum.Material.Sand, Enum.Material.Slate, Enum.Material.Slate }
+	local SIDES = 14
+	for i, layer in layers do
+		local inner = if layers[i + 1] then layers[i + 1].r else 0
+		if inner == 0 then
+			disc(lake, `Bed{i}`, 0, 0, layer.r, layer.top, 6, bedColors[i], bedMaterials[i], false)
+		else
+			local mid = (layer.r + inner) / 2
+			local depth = layer.r - inner + 1
+			local chord = 2 * layer.r * math.sin(math.pi / SIDES) * 1.14
+			for s = 0, SIDES - 1 do
+				local a = s / SIDES * TAU
+				local x, z = math.cos(a) * mid, math.sin(a) * mid
+				part(lake, {
+					Name = `Bed{i}`,
+					Size = Vector3.new(chord, 6, depth),
+					CFrame = CFrame.lookAt(V(x, layer.top - 3, z), V(0, layer.top - 3, 0)),
+					Color = bedColors[i],
+					Material = bedMaterials[i],
+					CanCollide = false,
+					CastShadow = false,
+				})
+			end
+		end
+	end
+
+	-- Eau : quatre disques transparents empilés, du bord (turquoise) au centre (bleu nuit) : plus on va vers le centre, plus
+	-- il y a de couches par-dessus le fond, donc plus c'est sombre. Les deuxième et quatrième « respirent » (deux tweens).
+	local waterIndex = { 1, 2, 4, 5 }
+	local waters: { BasePart } = {}
+	for i, layer in layers do
+		local radius = if i == 1 then LAKE_R + 2 else layer.r
+		local w = disc(lake, `Water{i}`, 0, 0, radius, LAKE_Y + (i - 1) * 0.01, 0.2, P.water[waterIndex[i]], nil, false)
+		w.Transparency = 0.68
+		table.insert(waters, w)
+	end
+	for _, i in { 2, 4 } do
+		TweenService:Create(waters[i], TweenInfo.new(2.6 + i * 0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.5 }):Play()
+	end
+	-- Sol invisible à 1 stud : sans lui on tomberait au fond du lac (et on n'en sortirait pas). On y patauge.
+	local floor = disc(lake, "LakeFloor", 0, 0, LAKE_R + 2, Plots.lake.walkY, 0.4, Color3.new(0, 0, 0), nil, true)
+	floor.Transparency = 1
+	floor.CanQuery = false
+
+	-- Décor du fond, loin des pontons (dans les creux entre eux) : (distance, angle en degrés).
+	local function at(dist: number, deg: number): Vector3
+		local x, z = polar(deg, dist)
+		return V(x, Plots.lakeBedTop(dist), z)
+	end
+	local deco = folder(lake, "Seabed")
+	IslandArt.wreck(deco, CFrame.lookAt(at(47, 22.5), at(47, 22.5) + Vector3.new(0.6, 0, 1)), 1)
+	IslandArt.wreck(deco, CFrame.lookAt(at(32, 202.5), at(32, 202.5) + Vector3.new(1, 0, -0.4)), 0.9)
+	IslandArt.ruins(deco, at(33, 67.5), 0.5)
+	IslandArt.chest(deco, at(64, 112.5), 0.4)
+	IslandArt.chest(deco, at(47, -67.5), 2.1)
+	IslandArt.chest(deco, at(30, 157.5), 4.0)
+	IslandArt.chest(deco, at(8, 0), 1.0)
+	IslandArt.crystal(deco, at(10, 40), 1.1)
+	IslandArt.crystal(deco, at(14, 200), 0.9)
+	local corals = { { 66, 22.5, Color3.fromRGB(240, 100, 150) }, { 62, 112.5, Color3.fromRGB(250, 140, 60) }, { 68, -22.5, Color3.fromRGB(170, 110, 230) }, { 64, 157.5, Color3.fromRGB(240, 100, 150) } }
+	for i, c in corals do
+		IslandArt.coral(deco, at(c[1] :: number, c[2] :: number), c[3] :: Color3, 60 + i)
+	end
+	for i, c in { { 60, 67.5 }, { 66, -112.5 }, { 50, -67.5 }, { 52, 157.5 }, { 44, 112.5 } } do
+		IslandArt.seaweed(deco, at(c[1], c[2]), 3.4 + (i % 3) * 0.6, 80 + i)
+	end
+
+	-- Pierres de rive dans les creux (le lac est bordé de sable ; on laisse les axes des pontons dégagés).
+	for k = 0, 15 do
+		local deg = k * 22.5 + 11
+		local x, z = polar(deg, LAKE_R + 3)
+		if not inPlots(x, z, 3) then
+			LowPoly.rock(lake, V(x, 2.0, z), 0.9 + (k % 3) * 0.4, 100 + k, false)
+		end
+	end
+
+	-- Nénuphars : jamais près d'un ponton ni d'une ferme ; un sur deux flotte (monte et tourne un peu), un sur deux a une fleur.
+	local pads = { { 20, 45 }, { 75, 52 }, { 110, 38 }, { 150, 58 }, { 190, 30 }, { 235, 50 }, { 265, 35 }, { 300, 57 }, { 330, 42 }, { 355, 60 }, { 45, 25 }, { 130, 20 } }
+	local padTop = LAKE_Y + 0.1
+	for i, def in pads do
+		local x, z = polar(def[1], def[2])
+		if not inPlots(x, z, 3) then
+			local pad = LowPoly.lilyPad(lake, CENTER.X + x, padTop, CENTER.Z + z, 1.3 + (i % 3) * 0.3, i % 2 == 0)
+			if i % 2 == 1 then
+				local pivot = Vector3.new(CENTER.X + x, 0, CENTER.Z + z)
+				local turn = CFrame.new(pivot) * CFrame.Angles(0, 0.2, 0) * CFrame.new(-pivot)
+				TweenService:Create(pad, TweenInfo.new(2.4 + i * 0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = CFrame.new(0, 0.06, 0) * turn * pad.CFrame }):Play()
+			end
 		end
 	end
 end
 
-local function buildVegetation(model: Model, hc: Vector3)
-	local folder = Instance.new("Model")
-	folder.Name = "Vegetation"
-	folder.Parent = model
-	local rng = Random.new(23)
-	local r = Plots.island.radius
-	local step = Plots.ring.stepDeg
-	-- Palmiers sur les plages, jamais dans l'axe d'un ponton.
-	for _ = 1, 90 do
-		local angle = rng:NextNumber(0, 360)
-		local dist = rng:NextNumber(r - 26, r - 10)
-		local base = at(angle, dist, groundY - 0.4)
-		if not nearPlotAxis(angle, 9) and (base - hc).Magnitude > Plots.hill.radius + 18 then
-			Props.palm(folder, base, rng:NextNumber(11, 16), Vector3.new(math.cos(math.rad(angle)) * 2, 0, math.sin(math.rad(angle)) * 2))
-		end
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Chemins de terre courbes
+
+local function pathLine(parent: Instance, points: { Vector2 }, width: number)
+	for i = 1, #points - 1 do
+		local a, b = points[i], points[i + 1]
+		table.insert(pathSegments, { a, b })
+		local dir = (b - a).Unit
+		local a2, b2 = a - dir * 0.8, b + dir * 0.8 -- les tronçons se recouvrent un peu : pas de trou dans les virages
+		LowPoly.strip(parent, "Path", V(a2.X, 0, a2.Y), V(b2.X, 0, b2.Y), width, GROUND + 0.06, P.dirt, Enum.Material.Ground, false)
 	end
-	-- Palmiers entre les terrains, côté place.
-	for slot = 0, Plots.slotCount do
-		local angle = Plots.ring.firstAngleDeg + (slot - 0.5) * step
-		for _, dist in { 78, 96 } do
-			Props.palm(folder, at(angle, dist, groundY - 0.4), rng:NextNumber(12, 15), Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)))
-		end
+end
+
+local function buildPaths(model: Model)
+	local paths = folder(model, "Paths")
+	-- Grand chemin en anneau derrière les terrains (il serpente un peu, jamais vers l'intérieur) : passe devant le hall.
+	local ring: { Vector2 } = {}
+	local n = 40
+	for i = 0, n do
+		local a = i / n * TAU - math.pi / 2
+		local r = PATH_R + 3 + 2 * math.sin(3 * a + 0.7)
+		table.insert(ring, Vector2.new(math.cos(a) * r, math.sin(a) * r))
 	end
-	-- Arbres sur la colline.
-	for _ = 1, 5 do
-		local a = rng:NextNumber(0, math.pi * 2)
-		local d = rng:NextNumber(Plots.hill.radius * 0.4, Plots.hill.radius * 0.7)
-		local x, z = hc.X + math.cos(a) * d, hc.Z + math.sin(a) * d
-		local y = terrainHeight(x, z, groundY)
-		if y > groundY + 3 and y < terrainHeight(hc.X, hc.Z, groundY + 20) - 5 then
-			roundTree(folder, Vector3.new(x, y - 0.4, z), rng:NextNumber(1, 1.4), CANOPY_COLORS[rng:NextInteger(1, #CANOPY_COLORS)])
+	pathLine(paths, ring, 5)
+	-- Sentiers de l'anneau vers la rive, dans les creux entre les terrains (sauf celui du ruisseau, au nord-ouest).
+	for k = 0, 7 do
+		local gap = k * 45 + 22.5
+		if (gap + 112.5) % 360 > 1 then
+			local points: { Vector2 } = {}
+			for step = 0, 4 do
+				local t = step / 4
+				local dist = PATH_R - t * (PATH_R - LAKE_R - 8)
+				local sway = math.sin(t * math.pi * 1.6 + gap) * 5 * math.sin(t * math.pi)
+				local x, z = polar(gap + sway / dist * 57.3, dist)
+				table.insert(points, Vector2.new(x, z))
+			end
+			pathLine(paths, points, 4)
 		end
 	end
 end
 
--- Emplacements gardés libres (boutiques, PNJ) : repères invisibles hors Studio, pour la suite.
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Montagnes, cascade, ruisseau, hall
+
+local function buildMountains(model: Model)
+	local m = folder(model, "Mountains")
+	local rng = Random.new(11)
+	-- Trois rangées de blocs facettés qui suivent l'ovale au nord, de plus en plus hautes. Un couloir est laissé pour la cascade.
+	local rows = {
+		{ k = 0.79, count = 10, width = 36, depth = 22, hMin = 15, hMax = 23, cap = nil :: Color3?, corridor = 28 },
+		{ k = 0.88, count = 9, width = 46, depth = 24, hMin = 25, hMax = 35, cap = P.rock[2] :: Color3?, corridor = 28 },
+		{ k = 0.95, count = 8, width = 58, depth = 20, hMin = 35, hMax = 47, cap = P.rock[4] :: Color3?, corridor = 34 },
+	}
+	for rowIndex, row in rows do
+		for i = 0, row.count - 1 do
+			local deg = -155 + i * (130 / (row.count - 1))
+			local x, z = ellipsePoint(math.rad(deg), row.k)
+			x += rng:NextNumber(-2, 2)
+			z += rng:NextNumber(-2, 2)
+			if math.abs(x - FALL.x) > row.corridor then
+				local north = math.clamp(-math.sin(math.rad(deg)), 0, 1)
+				local height = row.hMin + (row.hMax - row.hMin) * north ^ 1.4 + rng:NextNumber(-1.5, 1.5)
+				local cf = CFrame.lookAt(V(x, -1, z), V(EL.x, -1, EL.z)) * CFrame.Angles(0, rng:NextNumber(-0.35, 0.35), 0)
+				local top = LowPoly.cliff(m, cf, row.width, height, row.depth, 200 + rowIndex * 20 + i, row.cap)
+				if rowIndex < 3 and i % 2 == rowIndex % 2 then
+					local pos = (top * CFrame.new(rng:NextNumber(-3, 3), 0.25, rng:NextNumber(-2, 2))).Position
+					LowPoly.tree(m, pos, "Pine", 0.9 + rng:NextNumber(0, 0.3))
+				end
+			end
+		end
+	end
+	-- Gorge de la cascade : mur du fond et deux flancs.
+	LowPoly.cliff(m, CFrame.new(V(FALL.x, -1, FALL.wallZ - 6)), 22, FALL.height + 5, 12, 330)
+	for _, dx in { -16, 16 } do
+		LowPoly.cliff(m, CFrame.new(V(FALL.x + dx, -1, FALL.wallZ - 1)) * CFrame.Angles(0, dx * -0.02, 0), 12, FALL.height - 1, 14, 340 + dx, P.rock[3])
+	end
+end
+
+local function buildWaterfall(model: Model)
+	local fall = folder(model, "Waterfall")
+	local wallFront = FALL.wallZ + 0.3
+	local sheetH = FALL.height
+	part(fall, { Name = "Sheet", Size = Vector3.new(6, sheetH, 0.5), Position = V(FALL.x, GROUND + sheetH / 2, wallFront), Color = P.waterFall, Transparency = 0.2, CanCollide = false, CastShadow = false })
+	for i, dx in { -1.6, 0, 1.6 } do
+		local streak = part(fall, { Name = "Streak", Size = Vector3.new(0.8, sheetH - 1, 0.2), Position = V(FALL.x + dx, GROUND + sheetH / 2, wallFront + 0.35), Color = P.foam, Transparency = 0.2 + i * 0.1, CanCollide = false, CastShadow = false })
+		TweenService:Create(streak, TweenInfo.new(0.9 + i * 0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.75 }):Play()
+	end
+	-- Mare au pied, écume et brume.
+	local poolZ = FALL.wallZ + 9
+	disc(fall, "Pool", FALL.x, poolZ, 8, GROUND + 0.1, 0.2, P.water[3], nil, false)
+	disc(fall, "PoolLight", FALL.x, poolZ - 1.5, 5.4, GROUND + 0.13, 0.2, P.water[1], nil, false)
+	disc(fall, "FoamRing", FALL.x, poolZ - 2.6, 3.4, GROUND + 0.16, 0.2, P.foam, nil, false).Transparency = 0.25
+	local mist = part(fall, { Name = "Mist", Size = Vector3.new(4, 1, 1), Position = V(FALL.x, GROUND + 1.5, poolZ - 2.5), Transparency = 1, CanCollide = false, CanQuery = false })
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	emitter.Color = ColorSequence.new(P.foam)
+	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.65), NumberSequenceKeypoint.new(1, 1) })
+	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 7) })
+	emitter.Lifetime = NumberRange.new(1.5, 2.5)
+	emitter.Speed = NumberRange.new(1, 3)
+	emitter.Rate = 10
+	emitter.SpreadAngle = Vector2.new(40, 40)
+	emitter.EmissionDirection = Enum.NormalId.Top
+	emitter.Parent = mist
+	-- Ruisseau de la mare jusqu'au lac, et petit pont de planches là où il croise le grand chemin.
+	local pts = Plots.stream
+	for i = 1, #pts - 1 do
+		local a, b = Vector2.new(pts[i][1], pts[i][2]), Vector2.new(pts[i + 1][1], pts[i + 1][2])
+		local dir = (b - a).Unit
+		local a2, b2 = a - dir * 0.8, b + dir * 0.8
+		LowPoly.strip(fall, "Stream", V(a2.X, 0, a2.Y), V(b2.X, 0, b2.Y), 4.5, GROUND + 0.12, P.water[2], nil, false)
+	end
+	local bridgeX, bridgeZ = -34.3, -(PATH_R + 3)
+	part(fall, { Name = "Bridge", Size = Vector3.new(8, 0.3, 5.6), Position = V(bridgeX, GROUND + 0.55, bridgeZ), Color = P.woodLight, Material = Enum.Material.WoodPlanks })
+	for _, dz in { -2.6, 2.6 } do
+		part(fall, { Name = "BridgeRail", Size = Vector3.new(8, 0.9, 0.25), Position = V(bridgeX, GROUND + 1.2, bridgeZ + dz), Color = P.woodDark, Material = Enum.Material.Wood, CanCollide = false })
+	end
+end
+
+local function buildHall(model: Model)
+	local decor = folder(model, "Hall")
+	local position = V(HALL.x, GROUND, HALL.z)
+	-- Porte vers le sud (+Z), face au lac.
+	IslandArt.hall(decor, CFrame.lookAt(position, position + Vector3.new(0, 0, 1)), "LE HALL")
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Végétation, rochers, plages
+
+local function buildNature(model: Model)
+	local nature = folder(model, "Nature")
+	local rng = Random.new(42)
+	local placed: { Vector2 } = {}
+	local function free(x: number, z: number, dist: number): boolean
+		local p = Vector2.new(x, z)
+		for _, other in placed do
+			if (p - other).Magnitude < dist then
+				return false
+			end
+		end
+		return true
+	end
+
+	-- Arbres : feuillus verts, roses, orange, rouges et sapins. Les « Round » et « Pine » complets (5 pièces) sont rares,
+	-- le gros de la forêt est en version légère (3 pièces).
+	local recipes: { { kind: string, color: Color3? } } = {
+		{ kind = "Round", color = P.pink }, { kind = "RoundLite" }, { kind = "PineLite" }, { kind = "RoundLite", color = P.orange },
+		{ kind = "RoundLite" }, { kind = "PineLite" }, { kind = "Round" }, { kind = "RoundLite", color = P.pink },
+		{ kind = "PineLite" }, { kind = "RoundLite", color = P.red }, { kind = "RoundLite", color = P.leaf[3] }, { kind = "Pine" },
+	}
+	local trees, tries = 0, 0
+	while trees < 62 and tries < 3000 do
+		tries += 1
+		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.3, 0.88))
+		if not blocked(x, z, 2) and free(x, z, 11) then
+			trees += 1
+			table.insert(placed, Vector2.new(x, z))
+			local recipe = recipes[trees % #recipes + 1]
+			IslandArt.tree(nature, V(x, GROUND, z), recipe.kind, 0.9 + rng:NextNumber(0, 0.4), recipe.color)
+		end
+	end
+
+	-- Buissons fleuris, plus près des chemins.
+	local bushes = 0
+	tries = 0
+	while bushes < 26 and tries < 1500 do
+		tries += 1
+		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.3, 0.88))
+		if not blocked(x, z, -2) and free(x, z, 6) then
+			bushes += 1
+			table.insert(placed, Vector2.new(x, z))
+			IslandArt.bush(nature, V(x, GROUND, z), 0.9 + rng:NextNumber(0, 0.5), 500 + bushes)
+		end
+	end
+
+	-- Rochers : dans la plaine, et au bord de l'eau (sauf sous les montagnes du nord).
+	local rocks = 0
+	tries = 0
+	while rocks < 9 and tries < 800 do
+		tries += 1
+		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.35, 0.85))
+		if not blocked(x, z, 0) and free(x, z, 9) then
+			rocks += 1
+			table.insert(placed, Vector2.new(x, z))
+			LowPoly.rock(nature, V(x, GROUND - 0.3, z), rng:NextNumber(2.5, 5), 700 + rocks, true)
+		end
+	end
+	for k = 0, 9 do
+		local deg = k * 36 + rng:NextNumber(-8, 8)
+		if deg % 360 < 205 or deg % 360 > 335 then
+			local x, z = ellipsePoint(math.rad(deg), 1.0)
+			LowPoly.rock(nature, V(x, 0.9, z), rng:NextNumber(3, 5.5), 800 + k, true)
+		end
+	end
+
+	-- Plages : palmiers, parasols et bancs dans les creux entre les terrains, et sur la côte sud.
+	local beach = folder(nature, "Beach")
+	local palms = 0
+	local function palm(x: number, z: number)
+		palms += 1
+		local toLake = math.atan2(-z, -x) -- le tronc penche vers le lac
+		IslandArt.palm(beach, V(x, GROUND - 0.2, z), rng:NextNumber(10, 14), toLake + rng:NextNumber(-0.5, 0.5), 900 + palms)
+	end
+	for k = 0, 7 do
+		local gap = k * 45 + 22.5
+		local south = gap == 67.5 or gap == 112.5
+		for i, spec in { { 84, -7 }, { 93, 6 } } do
+			if south or i == 1 then
+				local x, z = polar(gap + spec[2], spec[1])
+				if not inPlots(x, z, 1) then
+					palm(x, z)
+				end
+			end
+		end
+	end
+	for deg = 55, 125, 14 do
+		local x, z = ellipsePoint(math.rad(deg), 0.86 + (deg % 3) * 0.015)
+		palm(x, z)
+	end
+	for _, spec in { { 67.5, 90, 10 }, { 112.5, 90, -10 } } do
+		local x, z = polar(spec[1] + spec[3] / spec[2] * 57.3, spec[2])
+		LowPoly.parasol(beach, V(x, 2.07, z))
+	end
+	do
+		local x, z = ellipsePoint(math.rad(90), 0.84)
+		LowPoly.parasol(beach, V(x, 2.03, z))
+	end
+	local lakeCenter = V(0, GROUND, 0)
+	for _, spec in { { 70.5, 84 }, { 109.5, 84 }, { 25.5, 85 }, { 154.5, 85 } } do
+		local x, z = polar(spec[1], spec[2])
+		LowPoly.bench(beach, CFrame.lookAt(V(x, 2.07, z), Vector3.new(lakeCenter.X, 2.07, lakeCenter.Z)))
+	end
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Emplacements gardés libres, classements, arrivée
+
+-- Repères invisibles hors Studio : boutiques (ShopLot) et PNJ (NpcLot), pour la suite.
 local function buildReserved(model: Model)
-	local folder = Instance.new("Folder")
-	folder.Name = "ReservedLots"
-	folder.Parent = model
+	local reserved = folder(model, "ReservedLots")
 	local visible = RunService:IsStudio()
-	local function marker(id: string, kind: string, angle: number, dist: number, size: Vector3)
-		local p = Props.part(folder, {
+	local function marker(id: string, kind: string, x: number, z: number, width: number, depth: number)
+		local p = part(reserved, {
 			Name = id,
-			Size = size,
-			CFrame = CFrame.new(at(angle, dist, groundY + 0.3)) * CFrame.Angles(0, -math.rad(angle) + math.pi / 2, 0),
+			Size = Vector3.new(width, 0.4, depth),
+			Position = V(x, GROUND + 0.3, z),
 			Color = if kind == "Shop" then Color3.fromRGB(255, 190, 70) else Color3.fromRGB(90, 220, 140),
 			Material = Enum.Material.Neon,
 			Transparency = if visible then 0.7 else 1,
 			CanCollide = false,
 			CanQuery = false,
+			CastShadow = false,
 		})
 		p:SetAttribute("Kind", kind)
 		CollectionService:AddTag(p, if kind == "Shop" then "ShopLot" else "NpcLot")
 	end
-	for _, shop in Plots.reserved.shops do
-		marker(shop.id, "Shop", shop.angleDeg, shop.dist, Vector3.new(24, 0.4, 20))
+	for _, lot in Plots.reserved.shops do
+		marker(lot.id, "Shop", lot.x, lot.z, lot.width or 24, lot.depth or 20)
 	end
-	for _, npc in Plots.reserved.npcs do
-		marker(npc.id, "Npc", npc.angleDeg, npc.dist, Vector3.new(4, 0.4, 4))
+	for _, lot in Plots.reserved.npcs do
+		marker(lot.id, "Npc", lot.x, lot.z, lot.width or 4, lot.depth or 4)
 	end
 end
 
--- Prompt « Embarquer » sur la plage de la Baie des débuts : transporte vers la place de la grande île.
+local function buildSpawn(model: Model)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "IslandSpawn"
+	spawn.Anchored = true
+	spawn.Size = Vector3.new(6, 0.2, 6)
+	spawn.Position = V(PLAZA.x, GROUND + 0.18, PLAZA.z)
+	spawn.Color = P.stone
+	spawn.Material = Enum.Material.Cobblestone
+	spawn.Transparency = 1 -- le parvis dallé suffit : le SpawnLocation reste invisible
+	spawn.TopSurface = Enum.SurfaceType.Smooth
+	spawn.Enabled = Plots.spawnOnNewIsland
+	spawn.Parent = model
+end
+
+-- Prompt « Embarquer » sur la plage de la Baie des débuts : transporte vers le parvis du hall de la grande île.
 local function buildTravelPoint()
-	local anchor = Props.part(Workspace, {
+	local anchor = part(Workspace, {
 		Name = "BoardingPoint",
 		Size = Vector3.new(6, 1, 6),
 		Position = Vector3.new(24, 2.6, 24), -- sur la plage sud-est de la Baie, dans l'ouverture de la couronne d'arbres
@@ -406,7 +679,7 @@ local function buildTravelPoint()
 	prompt.HoldDuration = 0.5
 	prompt.MaxActivationDistance = 8
 	prompt.Parent = anchor
-	local destination = at(90, 22, groundY + 4)
+	local destination = V(PLAZA.x, GROUND + 4, PLAZA.z + 3)
 	prompt.Triggered:Connect(function(player)
 		local character = player.Character
 		if character then
@@ -417,49 +690,65 @@ local function buildTravelPoint()
 end
 
 function Island.start()
-	Ambience.apply("Sunset")
-	if Workspace:FindFirstChild("Island") then
-		return
+	-- Ambiance lumineuse : celle de la Baie reste tant que le tutoriel y est (la lumière est la même pour tout le monde).
+	if Plots.spawnOnNewIsland then
+		Ambience.apply("Island")
 	end
-	local hillCenter, hillRadius = buildTerrain()
+	-- Reconstruction depuis zéro : on retire tout décor hérité d'une sauvegarde du place.
+	for _, name in { "Island", "BoardingPoint" } do
+		local old = Workspace:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+
+	buildSea()
 	local model = Instance.new("Model")
 	model.Name = "Island"
-	buildPlaza(model)
-	-- Trois classements en bois sur la place, de part et d'autre de l'allée de la colline, face au centre.
-	local boardPlacements = {}
-	local middle = at(0, 0, groundY + 9.5)
-	for _, spec in { { "Catches", -126 }, { "Heaviest", -106 }, { "Playtime", -74 } } do
-		local position = at(spec[2] :: number, 42, groundY + 9.5)
-		table.insert(boardPlacements, { id = spec[1] :: string, cframe = CFrame.lookAt(position, middle) })
+	buildGround(model)
+	buildLake(model)
+	buildPaths(model)
+	buildMountains(model)
+	buildWaterfall(model)
+	buildHall(model)
+	buildNature(model)
+	buildReserved(model)
+	buildSpawn(model)
+
+	-- Trois classements en bois à l'est du hall, face au sud.
+	local boardPlacements: { { id: string, cframe: CFrame } } = {}
+	for _, board in Plots.boards do
+		local position = V(board.x, GROUND + 9.5, board.z)
+		table.insert(boardPlacements, { id = board.id, cframe = CFrame.lookAt(position, position + Vector3.new(0, 0, 1)) })
 	end
 	Leaderboards.build(model, boardPlacements)
-	buildReserved(model)
+
+	-- Un terrain par joueur, autour du lac.
 	local plots = Instance.new("Folder")
 	plots.Name = "Plots"
 	plots.Parent = model
 	for slot = 1, Plots.slotCount do
 		Plot.build(plots, slot)
 	end
-	-- Beaucoup de lanternes : seules les lumières sans ombre restent (coût sur mobile).
+
+	-- Peu de lumières, jamais d'ombres (coût sur mobile).
+	local pieces, lights, emitters = 0, 0, 0
 	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("PointLight") then
+		if descendant:IsA("BasePart") then
+			pieces += 1
+		elseif descendant:IsA("PointLight") then
 			descendant.Shadows = false
+			lights += 1
+		elseif descendant:IsA("ParticleEmitter") then
+			emitters += 1
 		end
 	end
 	model.Parent = Workspace
 	buildTravelPoint()
-	-- Colline, cascade et arbres lisent le Terrain par raycast : on attend qu'il soit prêt.
-	task.spawn(function()
-		waitForTerrain(hillCenter.X, hillCenter.Z)
-		buildHill(model, hillCenter, hillRadius)
-		buildVegetation(model, hillCenter)
-		buildColorTrees(model, hillCenter)
-		for _, descendant in model:GetDescendants() do
-			if descendant:IsA("PointLight") then
-				descendant.Shadows = false
-			end
-		end
-	end)
+	print(`[Island] {pieces} pièces, {lights} lumières, {emitters} émetteurs, {Plots.slotCount} terrains`)
+	if pieces > 2300 then
+		warn(`[Island] {pieces} pièces : au-delà du budget (environ 2000), alléger arbres, buissons ou chemins`)
+	end
 end
 
 return Island
