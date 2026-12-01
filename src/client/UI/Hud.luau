@@ -229,7 +229,7 @@ local function buildMenuHolder()
 		BackgroundTransparency = 1,
 	})
 	Kit.new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(86, 106),
+		CellSize = UDim2.fromOffset(86, 112),
 		CellPadding = UDim2.fromOffset(8, 4),
 		FillDirectionMaxCells = 2,
 		HorizontalAlignment = if TOUCH_ONLY then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left,
@@ -298,18 +298,34 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 	b.MouseLeave:Connect(function()
 		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -30, 0, 13), Rotation = 0 }):Play()
 	end)
-	-- Libellé sous le bouton, blanc contouré de sombre.
-	Kit.text(b, {
-		Position = UDim2.fromOffset(-6, 88),
-		Size = UDim2.new(1, 12, 0, 18),
+	-- Libellé sous le bouton, sur une petite planche de bois.
+	local plank = Kit.wood(b, {
+		Name = "LabelPlank",
+		Position = UDim2.fromOffset(-4, 88),
+		Size = UDim2.new(1, 8, 0, 20),
+	}, true)
+	Kit.corner(plank, 6)
+	local plankStroke = plank:FindFirstChildOfClass("UIStroke") :: UIStroke
+	plankStroke.Thickness = 2.5
+	for _, grain in plank:GetChildren() do
+		if grain.Name == "Grain" then
+			grain:Destroy()
+		end
+	end
+	Kit.nail(plank, Vector2.new(0, 0.5), UDim2.new(0, 3, 0.5, 0), 4)
+	Kit.nail(plank, Vector2.new(1, 0.5), UDim2.new(1, -3, 0.5, 0), 4)
+	Kit.text(plank, {
+		Size = UDim2.fromScale(1, 1),
 		Text = label,
-		TextSize = 15,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
 		Font = Kit.fonts.title,
 		TextColor3 = c.text,
 		TextWrapped = false,
-		TextStrokeColor3 = Color3.fromRGB(10, 20, 40),
+		TextStrokeColor3 = Color3.fromRGB(50, 28, 12),
 		TextStrokeTransparency = 0,
+		ZIndex = 5,
 	})
 	if hotkey then
 		local chip = Kit.frame(b, {

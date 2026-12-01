@@ -134,7 +134,7 @@ local function render(data: any)
 			Size = UDim2.fromOffset(160, 34),
 			Text = world.name,
 			LayoutOrder = i,
-			BackgroundColor3 = if selected then Color3.fromRGB(60, 140, 235) else Color3.fromRGB(30, 80, 150),
+			BackgroundColor3 = if selected then c.wood else c.woodDark,
 			TextSize = 17,
 		}, function()
 			currentWorld = world.id
