@@ -13,7 +13,7 @@ local Icons = {}
 -- Icônes illustrées (PNG dessinés dans assets/ui-icons/). Importer chaque PNG dans Studio (« Importer »),
 -- puis coller ici son id « rbxassetid://... ». Tant qu'un id est vide, l'icône dessinée en code sert de secours.
 local IMAGE_IDS: { [string]: string } = {
-	coin = "rbxassetid://127092487788197",
+	coin = "rbxassetid://120863436742941",
 	fish = "rbxassetid://92231663043693",
 	rod = "rbxassetid://115056450809037",
 	shop = "rbxassetid://120266248117058",
