@@ -1,41 +1,40 @@
-# Abysses : règles pour les agents Claude
+# Abysses : règles pour Claude
 
-Jeu de pêche Roblox en Luau, synchronisé dans Studio avec Rojo. Répondre en français.
+Jeu de pêche et de sushis sur Roblox, en Luau, synchronisé dans Studio avec Rojo. Répondre en français.
 
-## Avant de commencer une tâche
+## Démarrer une tâche
 
-1. Lire `docs/GDD.md`, `docs/Interfaces.md` et le dernier résumé dans `docs/Taches/`.
-2. Lire seulement les notes utiles à la tâche (économiser le contexte).
-3. Une tâche = un chat = une branche = une PR.
+- Une tâche = une session neuve = une branche = une PR. Ne pas enchaîner plusieurs tâches dans la même conversation : on repart du résumé, pas de l'historique.
+- Lire le dernier résumé dans `docs/Taches/`. Lire `docs/GDD.md` seulement pour une décision de conception.
+- Ne pas lire de gros fichiers pour chercher : demander à l'agent `explorateur`.
 
-## Modèles
+## Agents (`.claude/agents/`)
 
-- Opus : planification, conception, décisions qui touchent plusieurs systèmes.
-- Sonnet : écrire et relire le Luau au quotidien.
-- Haiku (sous-agents) : collecter de l'information (docs, recherche dans le dépôt).
+La session principale planifie, découpe la tâche et délègue. Chaque agent part d'un contexte vide et ne rend qu'un rapport court.
 
-## Qui touche quoi
+| Besoin | Agent | Modèle |
+| --- | --- | --- |
+| Trouver un fichier, une fonction, une note | `explorateur` | Haiku |
+| Logique serveur et client, remotes, sauvegarde | `gameplay` | Sonnet |
+| Chiffres et contenu (`src/shared/Data`) | `donnees` | Sonnet |
+| Écrans et menus (`src/client/UI`) | `interface` | Sonnet |
+| Lieux, modèles, effets, sons (`Worlds`, `Art`) | `monde` | Sonnet |
+| Vérifier avant de dire « fini » | `verificateur` | Sonnet |
+| Résumé de fin de tâche, notes | `archiviste` | Haiku |
 
-| Dossier | Agent |
-| --- | --- |
-| `src/shared/Data` | Game design et équilibrage |
-| `src/server/Services`, `src/shared/Net` | Systèmes et données, gameplay pêche |
-| `src/client/Controllers` | Gameplay pêche |
-| `src/client/UI` | Interface |
-| `src/server/Worlds`, `src/shared/Art` | Mondes, art et sons |
-| `docs/` | Tous (chacun ses notes) |
-
-Utiliser le code d'un autre agent seulement via `docs/Interfaces.md`. Une nouvelle fonction publique s'ajoute à cette note dans la même PR.
+Pour une petite tâche (un seul fichier), on la fait directement, sans agent.
+Des agents qui touchent des dossiers différents peuvent travailler en parallèle.
 
 ## Règles de code
 
 - `--!strict` en tête de chaque fichier.
-- Les chiffres du jeu vivent dans `src/shared/Data`, jamais en dur dans un script.
-- Le serveur décide de tout ce qui a de la valeur (prise, pièces, crate). Le client demande et affiche.
-- Toute modification de données joueur passe par `DataService.update`.
-- Tirages aléatoires : `Util/WeightedRandom`, côté serveur uniquement.
-- Ne jamais renommer une clé de `PlayerTemplate` sans migration.
+- Les chiffres du jeu vivent dans `src/shared/Data`, jamais en dur.
+- Le serveur décide de tout ce qui a de la valeur. Le client demande et affiche.
+- Données joueur : seulement via `DataService.update`. Pas de renommage de clé de `PlayerTemplate` sans migration.
+- Tirages : `Util/WeightedRandom`, côté serveur.
+- Code d'un autre dossier : seulement à travers `docs/Interfaces.md`, à mettre à jour dans la même PR.
 
-## En fin de tâche
+## Finir une tâche
 
-Écrire un résumé dans `docs/Taches/AAAA-MM-JJ Titre.md` (modèle : `_Modele.md`) : ce qui est fait, les décisions, la suite.
+1. `verificateur` : relecture, playtest Studio, pires moments. On ne dit pas « c'est fait » sans ce passage.
+2. `archiviste` : résumé dans `docs/Taches/`, technique réussie dans `docs/Savoir-faire/`.
