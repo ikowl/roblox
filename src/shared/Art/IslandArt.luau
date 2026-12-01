@@ -303,14 +303,14 @@ end
 function IslandArt.wreck(parent: Instance, cf: CFrame, scale: number): Model
 	local m = model(parent, "Wreck")
 	local s = scale
-	local dark = Color3.fromRGB(150, 104, 66)
-	local plank = Color3.fromRGB(190, 140, 92)
+	local dark = Color3.fromRGB(206, 108, 44)
+	local plank = Color3.fromRGB(240, 168, 84)
 	block(m, "Keel", cf * CFrame.new(0, 1.2 * s, 0), Vector3.new(5 * s, 2.4 * s, 11 * s), dark, Enum.Material.WoodPlanks, false, true)
 	wedge(m, "Bow", cf * CFrame.new(0, 1.2 * s, -7 * s) * CFrame.Angles(0, math.pi, 0), Vector3.new(5 * s, 2.4 * s, 3.4 * s), dark)
 	for _, side in { -1, 1 } do
 		block(m, "Side", cf * CFrame.new(side * 2.7 * s, 2.3 * s, 0.5 * s) * CFrame.Angles(0, 0, side * -0.3), Vector3.new(0.5 * s, 2.4 * s, 9 * s), plank, Enum.Material.WoodPlanks, false, true)
 	end
-	block(m, "Mast", cf * CFrame.new(0.4 * s, 6 * s, -0.5 * s) * CFrame.Angles(0.12, 0, 0.3), Vector3.new(0.6 * s, 10 * s, 0.6 * s), Color3.fromRGB(128, 88, 56), Enum.Material.Wood, false, true)
+	block(m, "Mast", cf * CFrame.new(0.4 * s, 6 * s, -0.5 * s) * CFrame.Angles(0.12, 0, 0.3), Vector3.new(0.6 * s, 10 * s, 0.6 * s), Color3.fromRGB(176, 100, 52), Enum.Material.Wood, false, true)
 	block(m, "Sail", cf * CFrame.new(1.4 * s, 7 * s, -0.4 * s) * CFrame.Angles(0.12, 0, 0.3), Vector3.new(0.12 * s, 4.4 * s, 3.8 * s), Color3.fromRGB(250, 244, 226), Enum.Material.Fabric, false, true)
 	block(m, "Plank", cf * CFrame.new(-3 * s, 0.4 * s, 4.6 * s) * CFrame.Angles(0, 0.7, 0.1), Vector3.new(0.5 * s, 0.4 * s, 4 * s), plank, Enum.Material.WoodPlanks, false, true)
 	return m
@@ -321,8 +321,8 @@ function IslandArt.chest(parent: Instance, base: Vector3, yaw: number, scale: nu
 	local m = model(parent, "Chest")
 	local s = scale or 1
 	local cf = CFrame.new(base) * CFrame.Angles(0, yaw, 0)
-	block(m, "Body", cf * CFrame.new(0, 0.75 * s, 0), Vector3.new(2.6, 1.5, 1.8) * s, Color3.fromRGB(190, 128, 76), Enum.Material.WoodPlanks, false, true)
-	block(m, "Lid", cf * CFrame.new(0, 1.8 * s, 0), Vector3.new(2.6, 0.7, 1.8) * s, Color3.fromRGB(150, 98, 58), Enum.Material.WoodPlanks, false, true)
+	block(m, "Body", cf * CFrame.new(0, 0.75 * s, 0), Vector3.new(2.6, 1.5, 1.8) * s, Color3.fromRGB(240, 140, 50), Enum.Material.WoodPlanks, false, true)
+	block(m, "Lid", cf * CFrame.new(0, 1.8 * s, 0), Vector3.new(2.6, 0.7, 1.8) * s, Color3.fromRGB(200, 96, 40), Enum.Material.WoodPlanks, false, true)
 	block(m, "Lock", cf * CFrame.new(0, 1.35 * s, -0.95 * s), Vector3.new(0.6, 0.9, 0.2) * s, GOLD, Enum.Material.Neon, false, true)
 	return m
 end
@@ -331,7 +331,7 @@ end
 function IslandArt.seaweed(parent: Instance, base: Vector3, height: number, seed: number): Model
 	local m = model(parent, "Seaweed")
 	local rng = Random.new(seed)
-	local colors = { Color3.fromRGB(88, 220, 120), Color3.fromRGB(60, 200, 140), Color3.fromRGB(140, 236, 100) }
+	local colors = { Color3.fromRGB(40, 255, 110), Color3.fromRGB(0, 236, 170), Color3.fromRGB(170, 255, 50) }
 	for i = 1, 3 do
 		local hh = height * rng:NextNumber(0.7, 1.1)
 		block(m, "Blade", CFrame.new(base + Vector3.new((i - 2) * 1.2, hh / 2, rng:NextNumber(-0.5, 0.5))) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, math.pi), rng:NextNumber(-0.2, 0.2)), Vector3.new(1, hh, 0.45), colors[i], nil, false, true)
@@ -364,7 +364,7 @@ function IslandArt.ruins(parent: Instance, base: Vector3, yaw: number, scale: nu
 	local m = model(parent, "Ruins")
 	local k = scale or 1
 	local cf = CFrame.new(base) * CFrame.Angles(0, yaw, 0)
-	local stone = Color3.fromRGB(176, 184, 200)
+	local stone = Color3.fromRGB(210, 190, 255)
 	column(m, "Column", (cf * CFrame.new(-2.2 * k, 2.4 * k, 0)).Position, 4.8 * k, 1.5 * k, stone, Enum.Material.Slate)
 	column(m, "Column", (cf * CFrame.new(2.2 * k, 1.6 * k, 0)).Position, 3.2 * k, 1.5 * k, stone, Enum.Material.Slate)
 	block(m, "FallenColumn", cf * CFrame.new(0, 0.75 * k, 3.4 * k) * CFrame.Angles(0, 0.4, math.rad(90)), Vector3.new(1.5, 4.5, 1.5) * k, stone, Enum.Material.Slate, false, true)
