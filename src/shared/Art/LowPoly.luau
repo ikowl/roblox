@@ -381,6 +381,21 @@ end
 
 -- Lanterne sur poteau avec une vraie lumière chaude (sans ombres : léger).
 function LowPoly.lantern(parent: Instance, base: Vector3): Model
+	local yaw = CFrame.Angles(0, math.floor(base.X * 7 + base.Z * 3) % 4 * math.pi / 2, 0)
+	local kitLantern = ModelKit.spawn(parent, "Lantern", CFrame.new(base) * yaw, 0.9, { name = "Lantern" })
+	if kitLantern then
+		-- La lumière reste en code : une pièce invisible au centre de la lanterne du kit.
+		local lamp = block(kitLantern, "Light", CFrame.new(base) * yaw * CFrame.new(2.1 * 0.9, 4.95 * 0.9, 0), Vector3.new(0.4, 0.4, 0.4), P.warmLight, nil, false)
+		lamp.Transparency = 1
+		lamp.CanQuery = false
+		local light = Instance.new("PointLight")
+		light.Color = P.warmLight
+		light.Range = 14
+		light.Brightness = 1.1
+		light.Shadows = false
+		light.Parent = lamp
+		return kitLantern
+	end
 	local m = model(parent, "Lantern")
 	block(m, "Pole", CFrame.new(base + Vector3.new(0, 2.1, 0)), Vector3.new(0.4, 4.2, 0.4), P.woodDark, Enum.Material.Wood, false)
 	local lamp = block(m, "Light", CFrame.new(base + Vector3.new(0, 4.7, 0)), Vector3.new(0.9, 0.9, 0.9), P.warmLight, Enum.Material.Neon, false)

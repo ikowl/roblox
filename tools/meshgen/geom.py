@@ -172,3 +172,38 @@ def strip_blade(length, width, droop, segs, root, yaw):
         tris += [[a, c, b], [a, d, c]]
     tris = np.array(tris)
     return rotate(tris, R) + np.array(root, float)
+
+
+def torus(center, R, r, nu=12, nv=6, rot=None, phase=(0, 1)):
+    """Anneau (bouée, corde enroulée) autour de l'axe Y. phase = (début, fin) de 0 à 1 pour n'en tracer qu'une partie."""
+    cx, cy, cz = center
+    u0, u1 = phase
+    pts = {}
+    def P(i, j):
+        u = 2 * math.pi * (u0 + (u1 - u0) * i / nu)
+        v = 2 * math.pi * j / nv
+        x = (R + r * math.cos(v)) * math.cos(u)
+        z = (R + r * math.cos(v)) * math.sin(u)
+        y = r * math.sin(v)
+        return np.array([x, y, z])
+    tris = []
+    for i in range(nu):
+        for j in range(nv):
+            a, b, c, d = P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)
+            tris += [[a, c, b], [a, d, c]]
+    tris = np.array(tris)
+    if rot is not None:
+        tris = tris @ rot.T
+    tris = tris + np.array([cx, cy, cz])
+    # orientation vers l'extérieur du tube
+    res = []
+    for t in tris:
+        n = np.cross(t[1] - t[0], t[2] - t[0])
+        cen = t.mean(axis=0) - np.array(center)
+        ring = np.array([cen[0], 0, cen[2]])
+        ring = ring / (np.linalg.norm(ring) + 1e-9) * R
+        out = cen - ring
+        if np.dot(n, out) < 0:
+            t = t[[0, 2, 1]]
+        res.append(t)
+    return np.array(res)

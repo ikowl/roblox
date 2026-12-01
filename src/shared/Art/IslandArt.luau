@@ -89,6 +89,10 @@ end
 
 -- Lanterne sur poteau, lampe en néon SANS lumière (3 pièces) : l'île en compte beaucoup, les vraies lumières coûtent cher.
 function IslandArt.lantern(parent: Instance, base: Vector3, color: Color3?): Model
+	local kitLantern = ModelKit.spawn(parent, "Lantern", CFrame.new(base) * CFrame.Angles(0, math.floor(base.X * 7 + base.Z * 3) % 4 * math.pi / 2, 0), 0.9, { name = "Lantern", castShadow = false })
+	if kitLantern then
+		return kitLantern
+	end
 	local m = model(parent, "Lantern")
 	block(m, "Pole", CFrame.new(base + Vector3.new(0, 2, 0)), Vector3.new(0.35, 4, 0.35), P.woodDark, Enum.Material.Wood, false, true)
 	block(m, "Lamp", CFrame.new(base + Vector3.new(0, 4.5, 0)), Vector3.new(0.9, 1, 0.9), color or P.warmLight, Enum.Material.Neon, false, true)
@@ -400,7 +404,7 @@ end
 
 -- Cristal lumineux du fond (2 pièces, néon : se voit même tout au fond).
 function IslandArt.crystal(parent: Instance, base: Vector3, scale: number): Model
-	local kitCrystal = ModelKit.spawn(parent, "Crystal", CFrame.new(base), scale * 0.8, { name = "Crystal", castShadow = false })
+	local kitCrystal = ModelKit.spawn(parent, "Crystal", CFrame.new(base), scale * 0.7, { name = "Crystal", castShadow = false })
 	if kitCrystal then
 		return kitCrystal
 	end

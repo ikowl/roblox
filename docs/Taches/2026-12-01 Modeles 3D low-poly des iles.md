@@ -8,7 +8,7 @@ pr: claude/project-thread-mlt3x8 (suite de la PR 22)
 
 ## Fait
 
-- Kit de 16 modèles générés en Python (`tools/meshgen`) : feuillu teinté, sapin, palmier, 3 rochers, buisson, fleurs, lampadaire, cristaux, 2 coraux, algues, nénuphar, cabane du tuto, coque du restaurant. 3 919 triangles au total.
+- Kit de 24 modèles générés en Python (`tools/meshgen`), refait d'après les images de référence d'Arthur : arbres, rochers, buisson, hibiscus, lampadaire, guirlande, cristaux, coraux, algues, ponton (tronçon + bout), panneau, caisses, cabane de pêcheur, cabane du tuto, restaurant japonais. ~12 000 triangles.
 - `Art/ModelKit` + manifeste `Data/ModelKit` ; `LowPoly` et `IslandArt` utilisent le kit en priorité, repli sur les blocs.
 - Collisions, lumières, fumée, comptoir, enseigne, terrasse : inchangés (contrats gameplay conservés).
 - Aperçus : `captures-ile/kit_*.jpg`.

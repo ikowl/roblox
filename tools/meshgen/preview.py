@@ -15,14 +15,13 @@ LIGHT = LIGHT / np.linalg.norm(LIGHT)
 
 
 def draw(ax, slots, tint=None):
-    allv = []
+    faces, cols, allv = [], [], []
     for slot, (tris, color, material, t) in slots.items():
         tris = np.asarray(tris, float)
         base = np.array(color) / 255.0
         if tint is not None and t:
             base = np.array(tint) / 255.0
             base = base * (0.84 if t == "dark" else 1.0) + (0.16 if t == "light" else 0)
-        faces, cols = [], []
         for tri in tris:
             n = np.cross(tri[1] - tri[0], tri[2] - tri[0])
             L = np.linalg.norm(n)
@@ -32,9 +31,9 @@ def draw(ax, slots, tint=None):
             shade = 0.55 + 0.45 * max(0, float(np.dot(n, LIGHT)))
             faces.append(tri[:, [0, 2, 1]])  # matplotlib : z vertical
             cols.append(np.clip(base * shade, 0, 1))
-        pc = Poly3DCollection(faces, facecolors=cols, edgecolors=(0, 0, 0, 0.12), linewidths=0.25)
-        ax.add_collection3d(pc)
         allv.append(tris.reshape(-1, 3))
+    pc = Poly3DCollection(faces, facecolors=cols, edgecolors=(0, 0, 0, 0.1), linewidths=0.2)
+    ax.add_collection3d(pc)
     v = np.concatenate(allv)
     lo, hi = v.min(axis=0), v.max(axis=0)
     c = (lo + hi) / 2
@@ -43,7 +42,7 @@ def draw(ax, slots, tint=None):
     ax.set_ylim(c[2] - r, c[2] + r)
     ax.set_zlim(c[1] - r, c[1] + r)
     ax.set_axis_off()
-    ax.view_init(elev=22, azim=-58)
+    ax.view_init(elev=24, azim=-58)
 
 
 def main(out):
