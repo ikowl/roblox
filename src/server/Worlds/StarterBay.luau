@@ -112,8 +112,8 @@ local function buildGround(model: Model)
 	-- Plage sud, d'où part le ponton.
 	LowPoly.disc(ground, "SouthBeach", LAKE_X, 33, 13, GROUND + 0.11, 1, P.sand, Enum.Material.Sand, true)
 	-- Chemin vers le stand (au nord-est) et son aire de terre battue.
-	LowPoly.strip(ground, "StallPath", Vector3.new(5.2, 0, -8.1), Vector3.new(13, 0, -15), 3.5, GROUND + 0.06, P.dirt, Enum.Material.Ground, true)
-	LowPoly.disc(ground, "StallApron", 14, -17, 5.2, GROUND + 0.06, 1, P.dirt, Enum.Material.Ground, true)
+	LowPoly.strip(ground, "StallPath", Vector3.new(5.2, 0, -8.1), Vector3.new(17, 0, -19), 3.5, GROUND + 0.06, P.dirt, Enum.Material.Ground, true)
+	LowPoly.disc(ground, "StallApron", 20, -21, 5.2, GROUND + 0.06, 1, P.dirt, Enum.Material.Ground, true)
 end
 
 -- Lac : anneaux de bleus du bord (clair) au centre (foncé), nénuphars, pierres de berge.
@@ -178,13 +178,14 @@ local function buildCliffs(model: Model)
 				local north = math.cos(math.rad(deg - 270))
 				local height = (if row == 1 then 9 else 13) + north * 5 + rng:NextNumber(-1.8, 1.8)
 				local cf = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.zero) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0)
-				local top, ledge = LowPoly.cliff(cliffs, cf, 13 * rng:NextNumber(0.85, 1.15), height, 11, 200 + row * 20 + i)
-				if i % 2 == row % 2 then
-					local at = (top * CFrame.new(rng:NextNumber(-1.5, 1.5), 0.25, rng:NextNumber(-0.5, 0.5))).Position
-					LowPoly.tree(cliffs, at, "Pine", 0.7 + rng:NextNumber(0, 0.2))
-				elseif row == 1 then
-					local at = (ledge * CFrame.new(rng:NextNumber(-3, 3), 0, 0)).Position
-					LowPoly.tree(cliffs, at, "Pine", 0.6 + rng:NextNumber(0, 0.2))
+				local top, ledge, ledge2 = LowPoly.cliff(cliffs, cf, 13 * rng:NextNumber(0.85, 1.15), height, 11, 200 + row * 20 + i)
+				-- Pin au sommet, pin sur le premier replat, un petit sur le second pour la rangée du fond.
+				LowPoly.tree(cliffs, (top * CFrame.new(rng:NextNumber(-1.5, 1.5), 0, rng:NextNumber(-0.5, 0.5))).Position, "Pine", 0.7 + rng:NextNumber(0, 0.2))
+				if i % 3 ~= 2 then
+					LowPoly.tree(cliffs, (ledge * CFrame.new(rng:NextNumber(-3, 3), 0, 0)).Position, "Pine", 0.6 + rng:NextNumber(0, 0.2))
+				end
+				if row == 2 and i % 2 == 0 then
+					LowPoly.tree(cliffs, (ledge2 * CFrame.new(rng:NextNumber(-2, 2), 0, 0)).Position, "Pine", 0.5 + rng:NextNumber(0, 0.15))
 				end
 			end
 		end
@@ -259,10 +260,11 @@ local function buildSpots(model: Model)
 		-- Portée courte : un seul prompt « Pêcher » à la fois, celui du spot sous les pieds du joueur.
 		prompt(spot, "Pêcher", "Point de pêche", 4.5)
 		local sign = Instance.new("BillboardGui")
-		sign.Size = UDim2.fromOffset(150, 34)
-		sign.StudsOffset = Vector3.new(0, 3.5 + (i % 3) * 2.6, 0)
+		sign.Size = UDim2.fromOffset(110, 26)
+		-- Hauteur différente pour chaque point (trois quais côte à côte, plage plus haut) : les étiquettes ne se chevauchent jamais.
+		sign.StudsOffset = Vector3.new(0, ({ 3.2, 5.6, 8, 2.2, 2.2 })[i] or 3.5, 0)
 		sign.AlwaysOnTop = false
-		sign.MaxDistance = 60
+		sign.MaxDistance = if label == "Plage" then 18 else 28
 		sign.Parent = spot
 		local text = Instance.new("TextLabel")
 		text.Size = UDim2.fromScale(1, 1)
@@ -294,7 +296,7 @@ local function buildMerchant(model: Model)
 	local stall = Instance.new("Model")
 	stall.Name = "Merchant"
 	stall.Parent = model
-	local cf = CFrame.new(14, GROUND, -18) * CFrame.Angles(0, math.pi, 0) -- face -Z du stand tournée vers le sud
+	local cf = CFrame.new(20, GROUND, -23) * CFrame.Angles(0, math.pi, 0) -- face -Z du stand tournée vers le sud (il laisse la cascade dégagée)
 	local counter = LowPoly.stall(stall, cf, "SUSHI")
 	Props.crate(stall, (cf * CFrame.new(-6.3, 0, 1.5)).Position, 2, 0.3)
 	Props.crate(stall, (cf * CFrame.new(-6.3, 2, 1.5)).Position, 1.5, 0.9)
@@ -334,7 +336,7 @@ local function buildDecor(model: Model)
 	-- La statue du Vieux Brochet, au nord, face au village.
 	Props.trophy(
 		decor,
-		CFrame.lookAt(Vector3.new(2, GROUND, -21), Vector3.new(2, GROUND, 0)),
+		CFrame.lookAt(Vector3.new(-25, GROUND, -18), Vector3.new(-9, GROUND, 4)),
 		"OldPike",
 		13,
 		"Le Vieux Brochet",
@@ -343,8 +345,8 @@ local function buildDecor(model: Model)
 
 	-- Zones à laisser libres pour les arbres et buissons : cercles (x, z, rayon) et rectangles (x0, z0, x1, z1).
 	local circles = {
-		{ LAKE_X, LAKE_Z, 25.5 }, { -35, -7, 11 }, { 14, -17, 10 }, { -27, 20, 8 }, { 24, 24, 8 },
-		{ 38, -15, 8 }, { 3, 34, 6 }, { 2, -21, 9 }, { -30, 12, 4 }, { 12, 19, 4 }, { -24, 34, 4 }, { -28, -1, 5 },
+		{ LAKE_X, LAKE_Z, 25.5 }, { -35, -7, 11 }, { 20, -22, 10 }, { -27, 20, 8 }, { 24, 24, 8 },
+		{ 38, -15, 8 }, { 3, 34, 6 }, { -25, -18, 9 }, { -30, 12, 4 }, { 12, 19, 4 }, { -24, 34, 4 }, { -28, -1, 5 },
 	}
 	local rects = {
 		{ 8, -16, 31, 13 }, -- restaurant
@@ -371,16 +373,16 @@ local function buildDecor(model: Model)
 		table.insert(placed, Vector3.new(x, 0, z))
 		LowPoly.tree(decor, Vector3.new(x, GROUND, z), kind, scale, color)
 	end
-	plant(-35, 3, "Round", 1.15, P.pink)
-	plant(34, 14, "Round", 1.1, P.pink)
-	plant(-37, 17, "Round", 1.1, P.orange)
-	plant(34, -6, "Round", 1.1, P.orange)
-	plant(-24, -13, "Round", 1, P.red)
-	plant(23, -20, "Round", 1.25, nil)
+	-- (rangés en bordure de l'île et plus petits : ils ne cachent ni le restaurant, ni la maison, ni les abords du ponton)
+	plant(-40, 4, "Round", 0.85, P.pink)
+	plant(36, 16, "Round", 0.85, P.pink)
+	plant(-38, 10, "Round", 0.8, P.orange)
+	plant(38, -10, "Round", 0.8, P.orange)
+	plant(35, -16, "Round", 0.85, nil)
 	local rng = Random.new(42)
 	local recipes: { { kind: string, color: Color3? } } = {
 		{ kind = "Round" }, { kind = "Pine" }, { kind = "Round", color = P.leaf[3] }, { kind = "Pine" },
-		{ kind = "Round", color = P.orange }, { kind = "Pine" }, { kind = "Round", color = P.pink },
+		{ kind = "Round", color = P.orange }, { kind = "Pine" }, { kind = "Round", color = P.pink }, { kind = "Round", color = P.red },
 	}
 	local tries, count = 0, 0
 	while count < 18 and tries < 400 do
@@ -449,8 +451,8 @@ local function buildDecor(model: Model)
 		local clear = not (x > 7 and x < 32 and z > -17 and z < 14) -- restaurant
 			and not (x > -14 and x < -4 and z > 8 and z < 36) -- ponton
 			and (Vector2.new(x + 35, z + 7)).Magnitude > 12 -- maison
-			and (Vector2.new(x - 2, z + 21)).Magnitude > 9 -- statue
-			and (Vector2.new(x - 14, z + 17)).Magnitude > 10 -- stand
+			and (Vector2.new(x + 25, z + 18)).Magnitude > 9 -- statue
+			and (Vector2.new(x - 20, z + 22)).Magnitude > 10 -- stand
 			and (Vector2.new(x + 9, z + 13)).Magnitude > 4 -- pont du ruisseau
 			and Vector2.new(x, z).Magnitude < 40
 		if clear then

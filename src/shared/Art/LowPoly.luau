@@ -136,11 +136,12 @@ function LowPoly.cliffWall(parent: Instance, cf: CFrame, width: number, height: 
 	return cf * CFrame.new(0, height, 0)
 end
 
--- Montagne en paliers (8 pièces) : trois étages de roche qui reculent, des replats d'herbe sur le devant de chaque étage,
--- une pente (cale) devant et une sur le côté, un sommet d'herbe (ou de roche si `capColor`).
+-- Montagne en paliers (10 pièces) : trois étages de roche qui reculent et se décalent, des replats d'herbe ÉPAIS (1,4 à 1,6 stud,
+-- qui dépassent de la roche) sur le devant de chaque étage, une pente (cale) devant et une sur le côté, un éperon penché sur un
+-- flanc et un rocher en cale sur le sommet (silhouette irrégulière), un sommet d'herbe (ou de roche si `capColor`).
 -- `cf` = centre de la base, face avant vers -Z (les paliers reculent vers +Z). Hauteur totale `height`.
--- Renvoie (le CFrame du sommet, le CFrame du premier replat d'herbe) : on y plante des pins.
-function LowPoly.cliff(parent: Instance, cf: CFrame, width: number, height: number, depth: number, seed: number, capColor: Color3?): (CFrame, CFrame)
+-- Renvoie (le CFrame du dessus du sommet, le dessus du premier replat d'herbe, le dessus du second replat) : on y plante des arbres.
+function LowPoly.cliff(parent: Instance, cf: CFrame, width: number, height: number, depth: number, seed: number, capColor: Color3?): (CFrame, CFrame, CFrame)
 	local m = model(parent, "Cliff")
 	local rng = Random.new(seed)
 	local c = P.rock
@@ -150,26 +151,28 @@ function LowPoly.cliff(parent: Instance, cf: CFrame, width: number, height: numb
 	local h3 = height - h1 - h2
 	local ROCK = Enum.Material.Rock
 	-- Étage 1 : toute l'emprise, un peu tourné.
-	local t1 = cf * CFrame.Angles(0, rng:NextNumber(-0.1, 0.1), 0)
+	local t1 = cf * CFrame.Angles(0, rng:NextNumber(-0.15, 0.15), 0)
 	block(m, "Tier", t1 * CFrame.new(0, h1 / 2, 0), Vector3.new(width, h1, depth), c[k], ROCK, true)
 	-- Étage 2 : recule et se décale sur le côté.
-	local t2 = cf * CFrame.new(rng:NextNumber(-0.09, 0.09) * width, 0, depth * 0.2) * CFrame.Angles(0, rng:NextNumber(-0.2, 0.2), 0)
+	local t2 = cf * CFrame.new(rng:NextNumber(-0.14, 0.14) * width, 0, depth * 0.2) * CFrame.Angles(0, rng:NextNumber(-0.35, 0.35), 0)
 	block(m, "Tier", t2 * CFrame.new(0, h1 + h2 / 2 - 0.05, 0), Vector3.new(width * 0.8, h2 + 0.05, depth * 0.7), c[k % #c + 1], ROCK, true)
 	-- Étage 3 : le sommet, plus étroit.
-	local t3 = cf * CFrame.new(rng:NextNumber(-0.12, 0.12) * width, 0, depth * 0.3) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0)
+	local t3 = cf * CFrame.new(rng:NextNumber(-0.2, 0.2) * width, 0, depth * 0.3) * CFrame.Angles(0, rng:NextNumber(-0.45, 0.45), 0)
 	local w3, d3 = width * 0.5, depth * 0.42
 	block(m, "Tier", t3 * CFrame.new(0, h1 + h2 + h3 / 2 - 0.05, 0), Vector3.new(w3, h3 + 0.05, d3), c[(k + 1) % #c + 1], ROCK, true)
-	-- Replats d'herbe devant l'étage 1 et l'étage 2, sommet.
+	-- Replats d'herbe épais devant l'étage 1 et l'étage 2, sommet épais : le dessus dépasse la roche de 0,5 à 0,6.
 	local grass = if k % 2 == 0 then P.grass else P.grassLight
-	local ledge = t1 * CFrame.new(0, h1 + 0.1, -depth * 0.32)
-	block(m, "Ledge", ledge, Vector3.new(width * 0.92, 0.5, depth * 0.28), grass, Enum.Material.Grass, true)
-	block(m, "Ledge", t2 * CFrame.new(0, h1 + h2 + 0.1, -depth * 0.28), Vector3.new(width * 0.7, 0.5, depth * 0.17), P.grassDark, Enum.Material.Grass, true)
-	block(m, "Cap", t3 * CFrame.new(0, h1 + h2 + h3 - 0.05, 0), Vector3.new(w3 - 0.4, 0.5, d3 - 0.4), capColor or P.grassLight, if capColor then ROCK else Enum.Material.Grass, true)
+	block(m, "Ledge", t1 * CFrame.new(0, h1 - 0.2, -depth * 0.3), Vector3.new(width * 0.94, 1.6, depth * 0.32), grass, Enum.Material.Grass, true)
+	block(m, "Ledge", t2 * CFrame.new(0, h1 + h2 - 0.1, -depth * 0.26), Vector3.new(width * 0.72, 1.4, depth * 0.22), P.grassDark, Enum.Material.Grass, true)
+	block(m, "Cap", t3 * CFrame.new(0, h1 + h2 + h3 - 0.3, 0), Vector3.new(w3 - 0.3, 1.4, d3 - 0.3), capColor or P.grassLight, if capColor then ROCK else Enum.Material.Grass, true)
 	-- Pentes : une cale devant l'étage 1 (rampe) et une sur un flanc.
 	wedge(m, "Slope", t1 * CFrame.new(rng:NextNumber(-0.2, 0.2) * width, h1 * 0.27, -depth * 0.5 - depth * 0.14), Vector3.new(width * 0.45, h1 * 0.54, depth * 0.28), c[(k + 2) % #c + 1], ROCK, true)
 	local side = if k % 2 == 0 then 1 else -1
 	wedge(m, "Slope", t1 * CFrame.new(side * (width / 2 + depth * 0.12), h1 * 0.3, depth * 0.05) * CFrame.Angles(0, -side * math.pi / 2, 0), Vector3.new(depth * 0.6, h1 * 0.6, depth * 0.24), c[k % #c + 1], ROCK, true)
-	return t3 * CFrame.new(0, h1 + h2 + h3, 0), ledge * CFrame.new(0, 0.25, 0)
+	-- Éperon penché sur le flanc opposé et rocher en cale derrière le sommet : la silhouette n'est plus une pile de boîtes.
+	block(m, "Spur", t1 * CFrame.new(-side * width * 0.32, h1 * 0.4, depth * 0.2) * CFrame.Angles(0.1, rng:NextNumber(0.3, 0.8), -side * 0.18), Vector3.new(width * 0.3, h1 * 0.95, depth * 0.45), c[(k + 3) % #c + 1], ROCK, true)
+	wedge(m, "Crag", t3 * CFrame.new(rng:NextNumber(-0.2, 0.2) * w3, h1 + h2 + h3 * 0.45, d3 * 0.35) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), Vector3.new(w3 * 0.55, h3 * 0.9 + 1.5, d3 * 0.5), c[(k + 2) % #c + 1], ROCK, true)
+	return t3 * CFrame.new(0, h1 + h2 + h3 + 0.4, 0), t1 * CFrame.new(0, h1 + 0.6, -depth * 0.3), t2 * CFrame.new(0, h1 + h2 + 0.6, -depth * 0.26)
 end
 
 -- Arbre. kind : "Round" (feuillu : tronc, empattement, cinq cubes et une cale en couronne, 8 pièces) ou "Pine" (sapin en trois étages).

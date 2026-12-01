@@ -216,12 +216,18 @@ local function buildGround(model: Model)
 		disc(g, name, x, z, radius, top + (count % 5) * 0.004, top + 6, color, material, true)
 	end
 	-- Anneau de disques le long de l'ovale (côte irrégulière : rayons et distances au bord tirés au hasard, graine fixe).
-	local function coast(name: string, k: number, n: number, radius: number, top: number, color: Color3, material: Enum.Material, seed: number)
+	-- Les disques se recouvrent largement (écart < rayon) : aucun trou bleu entre deux disques, côte peu festonnée. Au nord,
+	-- derrière les montagnes, un disque sur deux est omis et les autres sont plus gros (même couverture, moins de pièces).
+	-- `northColor` : couleur des disques du nord (le sable du nord ne doit jamais apparaître à travers l'herbe).
+	local function coast(name: string, k: number, n: number, radius: number, top: number, color: Color3, material: Enum.Material, seed: number, northColor: Color3?)
 		local rng = Random.new(seed)
 		for i = 0, n - 1 do
-			local a = (i + rng:NextNumber(-0.3, 0.3)) / n * TAU
-			local x, z = ellipsePoint(a, k + rng:NextNumber(-0.02, 0.02))
-			land(name, x, z, radius * rng:NextNumber(0.85, 1.1), top, color, material)
+			local a = (i + rng:NextNumber(-0.12, 0.12)) / n * TAU
+			local north = math.sin(a) < -0.4
+			if not north or i % 2 == 0 then
+				local x, z = ellipsePoint(a, k + rng:NextNumber(-0.015, 0.015))
+				land(name, x, z, radius * rng:NextNumber(0.92, 1.08) * (if north then 1.5 else 1), top, if north and northColor then northColor else color, material)
+			end
 		end
 	end
 	-- Anneau de disques autour du lac.
@@ -234,14 +240,14 @@ local function buildGround(model: Model)
 	end
 
 	-- Plage en gradins autour de l'île, puis la côte d'herbe.
-	coast("SandOuter", 1.07, 42, 22, 0.2, P.sandWet, Enum.Material.Sand, 3)
-	coast("SandInner", 1.0, 42, 22, 1.2, P.sand, Enum.Material.Sand, 4)
-	coast("GrassCoast", 0.94, 44, 19, GROUND, P.grass, Enum.Material.Grass, 5)
+	coast("SandOuter", 1.04, 56, 26, 0.2, P.sandWet, Enum.Material.Sand, 3)
+	coast("SandInner", 0.975, 56, 25, 1.2, P.sand, Enum.Material.Sand, 4, P.grassDark)
+	coast("GrassCoast", 0.92, 54, 24, GROUND, P.grass, Enum.Material.Grass, 5)
 	-- Grande plaine : grosses disques sur une grille (hors du lac), puis deux anneaux qui rejoignent le lac.
 	for gx = -4, 4 do
 		for gz = -4, 4 do
 			local x, z = gx * 52, EL.z + gz * 52
-			if ellipseK(x, z) <= 0.8 and Vector2.new(x, z).Magnitude >= LAKE_R + 42 then
+			if ellipseK(x, z) <= 0.9 and Vector2.new(x, z).Magnitude >= LAKE_R + 42 then
 				land("Grass", x, z, 38, GROUND, P.grass, Enum.Material.Grass)
 			end
 		end
@@ -254,13 +260,14 @@ local function buildGround(model: Model)
 	for _, gap in { 67.5, 112.5 } do
 		for _, da in { -6, 0, 6 } do
 			local x, z = polar(gap + da, LAKE_R + 22)
-			land("BeachGap", x, z, 11, 2.05, P.sand, Enum.Material.Sand)
+			land("BeachGap", x, z, 11, 2.12, P.sand, Enum.Material.Sand)
 		end
 	end
-	-- Plage du sud, sur la côte : de grandes plaques de sable doré par-dessus l'herbe.
-	for deg = 50, 130, 10 do
+	-- Plage du sud, sur la côte : de grandes plaques de sable doré par-dessus l'herbe. Elles dépassent l'herbe de 0,1 stud (plus
+	-- près, le sable et l'herbe scintillent l'un dans l'autre : éclats verts) et se recouvrent beaucoup (pas de festons).
+	for deg = 48, 132, 7 do
 		local x, z = ellipsePoint(math.rad(deg), 0.9)
-		land("SouthBeach", x, z, 21, 2.03, P.sandWarm, Enum.Material.Sand)
+		land("SouthBeach", x, z, 26, 2.1, P.sandWarm, Enum.Material.Sand)
 	end
 	-- Taches de herbe plus claire ou plus sombre (sans collision) : la plaine n'est pas plate à l'oeil.
 	local rng = Random.new(17)
@@ -342,24 +349,25 @@ local function buildLake(model: Model)
 		return V(x, Plots.lakeBedTop(dist), z)
 	end
 	local deco = folder(lake, "Seabed")
-	IslandArt.wreck(deco, CFrame.lookAt(at(48, 22.5), at(48, 22.5) + Vector3.new(0.6, 0, 1)), 1.4)
-	IslandArt.wreck(deco, CFrame.lookAt(at(32, 202.5), at(32, 202.5) + Vector3.new(1, 0, -0.4)), 1.2)
-	IslandArt.ruins(deco, at(33, 67.5), 0.5, 1.5)
-	IslandArt.chest(deco, at(64, 112.5), 0.4, 1.9)
-	IslandArt.chest(deco, at(47, -67.5), 2.1, 1.9)
-	IslandArt.chest(deco, at(30, 157.5), 4.0, 1.9)
-	IslandArt.chest(deco, at(8, 0), 1.0, 1.9)
-	IslandArt.crystal(deco, at(10, 40), 1.7)
-	IslandArt.crystal(deco, at(14, 200), 1.4)
+	-- Décor agrandi (x1,8 environ) et plus saturé : on le reconnaît depuis un ponton.
+	IslandArt.wreck(deco, CFrame.lookAt(at(48, 22.5), at(48, 22.5) + Vector3.new(0.6, 0, 1)), 2.6)
+	IslandArt.wreck(deco, CFrame.lookAt(at(32, 202.5), at(32, 202.5) + Vector3.new(1, 0, -0.4)), 2.2)
+	IslandArt.ruins(deco, at(33, 67.5), 0.5, 2.7)
+	IslandArt.chest(deco, at(64, 112.5), 0.4, 3.5)
+	IslandArt.chest(deco, at(47, -67.5), 2.1, 3.5)
+	IslandArt.chest(deco, at(30, 157.5), 4.0, 3.5)
+	IslandArt.chest(deco, at(8, 0), 1.0, 3.5)
+	IslandArt.crystal(deco, at(10, 40), 3.2)
+	IslandArt.crystal(deco, at(14, 200), 2.7)
 	local corals = {
-		{ 66, 22.5, Color3.fromRGB(255, 120, 170) }, { 62, 112.5, Color3.fromRGB(255, 160, 80) }, { 68, -22.5, Color3.fromRGB(190, 130, 250) }, { 64, 157.5, Color3.fromRGB(255, 120, 170) },
-		{ 50, 112.5, Color3.fromRGB(255, 200, 90) }, { 46, -112.5, Color3.fromRGB(120, 220, 200) }, { 36, 22.5, Color3.fromRGB(190, 130, 250) }, { 52, 202.5, Color3.fromRGB(255, 160, 80) },
+		{ 66, 22.5, Color3.fromRGB(255, 60, 140) }, { 62, 112.5, Color3.fromRGB(255, 130, 20) }, { 68, -22.5, Color3.fromRGB(170, 80, 255) }, { 64, 157.5, Color3.fromRGB(255, 60, 140) },
+		{ 50, 112.5, Color3.fromRGB(255, 210, 20) }, { 46, -112.5, Color3.fromRGB(40, 235, 190) }, { 36, 22.5, Color3.fromRGB(170, 80, 255) }, { 52, 202.5, Color3.fromRGB(255, 130, 20) },
 	}
 	for i, c in corals do
-		IslandArt.coral(deco, at(c[1] :: number, c[2] :: number), c[3] :: Color3, 60 + i, 1.8)
+		IslandArt.coral(deco, at(c[1] :: number, c[2] :: number), c[3] :: Color3, 60 + i, 3.3)
 	end
 	for i, c in { { 60, 67.5 }, { 66, -112.5 }, { 50, -67.5 }, { 52, 157.5 }, { 44, 112.5 }, { 38, -22.5 } } do
-		IslandArt.seaweed(deco, at(c[1], c[2]), 5 + (i % 3) * 0.8, 80 + i)
+		IslandArt.seaweed(deco, at(c[1], c[2]), 9 + (i % 3) * 1.4, 80 + i)
 	end
 
 	-- Pierres de rive dans les creux (le lac est bordé de sable ; on laisse les axes des pontons dégagés).
@@ -471,14 +479,14 @@ local function buildMountains(model: Model)
 				local north = math.clamp(-math.sin(math.rad(deg)), 0, 1)
 				local height = row.hMin + (row.hMax - row.hMin) * north ^ 1.4 + rng:NextNumber(-3, 3)
 				local cf = CFrame.lookAt(V(x, -1, z), V(EL.x, -1, EL.z)) * CFrame.Angles(0, rng:NextNumber(-0.35, 0.35), 0)
-				local top, ledge = LowPoly.cliff(m, cf, row.width * rng:NextNumber(0.85, 1.15), height, row.depth, 200 + rowIndex * 20 + i, row.cap)
-				if rowIndex < 3 and i % 2 == rowIndex % 2 then
-					local pos = (top * CFrame.new(rng:NextNumber(-3, 3), 0.25, rng:NextNumber(-2, 2))).Position
-					LowPoly.tree(m, pos, "Pine", 0.9 + rng:NextNumber(0, 0.3))
+				local top, ledge, ledge2 = LowPoly.cliff(m, cf, row.width * rng:NextNumber(0.85, 1.15), height, row.depth, 200 + rowIndex * 20 + i, row.cap)
+				-- Des pins partout : sur le sommet, sur le premier replat (presque partout) et sur le second (un sur deux).
+				IslandArt.tree(m, (top * CFrame.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-1, 1))).Position, "PineLite", 1 + rng:NextNumber(0, 0.35))
+				if i % 4 ~= 3 then
+					IslandArt.tree(m, (ledge * CFrame.new(rng:NextNumber(-7, 7), 0, 0)).Position, "PineLite", 0.95 + rng:NextNumber(0, 0.35))
 				end
-				-- Un pin sur le replat d'herbe de certaines montagnes.
-				if i % 3 == 0 then
-					IslandArt.tree(m, (ledge * CFrame.new(rng:NextNumber(-6, 6), 0, 0)).Position, "PineLite", 0.9 + rng:NextNumber(0, 0.3))
+				if i % 2 == rowIndex % 2 then
+					IslandArt.tree(m, (ledge2 * CFrame.new(rng:NextNumber(-5, 5), 0, 0)).Position, "PineLite", 0.8 + rng:NextNumber(0, 0.25))
 				end
 			end
 		end
@@ -542,7 +550,7 @@ local function buildNature(model: Model)
 		{ kind = "PineLite" }, { kind = "RoundLite", color = P.red }, { kind = "RoundLite", color = P.leaf[3] }, { kind = "Pine" },
 	}
 	local trees, tries = 0, 0
-	while trees < 58 and tries < 3000 do
+	while trees < 46 and tries < 3000 do
 		tries += 1
 		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.3, 0.88))
 		if not blocked(x, z, 2) and free(x, z, 11) then
@@ -556,7 +564,7 @@ local function buildNature(model: Model)
 	-- Buissons fleuris, plus près des chemins.
 	local bushes = 0
 	tries = 0
-	while bushes < 26 and tries < 1500 do
+	while bushes < 18 and tries < 1500 do
 		tries += 1
 		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.3, 0.88))
 		if not blocked(x, z, -2) and free(x, z, 6) then
@@ -569,7 +577,7 @@ local function buildNature(model: Model)
 	-- Rochers : dans la plaine, et au bord de l'eau (sauf sous les montagnes du nord).
 	local rocks = 0
 	tries = 0
-	while rocks < 9 and tries < 800 do
+	while rocks < 7 and tries < 800 do
 		tries += 1
 		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.35, 0.85))
 		if not blocked(x, z, 0) and free(x, z, 9) then
@@ -589,7 +597,7 @@ local function buildNature(model: Model)
 	-- Petits détails : touffes de fleurs dans l'herbe, pierres au bord des chemins.
 	local flowers = 0
 	tries = 0
-	while flowers < 24 and tries < 1500 do
+	while flowers < 6 and tries < 1500 do
 		tries += 1
 		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.3, 0.88))
 		if not blocked(x, z, -3) and free(x, z, 5) then
@@ -600,7 +608,7 @@ local function buildNature(model: Model)
 	end
 	local pebbles = 0
 	tries = 0
-	while pebbles < 18 and tries < 1500 do
+	while pebbles < 4 and tries < 1500 do
 		tries += 1
 		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.3, 0.88))
 		if not blocked(x, z, -3) and free(x, z, 4) and nearPaths(x, z, 11) then
@@ -621,7 +629,8 @@ local function buildNature(model: Model)
 	for k = 0, 7 do
 		local gap = k * 45 + 22.5
 		local south = gap == 67.5 or gap == 112.5
-		for i, spec in { { 84, -7 }, { 93, 6 } } do
+		-- Aux creux du sud : deux palmiers de part et d'autre, loin du parasol posé au milieu du creux.
+		for i, spec in { { 82, -10 }, { 96, 11 } } do
 			if south or i == 1 then
 				local x, z = polar(gap + spec[2], spec[1])
 				if not inPlots(x, z, 1) then
@@ -634,18 +643,19 @@ local function buildNature(model: Model)
 		local x, z = ellipsePoint(math.rad(deg), 0.86 + (deg % 3) * 0.015)
 		palm(x, z)
 	end
-	for _, spec in { { 67.5, 90, 10 }, { 112.5, 90, -10 } } do
-		local x, z = polar(spec[1] + spec[3] / spec[2] * 57.3, spec[2])
-		LowPoly.parasol(beach, V(x, 2.07, z))
+	-- Parasols : au milieu des creux du sud (sable à 2,12) et sur la côte (sable à 2,1).
+	for _, gap in { 67.5, 112.5 } do
+		local x, z = polar(gap, 88)
+		LowPoly.parasol(beach, V(x, 2.12, z))
 	end
 	do
 		local x, z = ellipsePoint(math.rad(90), 0.84)
-		LowPoly.parasol(beach, V(x, 2.03, z))
+		LowPoly.parasol(beach, V(x, 2.1, z))
 	end
 	local lakeCenter = V(0, GROUND, 0)
-	for _, spec in { { 70.5, 84 }, { 109.5, 84 }, { 25.5, 85 }, { 154.5, 85 } } do
+	for _, spec in { { 77, 80, 2.13 }, { 103, 80, 2.13 }, { 25.5, 85, 2.07 }, { 154.5, 85, 2.07 } } do
 		local x, z = polar(spec[1], spec[2])
-		LowPoly.bench(beach, CFrame.lookAt(V(x, 2.07, z), Vector3.new(lakeCenter.X, 2.07, lakeCenter.Z)))
+		LowPoly.bench(beach, CFrame.lookAt(V(x, spec[3], z), Vector3.new(lakeCenter.X, spec[3], lakeCenter.Z)))
 	end
 end
 
@@ -694,15 +704,39 @@ end
 
 -- Prompt « Embarquer » sur la plage de la Baie des débuts : transporte vers le parvis du hall de la grande île.
 local function buildTravelPoint()
+	-- Le repère (la partie taguée) est invisible : on voit à la place un petit embarcadère, un poteau, une pancarte et un fanion.
 	local anchor = part(Workspace, {
 		Name = "BoardingPoint",
 		Size = Vector3.new(6, 1, 6),
 		Position = Vector3.new(24, 2.6, 24), -- sur la plage sud-est de la Baie, dans l'ouverture de la couronne d'arbres
-		Color = Color3.fromRGB(80, 200, 255),
-		Material = Enum.Material.Neon,
-		Transparency = 0.4,
+		Transparency = 1,
 		CanCollide = false,
+		CanQuery = false,
 	})
+	local base = Vector3.new(24, 2, 24)
+	part(anchor, { Name = "Landing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 7, 7), CFrame = CFrame.new(base + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = P.woodLight, Material = Enum.Material.WoodPlanks, CanCollide = false, CastShadow = false })
+	part(anchor, { Name = "Post", Size = Vector3.new(0.5, 6.4, 0.5), Position = base + Vector3.new(0, 3.3, 0), Color = P.woodDark, Material = Enum.Material.Wood, CanCollide = false })
+	part(anchor, { Name = "Sign", Size = Vector3.new(4.4, 1.4, 0.3), Position = base + Vector3.new(0, 4.4, 0), Color = P.roofBlue, Material = Enum.Material.WoodPlanks, CanCollide = false })
+	part(anchor, { Name = "Flag", Size = Vector3.new(1.4, 0.9, 0.15), Position = base + Vector3.new(1, 6.2, 0), Color = Color3.fromRGB(80, 220, 255), Material = Enum.Material.Neon, CanCollide = false, CastShadow = false })
+	local sign = Instance.new("BillboardGui")
+	sign.Size = UDim2.fromOffset(150, 28)
+	sign.StudsOffset = Vector3.new(0, 6.6, 0)
+	sign.MaxDistance = 26
+	sign.Adornee = anchor
+	sign.Parent = anchor
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundColor3 = Color3.fromRGB(20, 40, 60)
+	text.BackgroundTransparency = 0.25
+	text.TextColor3 = Color3.fromRGB(70, 230, 255)
+	text.Font = Enum.Font.GothamBold
+	text.TextScaled = true
+	text.Text = "Vers la Grande île"
+	text.Parent = sign
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = text
+
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Embarquer"
 	prompt.ObjectText = "Grande île"

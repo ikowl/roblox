@@ -47,26 +47,27 @@ local Plots = {
 	},
 
 	-- Grand bâtiment central en bois, au pied des montagnes (futur lieu commun et boutiques).
-	hall = { x = 0, z = -162, width = 30, depth = 22 },
-	forecourt = { x = 0, z = -140, radius = 8 }, -- parvis devant le hall : spawn et arrivée du prompt « Embarquer »
+	-- (décalé à l'est : le restaurant du terrain nord ne doit pas masquer le bas du hall vu du sud)
+	hall = { x = 36, z = -162, width = 30, depth = 22 },
+	forecourt = { x = 36, z = -140, radius = 8 }, -- parvis devant le hall : spawn et arrivée du prompt « Embarquer »
 
 	-- Cascade au nord : tombe des montagnes, le ruisseau coule jusqu'au lac (points x, z dans le repère de l'île).
 	waterfall = { x = -38, wallZ = -207, height = 38 },
 	stream = { { -38, -200 }, { -36, -182 }, { -35, -160 }, { -34, -140 }, { -33, -118 }, { -31, -95 }, { -29, -70 } },
 
 	-- Classements en bois (trois panneaux) à l'est du hall, face au sud.
-	boards = { { id = "Catches", x = 26, z = -154 }, { id = "Heaviest", x = 43, z = -154 }, { id = "Playtime", x = 60, z = -154 } },
+	boards = { { id = "Catches", x = 70, z = -154 }, { id = "Heaviest", x = 87, z = -154 }, { id = "Playtime", x = 104, z = -154 } },
 
 	-- Emplacements gardés libres pour plus tard : boutiques (bâtiment de 24 x 20 par défaut) et PNJ (4 x 4).
 	reserved = {
 		shops = {
-			{ id = "ShopHill", x = 0, z = -162, width = 24, depth = 18 }, -- dans le hall
+			{ id = "ShopHill", x = 36, z = -162, width = 24, depth = 18 }, -- dans le hall
 			{ id = "ShopPlazaWest", x = -72, z = -138, width = 24, depth = 20 },
 			{ id = "ShopPlazaEast", x = 86, z = -134, width = 24, depth = 20 },
 		} :: { Lot },
 		npcs = {
-			{ id = "PlazaChef", x = -14, z = -141 },
-			{ id = "PlazaMerchant", x = 14, z = -141 },
+			{ id = "PlazaChef", x = 22, z = -141 },
+			{ id = "PlazaMerchant", x = 50, z = -141 },
 			{ id = "PlazaFisher", x = -26, z = -146 },
 			{ id = "PlazaSiren", x = -44, z = -146 },
 		} :: { Lot },

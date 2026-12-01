@@ -86,12 +86,16 @@ local function buildBody(npc: Npcs.Npc): Model
 	return model
 end
 
+local tagCount = 0
+
 local function nameTag(npc: Npcs.Npc, adornee: BasePart)
+	tagCount += 1
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NameTag"
-	tag.Size = UDim2.new(0, 200, 0, 50)
-	tag.StudsOffsetWorldSpace = Vector3.new(0, 2.2, 0)
-	tag.MaxDistance = 60
+	tag.Size = UDim2.new(0, 170, 0, 46)
+	-- Hauteur alternée d'un PNJ à l'autre (et portée plus courte) : deux PNJ voisins ne superposent pas leurs étiquettes.
+	tag.StudsOffsetWorldSpace = Vector3.new(0, 2.2 + (tagCount % 3) * 1.7, 0)
+	tag.MaxDistance = 38
 	tag.AlwaysOnTop = false
 	tag.Adornee = adornee
 	tag.Parent = adornee
