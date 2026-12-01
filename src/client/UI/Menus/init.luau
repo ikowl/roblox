@@ -12,7 +12,6 @@ local TweenService = game:GetService("TweenService")
 
 local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
-local Dialog = require(script.Parent.Dialog)
 
 local c = Kit.colors
 
@@ -171,10 +170,6 @@ end
 function Menus.open(id: string)
 	local menu = menus[id]
 	if not menu then
-		return
-	end
-	-- Pas de fenêtre pendant un dialogue de PNJ : le dialogue cacherait le bas de la fenêtre.
-	if Dialog.isOpen() then
 		return
 	end
 	if not built[id] then
