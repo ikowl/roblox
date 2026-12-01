@@ -86,17 +86,34 @@ local function wedge(parent: Instance, name: string, cf: CFrame, size: Vector3, 
 end
 
 -- Disque plat (cylindre debout) dont le dessus est à topY. Sert au sol, au lac, aux feuilles de nénuphar.
+-- Texture de plots (assets/textures/studs.png, à importer dans Studio) : id à coller dans Data/GroundStyle.luau.
+-- Tant que l'id est vide, le sol reste lisse.
+local GroundStyle = require(script.Parent.Parent.Data.GroundStyle)
+local STUD_MATERIALS = { [Enum.Material.Grass] = true, [Enum.Material.Sand] = true, [Enum.Material.Ground] = true }
+
 function LowPoly.disc(parent: Instance, name: string, x: number, z: number, radius: number, topY: number, thickness: number, color: Color3, material: Enum.Material?, solid: boolean?): BasePart
-	return LowPoly.part(parent, {
+	local studded = GroundStyle.StudsTexture ~= "" and radius >= 4 and thickness >= 1 and material ~= nil and STUD_MATERIALS[material] == true
+	local disc = LowPoly.part(parent, {
 		Name = name,
 		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(thickness, radius * 2, radius * 2),
 		CFrame = CFrame.new(x, topY - thickness / 2, z) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = color,
-		Material = material or SMOOTH,
+		Material = if studded then Enum.Material.Plastic else (material or SMOOTH),
 		CanCollide = solid ~= false,
 		CastShadow = false,
 	})
+	if studded then
+		-- Le disque est couché sur le côté (axe X vertical) : le dessus plat est la face « Right ».
+		local tex = Instance.new("Texture")
+		tex.Name = "Studs"
+		tex.Face = Enum.NormalId.Right
+		tex.Texture = GroundStyle.StudsTexture
+		tex.StudsPerTileU = GroundStyle.StudsPerTile
+		tex.StudsPerTileV = GroundStyle.StudsPerTile
+		tex.Parent = disc
+	end
+	return disc
 end
 
 -- Dalle fine entre deux points (chemin, ruisseau, planche) : largeur, dessus à topY.
