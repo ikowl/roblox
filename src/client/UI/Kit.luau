@@ -28,6 +28,14 @@ Kit.colors = {
 	good = Color3.fromRGB(90, 210, 120),
 	bad = Color3.fromRGB(235, 90, 90),
 	locked = Color3.fromRGB(70, 80, 95),
+	-- Style « planches de bois » (maquette d'Arthur).
+	wood = Color3.fromRGB(150, 94, 48), -- planche
+	woodLight = Color3.fromRGB(190, 128, 68),
+	woodDark = Color3.fromRGB(88, 52, 26), -- contour des planches
+	steel = Color3.fromRGB(150, 158, 170), -- clous et ferrures
+	bluePanel = Color3.fromRGB(22, 70, 140), -- cadre bleu des compteurs
+	water = Color3.fromRGB(28, 120, 200), -- fond bleu des fenêtres
+	green = Color3.fromRGB(86, 200, 56), -- boutons verts
 }
 
 Kit.fonts = {
@@ -399,6 +407,84 @@ function Kit.pop(target: GuiObject)
 	local scale = target:FindFirstChildOfClass("UIScale") or Kit.new("UIScale", { Parent = target })
 	scale.Scale = 0.85
 	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end
+
+-- Clou de planche : disque gris avec reflet.
+function Kit.nail(parent: Instance, anchor: Vector2, position: UDim2, size: number?): Frame
+	local s = size or 9
+	local n = Kit.frame(parent, {
+		Name = "Nail",
+		AnchorPoint = anchor,
+		Position = position,
+		Size = UDim2.fromOffset(s, s),
+		BackgroundColor3 = Kit.colors.steel,
+		ZIndex = parent:IsA("GuiObject") and (parent :: GuiObject).ZIndex + 2 or 2,
+	})
+	Kit.corner(n, 99)
+	Kit.stroke(n, Color3.fromRGB(40, 32, 28), 1.5, 0.1)
+	local shine = Kit.frame(n, {
+		Position = UDim2.fromScale(0.2, 0.18),
+		Size = UDim2.fromScale(0.35, 0.3),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.25,
+		ZIndex = n.ZIndex + 1,
+	})
+	Kit.corner(shine, 99)
+	return n
+end
+
+-- Planche de bois : dégradé chaud, veines, contour brun foncé, clous aux quatre coins.
+function Kit.wood(parent: Instance, props: { [string]: any }?, noNails: boolean?): Frame
+	local f = Kit.frame(parent, props)
+	f.BackgroundColor3 = Kit.colors.wood
+	Kit.corner(f, 12)
+	Kit.new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(255, 220, 170), Color3.fromRGB(190, 140, 100)),
+		Rotation = 90,
+		Parent = f,
+	})
+	Kit.stroke(f, Kit.colors.woodDark, 4, 0)
+	for _, y in { 0.28, 0.52, 0.76 } do
+		Kit.frame(f, {
+			Name = "Grain",
+			Position = UDim2.new(0.04, 0, y, 0),
+			Size = UDim2.new(0.92, 0, 0, 2),
+			BackgroundColor3 = Kit.colors.woodDark,
+			BackgroundTransparency = 0.82,
+			ZIndex = f.ZIndex,
+		})
+	end
+	if not noNails then
+		Kit.nail(f, Vector2.new(0, 0.5), UDim2.new(0, 8, 0.5, 0))
+		Kit.nail(f, Vector2.new(1, 0.5), UDim2.new(1, -8, 0.5, 0))
+	end
+	return f
+end
+
+-- Ferrure d'acier verticale qui dépasse d'une planche (haut et bas).
+function Kit.bracket(parent: Instance, x: UDim2, height: number): Frame
+	local b = Kit.frame(parent, {
+		Name = "Bracket",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(x.X.Scale, x.X.Offset, 0, 0),
+		Size = UDim2.fromOffset(18, height),
+		BackgroundColor3 = Kit.colors.steel,
+		ZIndex = 40,
+	})
+	Kit.corner(b, 4)
+	Kit.gradient(b, Color3.fromRGB(225, 230, 238), Color3.fromRGB(110, 118, 132))
+	Kit.stroke(b, Color3.fromRGB(46, 50, 60), 2, 0)
+	Kit.nail(b, Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, -8), 7)
+	Kit.nail(b, Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 8), 7)
+	return b
+end
+
+-- Bouton vert « jouet » des maquettes (Vendre, Quêtes, Récupérer...).
+function Kit.greenButton(parent: Instance, props: { [string]: any }?, onClick: (() -> ())?): TextButton
+	local b = Kit.button(parent, props, onClick)
+	b.BackgroundColor3 = Kit.colors.green
+	b.TextColor3 = Color3.new(1, 1, 1)
+	return b
 end
 
 return Kit

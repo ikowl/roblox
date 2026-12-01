@@ -8,7 +8,7 @@ Mettre à jour au début et à la fin de chaque tâche (agent `archiviste`). Une
 | --- | --- | --- |
 | Optimisation du contexte et de la doc de dev (ce fichier, `GAME_DOCUMENTATION.md`, `CHANGELOG.md`, `CLAUDE.md`) | `claude/project-thread-f85gw2` | PR ouverte, non fusionnée |
 | Refonte des îles en low-poly coloré (nouvelle direction artistique, grande île avec 8 pontons, île tuto) | autre fil, PR à venir | en cours : ne pas toucher à `src/server/Worlds` ni `src/shared/Art` depuis une autre tâche |
-| Maquettes d'interface sur Figma : https://www.figma.com/design/amjOHpw5y0MpGIcsRyKzFX | à plat | en cours, simple inspiration pour l'UI, pas encore codée |
+| Interface en planches de bois (maquette d'Arthur) : HUD, fenêtres, Index, dialogue | `claude/project-thread-lnafuo` | PR ouverte, non testée dans Studio |
 
 ## Décisions à garder
 

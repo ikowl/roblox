@@ -228,6 +228,29 @@ builders.sushi = function(root)
 end
 
 -- Crée l'icône dans `parent`. `size` est en pixels (par défaut 32). Un nom inconnu donne une étoile.
+builders.captain = function(root)
+	local face = shape(root, { Position = at(0.5, 0.52), Size = at(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(235, 175, 130) }, 0.5, 2)
+	local shirt = shape(root, { Position = at(0.5, 0.92), Size = at(0.9, 0.34), BackgroundColor3 = Color3.fromRGB(245, 245, 250) }, 0.3, 2)
+	for _, x in { 0.25, 0.5, 0.75 } do
+		shape(shirt, { Position = at(x, 0.5), Size = at(0.1, 0.9), BackgroundColor3 = Color3.fromRGB(40, 70, 140) })
+	end
+	local hat = shape(root, { Position = at(0.5, 0.24), Size = at(0.6, 0.26), BackgroundColor3 = Color3.fromRGB(250, 250, 255) }, 0.3, 2)
+	shape(root, { Position = at(0.5, 0.36), Size = at(0.72, 0.1), BackgroundColor3 = Color3.fromRGB(30, 40, 80) }, 0.4, 1.5)
+	shape(hat, { Position = at(0.5, 0.5), Size = at(0.2, 0.4), BackgroundColor3 = Color3.fromRGB(255, 200, 60) }, 0.5)
+	for _, x in { 0.4, 0.6 } do
+		shape(face, { Position = at(x, 0.42), Size = at(0.1, 0.12), BackgroundColor3 = OUTLINE }, 0.5)
+	end
+	shape(face, { Position = at(0.5, 0.68), Size = at(0.62, 0.14), BackgroundColor3 = Color3.fromRGB(60, 40, 30) }, 0.5)
+end
+
+builders.hourglass = function(root)
+	local top = shape(root, { Position = at(0.5, 0.3), Size = at(0.56, 0.4), BackgroundColor3 = Color3.fromRGB(245, 225, 160) }, 0.3, 1.5)
+	shape(root, { Position = at(0.5, 0.7), Size = at(0.56, 0.4), BackgroundColor3 = Color3.fromRGB(235, 190, 90) }, 0.3, 1.5)
+	shape(root, { Position = at(0.5, 0.06), Size = at(0.8, 0.12), BackgroundColor3 = Color3.fromRGB(150, 94, 48) }, 0.4, 1.5)
+	shape(root, { Position = at(0.5, 0.94), Size = at(0.8, 0.12), BackgroundColor3 = Color3.fromRGB(150, 94, 48) }, 0.4, 1.5)
+	shape(top, { Position = at(0.5, 0.85), Size = at(0.1, 0.3), BackgroundColor3 = Color3.fromRGB(235, 190, 90) })
+end
+
 function Icons.create(parent: Instance, name: string, size: number?): Frame
 	local px = size or 32
 	local root = Kit.new("Frame", {

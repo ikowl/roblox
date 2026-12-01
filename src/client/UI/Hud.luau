@@ -1,5 +1,5 @@
 --!strict
--- HUD : pièces et niveau (en haut au centre, pour ne pas gêner le chat), boutons de menu (à droite, le chat reste libre),
+-- HUD : pièces et prises (en haut à gauche), niveau (planche en haut au centre), boutons de menu (colonne à gauche ; à droite sur téléphone),
 -- messages, annonces, notifications et fenêtre de prise.
 -- Les fenêtres (sac, boutique, ...) sont dans Menus.luau ; le tutoriel dans TutorialController.luau.
 
@@ -19,6 +19,8 @@ local Kit = require(script.Parent.Kit)
 local Thumb = require(script.Parent.Thumb)
 local Icons = require(script.Parent.Icons)
 local Fx = require(script.Parent.Fx)
+
+local TOUCH_ONLY = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 local Hud = {}
 
@@ -48,6 +50,8 @@ local coinValue: NumberValue
 local coinIcon: Frame
 local shownLevel = 0
 local pill: Frame
+local fishLabel: TextLabel
+local COIN_SIZE = 36
 
 local rareRevealToken = 0
 
@@ -63,88 +67,104 @@ local function mutationName(id: string?): string?
 	return id
 end
 
+-- Compteurs en haut à gauche (cadre bleu : pièces et prises en aquarium) et planche du niveau en haut au centre.
 local function buildStats()
-	pill = Kit.panel(gui, {
+	pill = Kit.frame(gui, {
 		Name = "Stats",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 70, 0, 8),
-		Size = UDim2.fromOffset(430, 70),
-		BackgroundColor3 = c.deep,
-	}, c.gold)
-	Kit.corner(pill, 20)
-	local stroke = pill:FindFirstChildOfClass("UIStroke") :: UIStroke
-	stroke.Thickness = 3
-	stroke.Transparency = 0.2
+		Position = UDim2.fromOffset(12, 8),
+		Size = UDim2.fromOffset(256, 104),
+		BackgroundColor3 = c.bluePanel,
+	})
+	Kit.corner(pill, 18)
+	Kit.gradient(pill, Color3.fromRGB(150, 190, 255), Color3.fromRGB(70, 110, 200))
+	Kit.stroke(pill, Color3.fromRGB(8, 22, 60), 4, 0)
+	local inner = Kit.frame(pill, { Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1 })
+	Kit.corner(inner, 14)
+	Kit.stroke(inner, Color3.fromRGB(110, 160, 255), 1.5, 0.45)
 
-	-- Badge de niveau : disque dégradé avec le numéro.
-	local badge = Kit.frame(pill, {
-		Name = "LevelBadge",
-		Position = UDim2.fromOffset(8, 8),
-		Size = UDim2.fromOffset(54, 54),
-		BackgroundColor3 = c.foam,
-	})
-	Kit.corner(badge, 27)
-	Kit.gradient(badge, Color3.fromRGB(150, 225, 255), Color3.fromRGB(40, 110, 210))
-	Kit.stroke(badge, c.sand, 3, 0)
-	Kit.text(badge, {
-		Position = UDim2.fromOffset(0, 5),
-		Size = UDim2.new(1, 0, 0, 12),
-		Text = "NIV",
-		TextSize = 11,
-		Font = Kit.fonts.bold,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = Color3.fromRGB(10, 40, 90),
-	})
-	levelLabel = Kit.text(badge, {
-		Position = UDim2.fromOffset(0, 15),
-		Size = UDim2.new(1, 0, 0, 34),
-		Text = "1",
-		TextSize = 30,
-		Font = Kit.fonts.title,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextStrokeColor3 = Color3.fromRGB(10, 40, 90),
-		TextStrokeTransparency = 0.2,
-	})
-
-	coinIcon = Icons.create(pill, "coin", 30)
-	coinIcon.Position = UDim2.fromOffset(72, 8)
+	coinIcon = Icons.create(pill, "coin", COIN_SIZE)
+	coinIcon.Position = UDim2.fromOffset(16, 12)
 	coinsLabel = Kit.text(pill, {
 		Name = "Coins",
-		Position = UDim2.fromOffset(108, 6),
-		Size = UDim2.fromOffset(160, 34),
+		Position = UDim2.fromOffset(60, 10),
+		Size = UDim2.fromOffset(186, 40),
 		Text = "0",
-		TextSize = 30,
+		TextSize = 34,
 		Font = Kit.fonts.title,
 		TextColor3 = c.gold,
 		TextWrapped = false,
 		TextStrokeColor3 = Color3.fromRGB(70, 40, 0),
-		TextStrokeTransparency = 0.15,
+		TextStrokeTransparency = 0,
 	})
-	classLabel = Kit.text(pill, {
-		Position = UDim2.new(1, -150, 0, 12),
-		Size = UDim2.fromOffset(138, 20),
+	local fishIcon = Icons.create(pill, "fish", COIN_SIZE)
+	fishIcon.Position = UDim2.fromOffset(16, 56)
+	fishLabel = Kit.text(pill, {
+		Name = "Fish",
+		Position = UDim2.fromOffset(60, 54),
+		Size = UDim2.fromOffset(186, 40),
+		Text = "0",
+		TextSize = 34,
+		Font = Kit.fonts.title,
+		TextColor3 = c.text,
+		TextWrapped = false,
+		TextStrokeColor3 = Color3.fromRGB(8, 22, 60),
+		TextStrokeTransparency = 0,
+	})
+
+	-- Planche du niveau : poisson, titre, classe, barre d'expérience verte dessous.
+	local sign = Kit.wood(gui, {
+		Name = "LevelSign",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.fromOffset(340, 88),
+	})
+	local fish = Icons.create(sign, "fish", 62)
+	fish.Position = UDim2.fromOffset(18, 12)
+	fish.Rotation = -12
+	levelLabel = Kit.text(sign, {
+		Position = UDim2.fromOffset(92, 6),
+		Size = UDim2.new(1, -110, 0, 44),
+		Text = "Niveau 1",
+		TextSize = 36,
+		Font = Kit.fonts.title,
+		TextWrapped = false,
+		TextStrokeColor3 = Color3.fromRGB(50, 28, 12),
+		TextStrokeTransparency = 0,
+	})
+	local tag = Kit.frame(sign, {
+		Position = UDim2.fromOffset(92, 52),
+		Size = UDim2.new(1, -110, 0, 26),
+		BackgroundColor3 = Color3.fromRGB(70, 44, 24),
+		BackgroundTransparency = 0.15,
+	})
+	Kit.corner(tag, 8)
+	local hourglass = Icons.create(tag, "hourglass", 18)
+	hourglass.Position = UDim2.fromOffset(6, 4)
+	classLabel = Kit.text(tag, {
+		Position = UDim2.fromOffset(30, 0),
+		Size = UDim2.new(1, -36, 1, 0),
 		Text = "",
-		TextSize = 15,
+		TextSize = 16,
 		Font = Kit.fonts.bold,
-		TextColor3 = c.teal,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		TextYAlignment = Enum.TextYAlignment.Center,
 		TextWrapped = false,
 	})
 
-	local track, set = Kit.bar(pill, { Position = UDim2.fromOffset(72, 44), Size = UDim2.new(1, -86, 0, 16) }, c.foam)
+	local track, set = Kit.bar(sign, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(1, -4, 0, 18) }, c.green)
 	setXpBar = set
 	local fill = track:FindFirstChild("Fill") :: Frame
-	Kit.gradient(fill, Color3.fromRGB(140, 230, 255), Color3.fromRGB(40, 130, 230))
-	Kit.stroke(track, Color3.fromRGB(8, 14, 28), 2, 0.3)
+	Kit.gradient(fill, Color3.fromRGB(150, 245, 90), Color3.fromRGB(40, 150, 40))
+	Kit.stroke(track, Color3.fromRGB(10, 40, 20), 2.5, 0)
 	xpText = Kit.text(track, {
 		Size = UDim2.fromScale(1, 1),
 		Text = "",
-		TextSize = 12,
+		TextSize = 13,
 		Font = Kit.fonts.bold,
 		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
 		TextWrapped = false,
 		ZIndex = 3,
-		TextStrokeTransparency = 0.3,
+		TextStrokeTransparency = 0.2,
 	})
 end
 
@@ -202,17 +222,17 @@ end
 local function buildMenuHolder()
 	menuHolder = Kit.frame(gui, {
 		Name = "MenuButtons",
-		AnchorPoint = Vector2.new(1, 0),
+		AnchorPoint = if TOUCH_ONLY then Vector2.new(1, 0) else Vector2.new(0, 0),
 		-- Sur téléphone, on décale la colonne vers la gauche : le bouton de saut de Roblox occupe le coin bas droit.
-		Position = UDim2.new(1, if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then -175 else -10, 0, 250),
-		Size = UDim2.fromOffset(164, 340),
+		Position = if TOUCH_ONLY then UDim2.new(1, -175, 0, 250) else UDim2.fromOffset(12, 130),
+		Size = UDim2.fromOffset(184, 440),
 		BackgroundTransparency = 1,
 	})
 	Kit.new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(78, 78),
-		CellPadding = UDim2.fromOffset(8, 8),
+		CellSize = UDim2.fromOffset(86, 106),
+		CellPadding = UDim2.fromOffset(8, 4),
 		FillDirectionMaxCells = 2,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		HorizontalAlignment = if TOUCH_ONLY then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = menuHolder,
 	})
@@ -255,35 +275,40 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 	local base = accent:Lerp(Color3.new(1, 1, 1), 0.1)
 	local b = Kit.button(menuHolder, {
 		Name = id,
-		Size = UDim2.fromOffset(78, 78),
+		Size = UDim2.fromOffset(86, 86),
 		BackgroundColor3 = base,
 		Text = "",
 		LayoutOrder = #menuHolder:GetChildren(),
 	}, onClick)
 	local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
-	stroke.Color = c.ink
+	stroke.Color = Color3.fromRGB(20, 30, 60)
 	stroke.Transparency = 0
-	stroke.Thickness = 3
+	stroke.Thickness = 3.5
 	b.TextScaled = false
-	local ico = Icons.create(b, icon, 44)
-	ico.Position = UDim2.new(0.5, -22, 0, 5)
+	-- Liseré clair intérieur : le bord « bonbon » des boutons de la maquette.
+	local rim = Kit.frame(b, { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1 })
+	Kit.corner(rim, 8)
+	Kit.stroke(rim, Color3.new(1, 1, 1), 2, 0.55)
+	local ico = Icons.create(b, icon, 60)
+	ico.Position = UDim2.new(0.5, -30, 0, 13)
 	-- Au survol, l'icône se soulève et pivote.
 	b.MouseEnter:Connect(function()
-		TweenService:Create(ico, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -22, 0, 1), Rotation = -6 }):Play()
+		TweenService:Create(ico, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -30, 0, 8), Rotation = -6 }):Play()
 	end)
 	b.MouseLeave:Connect(function()
-		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -22, 0, 5), Rotation = 0 }):Play()
+		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -30, 0, 13), Rotation = 0 }):Play()
 	end)
+	-- Libellé sous le bouton, blanc contouré de sombre.
 	Kit.text(b, {
-		Position = UDim2.fromOffset(0, 54),
-		Size = UDim2.new(1, 0, 0, 18),
+		Position = UDim2.fromOffset(-6, 88),
+		Size = UDim2.new(1, 12, 0, 18),
 		Text = label,
-		TextSize = 14,
+		TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Font = Kit.fonts.title,
 		TextColor3 = c.text,
 		TextWrapped = false,
-		TextStrokeColor3 = c.ink,
+		TextStrokeColor3 = Color3.fromRGB(10, 20, 40),
 		TextStrokeTransparency = 0,
 	})
 	if hotkey then
@@ -392,9 +417,9 @@ function Hud.setStats(data: any)
 			-- Pluie de pièces du centre de l'écran vers le compteur.
 			local screen = gui.AbsoluteSize
 			Fx.coinBurst(gui.AbsolutePosition + Vector2.new(screen.X / 2, screen.Y * 0.62), Fx.centerOf(coinIcon), math.clamp(math.floor(gained / 15) + 3, 3, 12), function()
-				TweenService:Create(coinIcon, TweenInfo.new(0.08), { Size = UDim2.fromOffset(36, 36) }):Play()
+				TweenService:Create(coinIcon, TweenInfo.new(0.08), { Size = UDim2.fromOffset(COIN_SIZE + 6, COIN_SIZE + 6) }):Play()
 				task.delay(0.08, function()
-					TweenService:Create(coinIcon, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(30, 30) }):Play()
+					TweenService:Create(coinIcon, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(COIN_SIZE, COIN_SIZE) }):Play()
 				end)
 			end)
 		end
@@ -406,7 +431,8 @@ function Hud.setStats(data: any)
 	end
 	shownLevel = data.level
 
-	levelLabel.Text = tostring(data.level)
+	levelLabel.Text = `Niveau {data.level}`
+	fishLabel.Text = Kit.number(#data.inventory)
 	local need = FishingConfig.xpToNextLevel(data.level)
 	setXpBar(data.xp / need)
 	xpText.Text = `{Kit.number(data.xp)} / {Kit.number(need)} XP`

@@ -104,57 +104,53 @@ local function advance()
 end
 
 function Dialog.init(gui: ScreenGui)
-	box = Kit.frame(gui, {
+	-- Planche de bois cloutée (maquette d'Arthur) ; boutons verts.
+	box = Kit.wood(gui, {
 		Name = "Dialog",
 		-- Sur téléphone, le dialogue se colle à gauche et laisse libre la colonne de menus à droite.
 		AnchorPoint = if TOUCH_ONLY then Vector2.new(0, 1) else Vector2.new(0.5, 1),
 		Position = if TOUCH_ONLY then UDim2.new(0, 12, 1, -24) else UDim2.new(0.5, 0, 1, -24),
 		Size = if TOUCH_ONLY then UDim2.new(1, -360, 0, 150) else UDim2.new(0.7, 0, 0, 150),
-		BackgroundColor3 = c.night,
-		BackgroundTransparency = 0.04,
 		Visible = false,
 		ZIndex = 30,
 	})
 	Kit.new("UISizeConstraint", { MaxSize = Vector2.new(760, 150), MinSize = Vector2.new(420, 150), Parent = box })
-	Kit.corner(box, 20)
-	Kit.gradient(box, Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 190))
-	Kit.stroke(box, c.gold, 4, 0.05)
 
-	portrait = Kit.frame(box, { Position = UDim2.fromOffset(14, 14), Size = UDim2.fromOffset(84, 84), BackgroundColor3 = c.sea })
+	portrait = Kit.frame(box, { Position = UDim2.fromOffset(24, 14), Size = UDim2.fromOffset(84, 84), BackgroundColor3 = c.sea })
 	Kit.corner(portrait, 42)
 	Kit.gradient(portrait, Color3.new(1, 1, 1), Color3.fromRGB(120, 125, 150))
 	Kit.stroke(portrait, c.sand, 3, 0.2)
 	initialLabel = Kit.text(portrait, { Size = UDim2.fromScale(1, 1), TextSize = 44, Font = Kit.fonts.title, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = c.night, TextWrapped = false })
 
-	nameLabel = Kit.text(box, { Position = UDim2.fromOffset(112, 10), Size = UDim2.new(1, -130, 0, 26), TextSize = 22, Font = Kit.fonts.title, TextColor3 = c.gold, TextWrapped = false })
-	titleLabel = Kit.text(box, { Position = UDim2.fromOffset(112, 34), Size = UDim2.new(1, -130, 0, 16), TextSize = 13, Font = Kit.fonts.bold, TextColor3 = c.muted, TextWrapped = false })
+	nameLabel = Kit.text(box, { Position = UDim2.fromOffset(122, 10), Size = UDim2.new(1, -150, 0, 26), TextSize = 22, Font = Kit.fonts.title, TextColor3 = c.gold, TextWrapped = false, TextStrokeColor3 = Color3.fromRGB(50, 28, 12), TextStrokeTransparency = 0 })
+	titleLabel = Kit.text(box, { Position = UDim2.fromOffset(122, 34), Size = UDim2.new(1, -150, 0, 16), TextSize = 13, Font = Kit.fonts.bold, TextColor3 = c.sand, TextWrapped = false })
 
 	-- Zone de texte cliquable (affiche la réplique en entier).
 	local textButton = Kit.new("TextButton", {
 		AutoButtonColor = false,
 		Text = "",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(112, 54),
-		Size = UDim2.new(1, -130, 0, 60),
+		Position = UDim2.fromOffset(122, 54),
+		Size = UDim2.new(1, -150, 0, 60),
 		Parent = box,
 	})
-	textLabel = Kit.text(textButton, { Size = UDim2.fromScale(1, 1), TextSize = 19, TextYAlignment = Enum.TextYAlignment.Top })
+	textLabel = Kit.text(textButton, { Size = UDim2.fromScale(1, 1), TextSize = 19, TextYAlignment = Enum.TextYAlignment.Top, TextStrokeColor3 = Color3.fromRGB(50, 28, 12), TextStrokeTransparency = 0.3 })
 	textButton.Activated:Connect(advance)
 
 	nextButton = Kit.button(box, {
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -14, 1, -12),
+		Position = UDim2.new(1, -24, 1, -12),
 		Size = UDim2.fromOffset(130, 36),
 		Text = "Suivant ▶",
-		BackgroundColor3 = c.gold,
-		TextColor3 = Color3.fromRGB(60, 40, 0),
+		BackgroundColor3 = c.green,
+		TextColor3 = c.text,
 	}, advance)
 	actionButton = Kit.button(box, {
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -154, 1, -12),
+		Position = UDim2.new(1, -164, 1, -12),
 		Size = UDim2.fromOffset(190, 36),
 		Text = "",
-		BackgroundColor3 = c.foam,
+		BackgroundColor3 = c.green,
 		Visible = false,
 	}, function()
 		local state = current
@@ -164,7 +160,7 @@ function Dialog.init(gui: ScreenGui)
 			action()
 		end
 	end)
-	hint = Kit.text(box, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 112, 1, -16), Size = UDim2.fromOffset(200, 16), Text = "Clique sur le texte pour accélérer", TextSize = 11, TextColor3 = c.muted, TextWrapped = false })
+	hint = Kit.text(box, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 122, 1, -16), Size = UDim2.fromOffset(200, 16), Text = "Clique sur le texte pour accélérer", TextSize = 11, TextColor3 = c.sand, TextWrapped = false })
 end
 
 function Dialog.say(npc: any, lines: { string }, options: Options?)
