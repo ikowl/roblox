@@ -13,16 +13,16 @@ local Icons = {}
 -- Icônes illustrées (PNG dessinés dans assets/ui-icons/). Importer chaque PNG dans Studio (« Importer »),
 -- puis coller ici son id « rbxassetid://... ». Tant qu'un id est vide, l'icône dessinée en code sert de secours.
 local IMAGE_IDS: { [string]: string } = {
-	coin = "rbxassetid://120863436742941",
-	fish = "rbxassetid://92231663043693",
+	coin = "rbxassetid://127092487788197",
+	fish = "rbxassetid://106298715683334",
 	rod = "rbxassetid://115056450809037",
-	shop = "rbxassetid://120266248117058",
-	book = "rbxassetid://82733939839376",
+	shop = "rbxassetid://99162647371135",
+	book = "rbxassetid://121411136874035",
 	captain = "rbxassetid://93479985035557",
-	gift = "rbxassetid://107472458459190",
+	gift = "rbxassetid://135728410259359",
 	crate = "rbxassetid://125366626269740",
-	crown = "rbxassetid://116801969618688",
-	star = "rbxassetid://95298827467363",
+	crown = "rbxassetid://70650910151545",
+	star = "rbxassetid://101276302329463",
 }
 
 local OUTLINE = Color3.fromRGB(14, 22, 38)
