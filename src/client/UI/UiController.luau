@@ -34,7 +34,7 @@ local c = Kit.colors
 
 -- id, menu, touche, libellé court, icône et couleur du bouton (maquette d'Arthur)
 local LAYOUT: { { id: string, menu: any, key: Enum.KeyCode, label: string, icon: string, color: Color3 } } = {
-	{ id = "Inventory", menu = InventoryMenu.menu, key = Enum.KeyCode.Q, label = "Aquarium", icon = "fish", color = Color3.fromRGB(240, 140, 40) },
+	{ id = "Inventory", menu = InventoryMenu.menu, key = Enum.KeyCode.Q, label = "Aquarium", icon = "rod", color = Color3.fromRGB(240, 140, 40) },
 	{ id = "Shop", menu = ShopMenu.menu, key = Enum.KeyCode.B, label = "Boutique", icon = "shop", color = Color3.fromRGB(70, 170, 60) },
 	{ id = "Codex", menu = CodexMenu.menu, key = Enum.KeyCode.C, label = "Livre de pêche", icon = "book", color = Color3.fromRGB(50, 110, 210) },
 	{ id = "Classes", menu = ClassesMenu.menu, key = Enum.KeyCode.K, label = "Personnage", icon = "captain", color = Color3.fromRGB(130, 70, 190) },

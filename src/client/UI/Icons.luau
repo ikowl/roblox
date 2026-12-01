@@ -10,6 +10,21 @@ local Kit = require(script.Parent.Kit)
 
 local Icons = {}
 
+-- Icônes illustrées (PNG dessinés dans assets/ui-icons/). Importer chaque PNG dans Studio (« Importer »),
+-- puis coller ici son id « rbxassetid://... ». Tant qu'un id est vide, l'icône dessinée en code sert de secours.
+local IMAGE_IDS: { [string]: string } = {
+	coin = "",
+	fish = "",
+	rod = "",
+	shop = "",
+	book = "",
+	captain = "",
+	gift = "",
+	crate = "",
+	crown = "",
+	star = "",
+}
+
 local OUTLINE = Color3.fromRGB(14, 22, 38)
 
 type Props = { [string]: any }
@@ -259,6 +274,17 @@ function Icons.create(parent: Instance, name: string, size: number?): Frame
 		Size = UDim2.fromOffset(px, px),
 		Parent = parent,
 	}) :: Frame
+	local imageId = IMAGE_IDS[name]
+	if imageId and imageId ~= "" then
+		Kit.new("ImageLabel", {
+			BackgroundTransparency = 1,
+			Image = imageId,
+			ScaleType = Enum.ScaleType.Fit,
+			Size = UDim2.fromScale(1, 1),
+			Parent = root,
+		})
+		return root
+	end
 	local build = builders[name] or builders.star
 	build(root)
 	return root
