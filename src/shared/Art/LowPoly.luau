@@ -12,9 +12,9 @@ LowPoly.Palette = {
 	-- Roche violet-gris facettée
 	rock = { Color3.fromRGB(126, 112, 150), Color3.fromRGB(146, 132, 170), Color3.fromRGB(108, 98, 134), Color3.fromRGB(160, 148, 182) },
 	-- Herbe
-	grass = Color3.fromRGB(104, 196, 58),
-	grassLight = Color3.fromRGB(138, 216, 72),
-	grassDark = Color3.fromRGB(66, 156, 58),
+	grass = Color3.fromRGB(98, 184, 60),
+	grassLight = Color3.fromRGB(132, 204, 74),
+	grassDark = Color3.fromRGB(66, 148, 58),
 	-- Sable et terre
 	sand = Color3.fromRGB(242, 214, 150),
 	sandWarm = Color3.fromRGB(230, 192, 128),
@@ -23,7 +23,7 @@ LowPoly.Palette = {
 	seabed = Color3.fromRGB(236, 214, 160),
 	-- Feuillages
 	leaf = { Color3.fromRGB(84, 184, 70), Color3.fromRGB(58, 156, 66), Color3.fromRGB(122, 206, 78) },
-	pine = { Color3.fromRGB(38, 118, 84), Color3.fromRGB(28, 96, 72) },
+	pine = { Color3.fromRGB(38, 118, 84), Color3.fromRGB(28, 96, 72), Color3.fromRGB(56, 146, 96) },
 	pink = Color3.fromRGB(240, 118, 190),
 	orange = Color3.fromRGB(246, 140, 38),
 	red = Color3.fromRGB(226, 66, 48),
@@ -48,6 +48,8 @@ LowPoly.Palette = {
 	foam = Color3.fromRGB(236, 250, 255),
 	flowers = { Color3.fromRGB(255, 130, 190), Color3.fromRGB(255, 245, 250), Color3.fromRGB(255, 220, 80), Color3.fromRGB(190, 140, 255) },
 }
+
+local TweenService = game:GetService("TweenService")
 
 local P = LowPoly.Palette
 local SMOOTH = Enum.Material.SmoothPlastic
@@ -103,41 +105,74 @@ function LowPoly.strip(parent: Instance, name: string, a: Vector3, b: Vector3, w
 	return LowPoly.part(parent, { Name = name, CFrame = look, Size = Vector3.new(width, 0.1, length), Color = color, Material = material or SMOOTH, CanCollide = solid == true, CastShadow = false })
 end
 
--- Rocher facetté : trois blocs penchés et une cale. `base` = point au sol.
+-- Rocher facetté : trois blocs penchés et deux cales, sommet plus clair (5 pièces). `base` = point au sol.
 function LowPoly.rock(parent: Instance, base: Vector3, size: number, seed: number, solid: boolean?): Model
 	local m = model(parent, "Rock")
 	local rng = Random.new(seed)
 	local function tilt(): CFrame
-		return CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, math.pi), rng:NextNumber(-0.25, 0.25))
+		return CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3))
 	end
 	local c = P.rock
 	local first = rng:NextInteger(1, #c)
-	block(m, "Facet", CFrame.new(base + Vector3.new(0, size * 0.3, 0)) * tilt(), Vector3.new(size * 1.3, size * 0.9, size * 1.1), c[first], Enum.Material.Rock, solid)
-	block(m, "Facet", CFrame.new(base + Vector3.new(size * 0.6, size * 0.15, size * 0.3)) * tilt(), Vector3.new(size * 0.8, size * 0.7, size * 0.8), c[first % #c + 1], Enum.Material.Rock, solid)
-	wedge(m, "Facet", CFrame.new(base + Vector3.new(-size * 0.1, size * 0.8, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), Vector3.new(size * 0.7, size * 0.5, size * 0.7), c[(first + 1) % #c + 1], Enum.Material.Rock, solid)
+	block(m, "Facet", CFrame.new(base + Vector3.new(0, size * 0.3, 0)) * tilt(), Vector3.new(size * 1.35, size * 0.95, size * 1.15), c[first], Enum.Material.Rock, solid)
+	block(m, "Facet", CFrame.new(base + Vector3.new(size * 0.65, size * 0.15, size * 0.3)) * tilt(), Vector3.new(size * 0.8, size * 0.7, size * 0.8), c[first % #c + 1], Enum.Material.Rock, solid)
+	block(m, "Facet", CFrame.new(base + Vector3.new(-size * 0.6, size * 0.12, -size * 0.45)) * tilt(), Vector3.new(size * 0.7, size * 0.55, size * 0.7), c[(first + 1) % #c + 1], Enum.Material.Rock, solid)
+	wedge(m, "Facet", CFrame.new(base + Vector3.new(-size * 0.1, size * 0.85, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), Vector3.new(size * 0.8, size * 0.55, size * 0.8), c[4], Enum.Material.Rock, solid)
+	wedge(m, "Facet", CFrame.new(base + Vector3.new(size * 0.5, size * 0.6, size * 0.2)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), Vector3.new(size * 0.55, size * 0.45, size * 0.6), c[(first + 2) % #c + 1], Enum.Material.Rock, solid)
 	return m
 end
 
--- Masse de falaise : un grand bloc, une dalle et une épaule penchées, un bonnet d'herbe sur le dessus.
--- `cf` = centre de la base (au sol ou plus bas), hauteur totale `height`. Renvoie le CFrame du dessus (pour y poser un arbre).
--- `capColor` : couleur du dessus en roche (montagnes hautes) à la place du bonnet d'herbe.
-function LowPoly.cliff(parent: Instance, cf: CFrame, width: number, height: number, depth: number, seed: number, capColor: Color3?): CFrame
+-- Mur de roche plein (pour adosser une cascade) : un grand bloc, une dalle et une épaule penchées, un bonnet d'herbe.
+-- `cf` = centre de la base (au sol ou plus bas), face avant vers -Z. Renvoie le CFrame du dessus.
+function LowPoly.cliffWall(parent: Instance, cf: CFrame, width: number, height: number, depth: number, seed: number, capColor: Color3?): CFrame
 	local m = model(parent, "Cliff")
 	local rng = Random.new(seed)
 	local c = P.rock
 	local k = rng:NextInteger(1, #c)
 	block(m, "Cliff", cf * CFrame.new(0, (height - 0.5) / 2, 0), Vector3.new(width, height - 0.5, depth), c[k], Enum.Material.Rock, true)
-	block(m, "Slab", cf * CFrame.new(rng:NextNumber(-2, 2), height * 0.3, -depth * 0.5) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.18, 0.18)), Vector3.new(width * 0.6, height * 0.55, depth * 0.5), c[k % #c + 1], Enum.Material.Rock, true)
+	block(m, "Slab", cf * CFrame.new(rng:NextNumber(-2, 2), height * 0.3, -depth * 0.5) * CFrame.Angles(0, rng:NextNumber(-0.25, 0.25), rng:NextNumber(-0.1, 0.1)), Vector3.new(width * 0.6, height * 0.55, depth * 0.5), c[k % #c + 1], Enum.Material.Rock, true)
 	block(m, "Shoulder", cf * CFrame.new(width * 0.38 * (if k % 2 == 0 then 1 else -1), height * 0.22, depth * 0.1) * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0), Vector3.new(width * 0.4, height * 0.45, depth * 0.8), c[(k + 1) % #c + 1], Enum.Material.Rock, true)
-	if capColor then
-		block(m, "Cap", cf * CFrame.new(0, height - 0.25, 0), Vector3.new(width - 0.9, 0.5, depth - 0.9), capColor, Enum.Material.Rock, true)
-	else
-		block(m, "Cap", cf * CFrame.new(0, height - 0.25, 0), Vector3.new(width - 0.9, 0.5, depth - 0.9), if k % 2 == 0 then P.grass else P.grassLight, Enum.Material.Grass, true)
-	end
+	block(m, "Cap", cf * CFrame.new(0, height - 0.25, 0), Vector3.new(width - 0.9, 0.5, depth - 0.9), capColor or (if k % 2 == 0 then P.grass else P.grassLight), if capColor then Enum.Material.Rock else Enum.Material.Grass, true)
 	return cf * CFrame.new(0, height, 0)
 end
 
--- Arbre. kind : "Round" (feuillu en cubes penchés) ou "Pine" (sapin en trois étages).
+-- Montagne en paliers (8 pièces) : trois étages de roche qui reculent, des replats d'herbe sur le devant de chaque étage,
+-- une pente (cale) devant et une sur le côté, un sommet d'herbe (ou de roche si `capColor`).
+-- `cf` = centre de la base, face avant vers -Z (les paliers reculent vers +Z). Hauteur totale `height`.
+-- Renvoie (le CFrame du sommet, le CFrame du premier replat d'herbe) : on y plante des pins.
+function LowPoly.cliff(parent: Instance, cf: CFrame, width: number, height: number, depth: number, seed: number, capColor: Color3?): (CFrame, CFrame)
+	local m = model(parent, "Cliff")
+	local rng = Random.new(seed)
+	local c = P.rock
+	local k = rng:NextInteger(1, #c)
+	local h1 = height * rng:NextNumber(0.4, 0.5)
+	local h2 = height * rng:NextNumber(0.28, 0.36)
+	local h3 = height - h1 - h2
+	local ROCK = Enum.Material.Rock
+	-- Étage 1 : toute l'emprise, un peu tourné.
+	local t1 = cf * CFrame.Angles(0, rng:NextNumber(-0.1, 0.1), 0)
+	block(m, "Tier", t1 * CFrame.new(0, h1 / 2, 0), Vector3.new(width, h1, depth), c[k], ROCK, true)
+	-- Étage 2 : recule et se décale sur le côté.
+	local t2 = cf * CFrame.new(rng:NextNumber(-0.09, 0.09) * width, 0, depth * 0.2) * CFrame.Angles(0, rng:NextNumber(-0.2, 0.2), 0)
+	block(m, "Tier", t2 * CFrame.new(0, h1 + h2 / 2 - 0.05, 0), Vector3.new(width * 0.8, h2 + 0.05, depth * 0.7), c[k % #c + 1], ROCK, true)
+	-- Étage 3 : le sommet, plus étroit.
+	local t3 = cf * CFrame.new(rng:NextNumber(-0.12, 0.12) * width, 0, depth * 0.3) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0)
+	local w3, d3 = width * 0.5, depth * 0.42
+	block(m, "Tier", t3 * CFrame.new(0, h1 + h2 + h3 / 2 - 0.05, 0), Vector3.new(w3, h3 + 0.05, d3), c[(k + 1) % #c + 1], ROCK, true)
+	-- Replats d'herbe devant l'étage 1 et l'étage 2, sommet.
+	local grass = if k % 2 == 0 then P.grass else P.grassLight
+	local ledge = t1 * CFrame.new(0, h1 + 0.1, -depth * 0.32)
+	block(m, "Ledge", ledge, Vector3.new(width * 0.92, 0.5, depth * 0.28), grass, Enum.Material.Grass, true)
+	block(m, "Ledge", t2 * CFrame.new(0, h1 + h2 + 0.1, -depth * 0.28), Vector3.new(width * 0.7, 0.5, depth * 0.17), P.grassDark, Enum.Material.Grass, true)
+	block(m, "Cap", t3 * CFrame.new(0, h1 + h2 + h3 - 0.05, 0), Vector3.new(w3 - 0.4, 0.5, d3 - 0.4), capColor or P.grassLight, if capColor then ROCK else Enum.Material.Grass, true)
+	-- Pentes : une cale devant l'étage 1 (rampe) et une sur un flanc.
+	wedge(m, "Slope", t1 * CFrame.new(rng:NextNumber(-0.2, 0.2) * width, h1 * 0.27, -depth * 0.5 - depth * 0.14), Vector3.new(width * 0.45, h1 * 0.54, depth * 0.28), c[(k + 2) % #c + 1], ROCK, true)
+	local side = if k % 2 == 0 then 1 else -1
+	wedge(m, "Slope", t1 * CFrame.new(side * (width / 2 + depth * 0.12), h1 * 0.3, depth * 0.05) * CFrame.Angles(0, -side * math.pi / 2, 0), Vector3.new(depth * 0.6, h1 * 0.6, depth * 0.24), c[k % #c + 1], ROCK, true)
+	return t3 * CFrame.new(0, h1 + h2 + h3, 0), ledge * CFrame.new(0, 0.25, 0)
+end
+
+-- Arbre. kind : "Round" (feuillu : tronc, empattement, cinq cubes et une cale en couronne, 8 pièces) ou "Pine" (sapin en trois étages).
 -- `color` : couleur du feuillage des feuillus (vert, rose, orange, rouge...).
 function LowPoly.tree(parent: Instance, base: Vector3, kind: string, scale: number, color: Color3?): Model
 	local m = model(parent, "Tree")
@@ -152,25 +187,120 @@ function LowPoly.tree(parent: Instance, base: Vector3, kind: string, scale: numb
 				Name = "Tier",
 				Shape = Enum.PartType.Cylinder,
 				Size = Vector3.new(2.2 * s, tier[1] * 2 * s, tier[1] * 2 * s),
-				CFrame = CFrame.new(base + Vector3.new(0, tier[2] * s, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-				Color = P.pine[i % 2 + 1],
+				CFrame = CFrame.new(base + Vector3.new(0, tier[2] * s, 0)) * CFrame.Angles(0, rng:NextNumber(0, 1), math.rad(90)),
+				Color = P.pine[i],
 				CanCollide = false,
 			})
 		end
-		block(m, "Tip", CFrame.new(base + Vector3.new(0, 7.9 * s, 0)) * CFrame.Angles(0, rng:NextNumber(0, 1), 0), Vector3.new(0.9 * s, 1.6 * s, 0.9 * s), P.pine[1], nil, false)
+		block(m, "Tip", CFrame.new(base + Vector3.new(0, 7.9 * s, 0)) * CFrame.Angles(0, rng:NextNumber(0, 1), 0), Vector3.new(0.9 * s, 1.6 * s, 0.9 * s), P.pine[3], nil, false)
 		return m
 	end
 	local leaf = color or P.leaf[rng:NextInteger(1, #P.leaf)]
-	local light = leaf:Lerp(Color3.new(1, 1, 1), 0.14)
+	local light = leaf:Lerp(Color3.new(1, 1, 1), 0.16)
+	local dark = leaf:Lerp(Color3.new(0, 0, 0), 0.1)
 	block(m, "Trunk", CFrame.new(base + Vector3.new(0, 2 * s, 0)), Vector3.new(1.1 * s, 4 * s, 1.1 * s), P.woodDark, Enum.Material.Wood, true)
+	block(m, "Roots", CFrame.new(base + Vector3.new(0, 0.3 * s, 0)) * CFrame.Angles(0, rng:NextNumber(0, 1), 0), Vector3.new(1.9 * s, 0.6 * s, 1.9 * s), P.woodDark, Enum.Material.Wood, false).CastShadow = false
 	local function cube(offset: Vector3, size: number, c: Color3)
-		block(m, "Canopy", CFrame.new(base + offset * s) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3)), Vector3.one * size * s, c, nil, false)
+		block(m, "Canopy", CFrame.new(base + offset * s) * CFrame.Angles(rng:NextNumber(-0.35, 0.35), rng:NextNumber(0, math.pi), rng:NextNumber(-0.35, 0.35)), Vector3.one * size * s, c, nil, false)
 	end
-	cube(Vector3.new(0, 5.6, 0), 6, leaf)
-	cube(Vector3.new(2.3, 4.8, 0.8), 4.4, leaf)
-	cube(Vector3.new(-2.1, 4.9, -0.9), 4.6, leaf)
-	cube(Vector3.new(0.3, 8.2, 0.2), 3.6, light)
+	cube(Vector3.new(0, 5.4, 0), 5.4, dark)
+	cube(Vector3.new(2.5, 4.8, 0.9), 4, leaf)
+	cube(Vector3.new(-2.3, 5, -1), 4.2, dark)
+	cube(Vector3.new(0.4, 7.2, -1.5), 3.6, leaf)
+	cube(Vector3.new(-0.6, 8, 1.2), 3.2, light)
+	wedge(m, "Canopy", CFrame.new(base + Vector3.new(0.2, 10, 0) * s) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), Vector3.new(2.6, 1.8, 2.6) * s, light, nil, false)
 	return m
+end
+
+-- Touffe de fleurs (4 pièces) : quatre fleurs de couleurs différentes, au ras de l'herbe.
+function LowPoly.flowers(parent: Instance, base: Vector3, seed: number): Model
+	local m = model(parent, "Flowers")
+	local rng = Random.new(seed)
+	for i = 1, 4 do
+		local c = P.flowers[(i + seed) % #P.flowers + 1]
+		local p = block(m, "Flower", CFrame.new(base + Vector3.new(rng:NextNumber(-1.2, 1.2), 0.35, rng:NextNumber(-1.2, 1.2))) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Vector3.new(0.55, 0.7, 0.55), c, nil, false)
+		p.CastShadow = false
+	end
+	return m
+end
+
+-- Petites pierres (3 pièces) : à poser au bord des chemins et sur la plage.
+function LowPoly.pebbles(parent: Instance, base: Vector3, seed: number): Model
+	local m = model(parent, "Pebbles")
+	local rng = Random.new(seed)
+	for i = 1, 3 do
+		local s = rng:NextNumber(0.5, 1.1)
+		local p = block(m, "Pebble", CFrame.new(base + Vector3.new(rng:NextNumber(-1, 1), s * 0.2, rng:NextNumber(-1, 1))) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 3), rng:NextNumber(-0.4, 0.4)), Vector3.new(s * 1.3, s * 0.7, s), P.rock[(i + seed) % #P.rock + 1], Enum.Material.Rock, false)
+		p.CastShadow = false
+	end
+	return m
+end
+
+-- Cascade en trois chutes décalées, écume et bassin (environ 36 pièces, 1 émetteur de brume, 4 tweens).
+-- `cf` = pied de la paroi (au niveau du sol), face avant vers -Z ; la paroi (LowPoly.cliffWall) est derrière, vers +Z, et monte
+-- au moins jusqu'à `height`. La chute centrale est large et se brise sur une corniche à mi-hauteur ; deux chutes plus étroites
+-- tombent de corniches plus basses, de part et d'autre. Au pied : écume, bassin en deux bleus (centre à `basinDist` devant la
+-- paroi, rayon `basinR`). Renvoie le point de départ du ruisseau (devant le bassin).
+function LowPoly.waterfall(parent: Instance, cf: CFrame, width: number, height: number, basinDist: number, basinR: number): Vector3
+	local fall = model(parent, "Falls")
+	local groundY = cf.Position.Y
+	local ledgeDepth = math.max(2.4, width * 0.14)
+	local wm = width * 0.46 -- chute centrale
+	local ws = width * 0.14 -- chutes latérales
+	local function water(name: string, offset: CFrame, size: Vector3, color: Color3, transparency: number): BasePart
+		return LowPoly.part(fall, { Name = name, CFrame = cf * offset, Size = size, Color = color, Transparency = transparency, CanCollide = false, CastShadow = false })
+	end
+	local function shimmer(streak: BasePart, index: number)
+		TweenService:Create(streak, TweenInfo.new(0.9 + index * 0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.8 }):Play()
+	end
+	local rock = P.rock
+	-- Chute centrale : la nappe du haut tombe sur une corniche, repart plus en avant.
+	local mid = height * 0.52
+	block(fall, "Ledge", cf * CFrame.new(0, mid / 2, -ledgeDepth / 2), Vector3.new(wm * 1.25, mid, ledgeDepth), rock[2], Enum.Material.Rock, true)
+	water("Sheet", CFrame.new(0, (mid + height) / 2, -0.3), Vector3.new(wm, height - mid, 0.5), P.waterFall, 0.2)
+	shimmer(water("Streak", CFrame.new(-wm * 0.18, (mid + height) / 2, -0.62), Vector3.new(wm * 0.14, height - mid - 1, 0.2), P.foam, 0.3), 1)
+	water("Lip", CFrame.new(0, mid + 0.25, -ledgeDepth / 2), Vector3.new(wm * 1.05, 0.4, ledgeDepth + 0.4), P.foam, 0.2)
+	water("Sheet", CFrame.new(0, mid / 2, -ledgeDepth - 0.1), Vector3.new(wm * 0.92, mid, 0.5), P.waterFall, 0.2)
+	shimmer(water("Streak", CFrame.new(wm * 0.2, mid / 2, -ledgeDepth - 0.42), Vector3.new(wm * 0.14, mid - 1, 0.2), P.foam, 0.3), 2)
+	water("Source", CFrame.new(0, height + 0.35, 3.2), Vector3.new(wm * 0.9, 0.3, 6.4), P.waterFall, 0.15)
+	-- Chutes latérales, plus basses.
+	local low = height * 0.4
+	for i, side in { -1, 1 } do
+		local x = side * width * 0.34
+		block(fall, "Ledge", cf * CFrame.new(x, low / 2, -ledgeDepth * 0.65), Vector3.new(ws * 1.7, low, ledgeDepth * 1.3), rock[3], Enum.Material.Rock, true)
+		water("Stream", CFrame.new(x, low + 0.12, -ledgeDepth * 0.65), Vector3.new(ws, 0.2, ledgeDepth * 1.3), P.waterFall, 0.15)
+		water("Sheet", CFrame.new(x, low / 2, -ledgeDepth * 1.3 - 0.1), Vector3.new(ws, low, 0.45), P.waterFall, 0.2)
+		shimmer(water("Streak", CFrame.new(x, low / 2, -ledgeDepth * 1.3 - 0.4), Vector3.new(ws * 0.3, low - 1, 0.2), P.foam, 0.35), 2 + i)
+		LowPoly.disc(fall, "Splash", (cf * CFrame.new(x, 0, -ledgeDepth * 1.3 - 1.4)).Position.X, (cf * CFrame.new(x, 0, -ledgeDepth * 1.3 - 1.4)).Position.Z, ws * 0.95, groundY + 0.22, 0.2, P.foam, nil, false).Transparency = 0.25
+	end
+	-- Bassin : eau claire, eau plus profonde, anneaux d'écume, pierres.
+	local center = cf * CFrame.new(0, 0, -basinDist)
+	local cp = center.Position
+	LowPoly.disc(fall, "Pool", cp.X, cp.Z, basinR, groundY + 0.16, 0.2, P.water[3], nil, false)
+	local light = (center * CFrame.new(0, 0, basinR * 0.1)).Position
+	LowPoly.disc(fall, "PoolLight", light.X, light.Z, basinR * 0.7, groundY + 0.19, 0.2, P.water[1], nil, false)
+	local foot = (cf * CFrame.new(0, 0, -ledgeDepth - 1.8)).Position
+	LowPoly.disc(fall, "Splash", foot.X, foot.Z, wm * 0.5, groundY + 0.25, 0.2, P.foam, nil, false).Transparency = 0.2
+	local rim = (center * CFrame.new(0, 0, -basinR * 0.95)).Position
+	LowPoly.disc(fall, "FoamRing", rim.X, rim.Z, basinR * 0.32, groundY + 0.22, 0.2, P.foam, nil, false).Transparency = 0.35
+	for i, a in { -2.3, -0.9, 0.6, 2.1 } do
+		local dir = Vector3.new(math.sin(a), 0, -math.cos(a)) -- demi-cercle côté ruisseau et côtés
+		local pos = (center * CFrame.new(dir.X * basinR * 1.05, 0, dir.Z * basinR * 1.05)).Position
+		LowPoly.rock(fall, Vector3.new(pos.X, groundY, pos.Z), 1.3 + (i % 2) * 0.7, 40 + i, false)
+	end
+	local mist = LowPoly.part(fall, { Name = "Mist", CFrame = cf * CFrame.new(0, 1.5, -ledgeDepth - 2.5), Size = Vector3.new(wm, 1, 1), Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	emitter.Color = ColorSequence.new(P.foam)
+	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.65), NumberSequenceKeypoint.new(1, 1) })
+	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 7) })
+	emitter.Lifetime = NumberRange.new(1.5, 2.5)
+	emitter.Speed = NumberRange.new(1, 3)
+	emitter.Rate = 10
+	emitter.SpreadAngle = Vector2.new(40, 40)
+	emitter.EmissionDirection = Enum.NormalId.Top
+	emitter.Parent = mist
+	return (center * CFrame.new(0, 0, -basinR)).Position
 end
 
 -- Buisson fleuri : deux cubes verts et trois fleurs.
@@ -194,10 +324,10 @@ function LowPoly.bush(parent: Instance, base: Vector3, scale: number, seed: numb
 end
 
 -- Barrière entre deux points (poteaux tous les ~3 studs, deux lisses). Sans collision, pour ne pas gêner.
-function LowPoly.fence(parent: Instance, a: Vector3, b: Vector3): Model
+function LowPoly.fence(parent: Instance, a: Vector3, b: Vector3, spacing: number?): Model
 	local m = model(parent, "Fence")
 	local length = (b - a).Magnitude
-	local n = math.max(1, math.round(length / 3))
+	local n = math.max(1, math.round(length / (spacing or 3)))
 	for i = 0, n do
 		local pos = a:Lerp(b, i / n)
 		block(m, "Post", CFrame.new(pos + Vector3.new(0, 1.1, 0)), Vector3.new(0.5, 2.2, 0.5), P.woodDark, Enum.Material.Wood, false).CastShadow = false

@@ -12,7 +12,7 @@
 -- Le sol n'est PAS du Terrain : des disques empilés à des hauteurs exactes (herbe 2,0). Le Terrain ne sert qu'à la mer
 -- (autour de l'île) et à ses hauts-fonds. Le lac est un trou rond dans le sol : un fond en gradins en parts, de l'eau faite de
 -- disques transparents, et un sol invisible à 1 stud sous la surface pour qu'on y patauge sans se noyer.
--- Coût : environ 2000 pièces (affichées au démarrage), 10 lumières sans ombres, 2 émetteurs de particules, 11 tweens.
+-- Coût : environ 2500 pièces (affichées au démarrage ; budget 2600), 10 lumières sans ombres, 2 émetteurs de particules, 13 tweens.
 --
 -- Contrats (voir docs/Interfaces.md) :
 --   Workspace.Island (modèle) > Plots > Plot{N} (PlotService) ; Leaderboards (tag LeaderboardBoard) ; ReservedLots (tags
@@ -22,7 +22,6 @@
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -291,7 +290,8 @@ local function buildLake(model: Model)
 
 	-- Fond en gradins : du bord (sable clair, peu profond) au centre (pierre sombre). Les plateaux extérieurs sont des
 	-- couronnes (14 blocs alignés autour du lac, qui se recouvrent un peu), le plateau du centre est un disque.
-	local bedColors = { P.seabed, Color3.fromRGB(190, 202, 172), Color3.fromRGB(116, 138, 158), Color3.fromRGB(58, 70, 124) }
+	-- Plateaux bien contrastés : sable pâle, sable ocre, pierre bleu-vert, pierre bleu nuit.
+	local bedColors = { Color3.fromRGB(246, 230, 176), Color3.fromRGB(214, 168, 108), Color3.fromRGB(84, 150, 166), Color3.fromRGB(44, 58, 124) }
 	local bedMaterials = { Enum.Material.Sand, Enum.Material.Sand, Enum.Material.Slate, Enum.Material.Slate }
 	local SIDES = 14
 	for i, layer in layers do
@@ -325,11 +325,11 @@ local function buildLake(model: Model)
 	for i, layer in layers do
 		local radius = if i == 1 then LAKE_R + 2 else layer.r
 		local w = disc(lake, `Water{i}`, 0, 0, radius, LAKE_Y + (i - 1) * 0.01, 0.2, P.water[waterIndex[i]], nil, false)
-		w.Transparency = 0.68
+		w.Transparency = 0.86
 		table.insert(waters, w)
 	end
 	for _, i in { 2, 4 } do
-		TweenService:Create(waters[i], TweenInfo.new(2.6 + i * 0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.5 }):Play()
+		TweenService:Create(waters[i], TweenInfo.new(2.6 + i * 0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.72 }):Play()
 	end
 	-- Sol invisible à 1 stud : sans lui on tomberait au fond du lac (et on n'en sortirait pas). On y patauge.
 	local floor = disc(lake, "LakeFloor", 0, 0, LAKE_R + 2, Plots.lake.walkY, 0.4, Color3.new(0, 0, 0), nil, true)
@@ -342,21 +342,24 @@ local function buildLake(model: Model)
 		return V(x, Plots.lakeBedTop(dist), z)
 	end
 	local deco = folder(lake, "Seabed")
-	IslandArt.wreck(deco, CFrame.lookAt(at(47, 22.5), at(47, 22.5) + Vector3.new(0.6, 0, 1)), 1)
-	IslandArt.wreck(deco, CFrame.lookAt(at(32, 202.5), at(32, 202.5) + Vector3.new(1, 0, -0.4)), 0.9)
-	IslandArt.ruins(deco, at(33, 67.5), 0.5)
-	IslandArt.chest(deco, at(64, 112.5), 0.4)
-	IslandArt.chest(deco, at(47, -67.5), 2.1)
-	IslandArt.chest(deco, at(30, 157.5), 4.0)
-	IslandArt.chest(deco, at(8, 0), 1.0)
-	IslandArt.crystal(deco, at(10, 40), 1.1)
-	IslandArt.crystal(deco, at(14, 200), 0.9)
-	local corals = { { 66, 22.5, Color3.fromRGB(240, 100, 150) }, { 62, 112.5, Color3.fromRGB(250, 140, 60) }, { 68, -22.5, Color3.fromRGB(170, 110, 230) }, { 64, 157.5, Color3.fromRGB(240, 100, 150) } }
+	IslandArt.wreck(deco, CFrame.lookAt(at(48, 22.5), at(48, 22.5) + Vector3.new(0.6, 0, 1)), 1.4)
+	IslandArt.wreck(deco, CFrame.lookAt(at(32, 202.5), at(32, 202.5) + Vector3.new(1, 0, -0.4)), 1.2)
+	IslandArt.ruins(deco, at(33, 67.5), 0.5, 1.5)
+	IslandArt.chest(deco, at(64, 112.5), 0.4, 1.9)
+	IslandArt.chest(deco, at(47, -67.5), 2.1, 1.9)
+	IslandArt.chest(deco, at(30, 157.5), 4.0, 1.9)
+	IslandArt.chest(deco, at(8, 0), 1.0, 1.9)
+	IslandArt.crystal(deco, at(10, 40), 1.7)
+	IslandArt.crystal(deco, at(14, 200), 1.4)
+	local corals = {
+		{ 66, 22.5, Color3.fromRGB(255, 120, 170) }, { 62, 112.5, Color3.fromRGB(255, 160, 80) }, { 68, -22.5, Color3.fromRGB(190, 130, 250) }, { 64, 157.5, Color3.fromRGB(255, 120, 170) },
+		{ 50, 112.5, Color3.fromRGB(255, 200, 90) }, { 46, -112.5, Color3.fromRGB(120, 220, 200) }, { 36, 22.5, Color3.fromRGB(190, 130, 250) }, { 52, 202.5, Color3.fromRGB(255, 160, 80) },
+	}
 	for i, c in corals do
-		IslandArt.coral(deco, at(c[1] :: number, c[2] :: number), c[3] :: Color3, 60 + i)
+		IslandArt.coral(deco, at(c[1] :: number, c[2] :: number), c[3] :: Color3, 60 + i, 1.8)
 	end
-	for i, c in { { 60, 67.5 }, { 66, -112.5 }, { 50, -67.5 }, { 52, 157.5 }, { 44, 112.5 } } do
-		IslandArt.seaweed(deco, at(c[1], c[2]), 3.4 + (i % 3) * 0.6, 80 + i)
+	for i, c in { { 60, 67.5 }, { 66, -112.5 }, { 50, -67.5 }, { 52, 157.5 }, { 44, 112.5 }, { 38, -22.5 } } do
+		IslandArt.seaweed(deco, at(c[1], c[2]), 5 + (i % 3) * 0.8, 80 + i)
 	end
 
 	-- Pierres de rive dans les creux (le lac est bordé de sable ; on laisse les axes des pontons dégagés).
@@ -387,27 +390,32 @@ end
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Chemins de terre courbes
 
-local function pathLine(parent: Instance, points: { Vector2 }, width: number)
+-- Chemin fait de tronçons dont la largeur varie un peu (jamais une bande régulière) ; `points` en repère de l'île.
+local function pathLine(parent: Instance, points: { Vector2 }, width: number, seed: number)
+	local rng = Random.new(seed)
 	for i = 1, #points - 1 do
 		local a, b = points[i], points[i + 1]
 		table.insert(pathSegments, { a, b })
 		local dir = (b - a).Unit
 		local a2, b2 = a - dir * 0.8, b + dir * 0.8 -- les tronçons se recouvrent un peu : pas de trou dans les virages
-		LowPoly.strip(parent, "Path", V(a2.X, 0, a2.Y), V(b2.X, 0, b2.Y), width, GROUND + 0.06, P.dirt, Enum.Material.Ground, false)
+		LowPoly.strip(parent, "Path", V(a2.X, 0, a2.Y), V(b2.X, 0, b2.Y), width * rng:NextNumber(0.8, 1.2), GROUND + 0.06 + (i % 3) * 0.004, P.dirt, Enum.Material.Ground, false)
 	end
 end
 
 local function buildPaths(model: Model)
 	local paths = folder(model, "Paths")
-	-- Grand chemin en anneau derrière les terrains (il serpente un peu, jamais vers l'intérieur) : passe devant le hall.
+	-- Grand chemin en anneau derrière les terrains (il serpente nettement, jamais vers l'intérieur) : passe devant le hall.
+	local function ringRadius(a: number): number
+		return PATH_R + 3 + 2.4 * math.sin(3 * a + 0.7) + 1.2 * math.sin(7 * a + 2)
+	end
 	local ring: { Vector2 } = {}
-	local n = 40
+	local n = 48
 	for i = 0, n do
 		local a = i / n * TAU - math.pi / 2
-		local r = PATH_R + 3 + 2 * math.sin(3 * a + 0.7)
+		local r = ringRadius(a)
 		table.insert(ring, Vector2.new(math.cos(a) * r, math.sin(a) * r))
 	end
-	pathLine(paths, ring, 5)
+	pathLine(paths, ring, 5, 1)
 	-- Sentiers de l'anneau vers la rive, dans les creux entre les terrains (sauf celui du ruisseau, au nord-ouest).
 	for k = 0, 7 do
 		local gap = k * 45 + 22.5
@@ -420,7 +428,23 @@ local function buildPaths(model: Model)
 				local x, z = polar(gap + sway / dist * 57.3, dist)
 				table.insert(points, Vector2.new(x, z))
 			end
-			pathLine(paths, points, 4)
+			pathLine(paths, points, 4, 10 + k)
+		end
+	end
+	-- Barrières de bois au-delà du chemin, à l'est et à l'ouest du sud (les arbres restent à distance : ce sont des tronçons de chemin).
+	local fences = folder(paths, "Fences")
+	for _, range in { { 8, 38 }, { 142, 172 } } do
+		local previous: Vector3? = nil
+		for deg = range[1], range[2], 6 do
+			local a = math.rad(deg)
+			local r = ringRadius(a) + 5.2
+			local x, z = math.cos(a) * r, math.sin(a) * r
+			local point = V(x, GROUND, z)
+			if previous then
+				LowPoly.fence(fences, previous, point, 6)
+				table.insert(pathSegments, { Vector2.new(previous.X - CENTER.X, previous.Z - CENTER.Z), Vector2.new(x, z) })
+			end
+			previous = point
 		end
 	end
 end
@@ -445,56 +469,39 @@ local function buildMountains(model: Model)
 			z += rng:NextNumber(-2, 2)
 			if math.abs(x - FALL.x) > row.corridor then
 				local north = math.clamp(-math.sin(math.rad(deg)), 0, 1)
-				local height = row.hMin + (row.hMax - row.hMin) * north ^ 1.4 + rng:NextNumber(-1.5, 1.5)
+				local height = row.hMin + (row.hMax - row.hMin) * north ^ 1.4 + rng:NextNumber(-3, 3)
 				local cf = CFrame.lookAt(V(x, -1, z), V(EL.x, -1, EL.z)) * CFrame.Angles(0, rng:NextNumber(-0.35, 0.35), 0)
-				local top = LowPoly.cliff(m, cf, row.width, height, row.depth, 200 + rowIndex * 20 + i, row.cap)
+				local top, ledge = LowPoly.cliff(m, cf, row.width * rng:NextNumber(0.85, 1.15), height, row.depth, 200 + rowIndex * 20 + i, row.cap)
 				if rowIndex < 3 and i % 2 == rowIndex % 2 then
 					local pos = (top * CFrame.new(rng:NextNumber(-3, 3), 0.25, rng:NextNumber(-2, 2))).Position
 					LowPoly.tree(m, pos, "Pine", 0.9 + rng:NextNumber(0, 0.3))
+				end
+				-- Un pin sur le replat d'herbe de certaines montagnes.
+				if i % 3 == 0 then
+					IslandArt.tree(m, (ledge * CFrame.new(rng:NextNumber(-6, 6), 0, 0)).Position, "PineLite", 0.9 + rng:NextNumber(0, 0.3))
 				end
 			end
 		end
 	end
 	-- Gorge de la cascade : mur du fond et deux flancs.
-	LowPoly.cliff(m, CFrame.new(V(FALL.x, -1, FALL.wallZ - 6)), 22, FALL.height + 5, 12, 330)
-	for _, dx in { -16, 16 } do
-		LowPoly.cliff(m, CFrame.new(V(FALL.x + dx, -1, FALL.wallZ - 1)) * CFrame.Angles(0, dx * -0.02, 0), 12, FALL.height - 1, 14, 340 + dx, P.rock[3])
+	LowPoly.cliffWall(m, CFrame.new(V(FALL.x, -1, FALL.wallZ - 6)), 30, FALL.height + 5, 12, 330)
+	for _, dx in { -19, 19 } do
+		LowPoly.cliff(m, CFrame.new(V(FALL.x + dx, -1, FALL.wallZ - 3)) * CFrame.Angles(0, math.pi + dx * 0.012, 0), 14, FALL.height + 2, 14, 340 + dx, P.rock[3])
 	end
 end
 
 local function buildWaterfall(model: Model)
 	local fall = folder(model, "Waterfall")
-	local wallFront = FALL.wallZ + 0.3
-	local sheetH = FALL.height
-	part(fall, { Name = "Sheet", Size = Vector3.new(6, sheetH, 0.5), Position = V(FALL.x, GROUND + sheetH / 2, wallFront), Color = P.waterFall, Transparency = 0.2, CanCollide = false, CastShadow = false })
-	for i, dx in { -1.6, 0, 1.6 } do
-		local streak = part(fall, { Name = "Streak", Size = Vector3.new(0.8, sheetH - 1, 0.2), Position = V(FALL.x + dx, GROUND + sheetH / 2, wallFront + 0.35), Color = P.foam, Transparency = 0.2 + i * 0.1, CanCollide = false, CastShadow = false })
-		TweenService:Create(streak, TweenInfo.new(0.9 + i * 0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.75 }):Play()
-	end
-	-- Mare au pied, écume et brume.
-	local poolZ = FALL.wallZ + 9
-	disc(fall, "Pool", FALL.x, poolZ, 8, GROUND + 0.1, 0.2, P.water[3], nil, false)
-	disc(fall, "PoolLight", FALL.x, poolZ - 1.5, 5.4, GROUND + 0.13, 0.2, P.water[1], nil, false)
-	disc(fall, "FoamRing", FALL.x, poolZ - 2.6, 3.4, GROUND + 0.16, 0.2, P.foam, nil, false).Transparency = 0.25
-	local mist = part(fall, { Name = "Mist", Size = Vector3.new(4, 1, 1), Position = V(FALL.x, GROUND + 1.5, poolZ - 2.5), Transparency = 1, CanCollide = false, CanQuery = false })
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	emitter.Color = ColorSequence.new(P.foam)
-	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.65), NumberSequenceKeypoint.new(1, 1) })
-	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 7) })
-	emitter.Lifetime = NumberRange.new(1.5, 2.5)
-	emitter.Speed = NumberRange.new(1, 3)
-	emitter.Rate = 10
-	emitter.SpreadAngle = Vector2.new(40, 40)
-	emitter.EmissionDirection = Enum.NormalId.Top
-	emitter.Parent = mist
+	-- Trois chutes décalées, écume, bassin et brume (LowPoly.waterfall). La paroi est derrière, vers le nord.
+	local foot = CFrame.new(V(FALL.x, GROUND, FALL.wallZ + 0.3)) * CFrame.Angles(0, math.pi, 0)
+	LowPoly.waterfall(fall, foot, 28, FALL.height + 1.8, 12, 9)
 	-- Ruisseau de la mare jusqu'au lac, et petit pont de planches là où il croise le grand chemin.
 	local pts = Plots.stream
 	for i = 1, #pts - 1 do
 		local a, b = Vector2.new(pts[i][1], pts[i][2]), Vector2.new(pts[i + 1][1], pts[i + 1][2])
 		local dir = (b - a).Unit
 		local a2, b2 = a - dir * 0.8, b + dir * 0.8
-		LowPoly.strip(fall, "Stream", V(a2.X, 0, a2.Y), V(b2.X, 0, b2.Y), 4.5, GROUND + 0.12, P.water[2], nil, false)
+		LowPoly.strip(fall, "Stream", V(a2.X, 0, a2.Y), V(b2.X, 0, b2.Y), 4.5 + (i % 2) * 0.8, GROUND + 0.12, P.water[2], nil, false)
 	end
 	local bridgeX, bridgeZ = -34.3, -(PATH_R + 3)
 	part(fall, { Name = "Bridge", Size = Vector3.new(8, 0.3, 5.6), Position = V(bridgeX, GROUND + 0.55, bridgeZ), Color = P.woodLight, Material = Enum.Material.WoodPlanks })
@@ -535,7 +542,7 @@ local function buildNature(model: Model)
 		{ kind = "PineLite" }, { kind = "RoundLite", color = P.red }, { kind = "RoundLite", color = P.leaf[3] }, { kind = "Pine" },
 	}
 	local trees, tries = 0, 0
-	while trees < 62 and tries < 3000 do
+	while trees < 58 and tries < 3000 do
 		tries += 1
 		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.3, 0.88))
 		if not blocked(x, z, 2) and free(x, z, 11) then
@@ -576,6 +583,30 @@ local function buildNature(model: Model)
 		if deg % 360 < 205 or deg % 360 > 335 then
 			local x, z = ellipsePoint(math.rad(deg), 1.0)
 			LowPoly.rock(nature, V(x, 0.9, z), rng:NextNumber(3, 5.5), 800 + k, true)
+		end
+	end
+
+	-- Petits détails : touffes de fleurs dans l'herbe, pierres au bord des chemins.
+	local flowers = 0
+	tries = 0
+	while flowers < 24 and tries < 1500 do
+		tries += 1
+		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.3, 0.88))
+		if not blocked(x, z, -3) and free(x, z, 5) then
+			flowers += 1
+			table.insert(placed, Vector2.new(x, z))
+			LowPoly.flowers(nature, V(x, GROUND, z), 300 + flowers)
+		end
+	end
+	local pebbles = 0
+	tries = 0
+	while pebbles < 18 and tries < 1500 do
+		tries += 1
+		local x, z = ellipsePoint(rng:NextNumber(0, TAU), rng:NextNumber(0.3, 0.88))
+		if not blocked(x, z, -3) and free(x, z, 4) and nearPaths(x, z, 11) then
+			pebbles += 1
+			table.insert(placed, Vector2.new(x, z))
+			LowPoly.pebbles(nature, V(x, GROUND, z), 400 + pebbles)
 		end
 	end
 
@@ -624,7 +655,6 @@ end
 -- Repères invisibles hors Studio : boutiques (ShopLot) et PNJ (NpcLot), pour la suite.
 local function buildReserved(model: Model)
 	local reserved = folder(model, "ReservedLots")
-	local visible = RunService:IsStudio()
 	local function marker(id: string, kind: string, x: number, z: number, width: number, depth: number)
 		local p = part(reserved, {
 			Name = id,
@@ -632,7 +662,7 @@ local function buildReserved(model: Model)
 			Position = V(x, GROUND + 0.3, z),
 			Color = if kind == "Shop" then Color3.fromRGB(255, 190, 70) else Color3.fromRGB(90, 220, 140),
 			Material = Enum.Material.Neon,
-			Transparency = if visible then 0.7 else 1,
+			Transparency = 1, -- repère invisible : jamais d'aplat jaune ou vert
 			CanCollide = false,
 			CanQuery = false,
 			CastShadow = false,
@@ -746,8 +776,8 @@ function Island.start()
 	model.Parent = Workspace
 	buildTravelPoint()
 	print(`[Island] {pieces} pièces, {lights} lumières, {emitters} émetteurs, {Plots.slotCount} terrains`)
-	if pieces > 2300 then
-		warn(`[Island] {pieces} pièces : au-delà du budget (environ 2000), alléger arbres, buissons ou chemins`)
+	if pieces > 2600 then
+		warn(`[Island] {pieces} pièces : au-delà du budget (2600), alléger arbres, buissons, fleurs ou chemins`)
 	end
 end
 

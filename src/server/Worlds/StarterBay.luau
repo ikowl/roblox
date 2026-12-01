@@ -89,15 +89,31 @@ local function buildGround(model: Model)
 	landLayer(ground, "SandMid", 49.5, 0.4, P.sandWarm, Enum.Material.Sand, 10, 4)
 	landLayer(ground, "SandInner", 46, 1.2, P.sand, Enum.Material.Sand, 8, 5)
 	LowPoly.disc(ground, "Grass", 0, 0, 41, GROUND, 7, P.grass, Enum.Material.Grass, true)
-	-- Chemin de terre en anneau autour du lac, berge d'herbe puis sable de rive.
-	LowPoly.disc(ground, "DirtRing", LAKE_X, LAKE_Z, 21.5, GROUND + 0.05, 1, P.dirt, Enum.Material.Ground, true)
+	-- Chemin de terre sinueux autour du lac, berge d'herbe puis sable de rive.
+	-- Chemin de terre en anneau qui serpente (largeur et rayon variables, joints arrondis par des disques).
+	local ringRng = Random.new(8)
+	local previous: Vector3? = nil
+	local steps = 24
+	for i = 0, steps do
+		local a = i / steps * math.pi * 2
+		local r = 20 + 1.3 * math.sin(3 * a + 0.7) + 0.7 * math.sin(5 * a + 1.9)
+		local width = 4.4 * ringRng:NextNumber(0.85, 1.2)
+		local point = Vector3.new(LAKE_X + math.cos(a) * r, 0, LAKE_Z + math.sin(a) * r)
+		if i < steps then
+			LowPoly.disc(ground, "DirtJoint", point.X, point.Z, width / 2 + 0.1, GROUND + 0.05, 1, P.dirt, Enum.Material.Ground, true)
+		end
+		if previous then
+			LowPoly.strip(ground, "DirtRing", previous, point, width, GROUND + 0.05, P.dirt, Enum.Material.Ground, true)
+		end
+		previous = point
+	end
 	LowPoly.disc(ground, "Bank", LAKE_X, LAKE_Z, 17.5, GROUND + 0.07, 1, P.grassLight, Enum.Material.Grass, true)
 	LowPoly.disc(ground, "Shore", LAKE_X, LAKE_Z, 16.4, GROUND + 0.09, 1, P.sand, Enum.Material.Sand, true)
 	-- Plage sud, d'où part le ponton.
 	LowPoly.disc(ground, "SouthBeach", LAKE_X, 33, 13, GROUND + 0.11, 1, P.sand, Enum.Material.Sand, true)
 	-- Chemin vers le stand (au nord-est) et son aire de terre battue.
 	LowPoly.strip(ground, "StallPath", Vector3.new(5.2, 0, -8.1), Vector3.new(13, 0, -15), 3.5, GROUND + 0.06, P.dirt, Enum.Material.Ground, true)
-	LowPoly.disc(ground, "StallApron", 14, -17, 6, GROUND + 0.06, 1, P.dirt, Enum.Material.Ground, true)
+	LowPoly.disc(ground, "StallApron", 14, -17, 5.2, GROUND + 0.06, 1, P.dirt, Enum.Material.Ground, true)
 end
 
 -- Lac : anneaux de bleus du bord (clair) au centre (foncé), nénuphars, pierres de berge.
@@ -145,8 +161,8 @@ local function buildLake(model: Model)
 	end
 end
 
--- Falaises du nord (deux rangées de blocs facettés), flancs de la cascade, pins sur les sommets.
--- Renvoie les positions de sommets pour les arbres.
+-- Montagnes du nord : deux rangées de masses en paliers (LowPoly.cliff : étages qui reculent, replats d'herbe, pentes),
+-- flancs et mur de la gorge de la cascade, pins sur les sommets et sur les replats.
 local function buildCliffs(model: Model)
 	local cliffs = folder(model, "Cliffs")
 	local rng = Random.new(11)
@@ -158,54 +174,35 @@ local function buildCliffs(model: Model)
 			local a = math.rad(deg)
 			local x = math.cos(a) * r + rng:NextNumber(-1.5, 1.5)
 			local z = math.sin(a) * r + rng:NextNumber(-1.5, 1.5)
-			if math.abs(x - FALL_X) > 9 then
+			if math.abs(x - FALL_X) > 9.5 then
 				local north = math.cos(math.rad(deg - 270))
-				local height = (if row == 1 then 9 else 13) + north * 5 + rng:NextNumber(-1.2, 1.2)
+				local height = (if row == 1 then 9 else 13) + north * 5 + rng:NextNumber(-1.8, 1.8)
 				local cf = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.zero) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0)
-				local top = LowPoly.cliff(cliffs, cf, 13, height, 11, 200 + row * 20 + i)
+				local top, ledge = LowPoly.cliff(cliffs, cf, 13 * rng:NextNumber(0.85, 1.15), height, 11, 200 + row * 20 + i)
 				if i % 2 == row % 2 then
-					local at = (top * CFrame.new(rng:NextNumber(-2, 2), 0.25, rng:NextNumber(-1, 1))).Position
-					LowPoly.tree(cliffs, at, "Pine", 0.8 + rng:NextNumber(0, 0.25))
+					local at = (top * CFrame.new(rng:NextNumber(-1.5, 1.5), 0.25, rng:NextNumber(-0.5, 0.5))).Position
+					LowPoly.tree(cliffs, at, "Pine", 0.7 + rng:NextNumber(0, 0.2))
+				elseif row == 1 then
+					local at = (ledge * CFrame.new(rng:NextNumber(-3, 3), 0, 0)).Position
+					LowPoly.tree(cliffs, at, "Pine", 0.6 + rng:NextNumber(0, 0.2))
 				end
 			end
 		end
 	end
-	-- Flancs de la gorge et mur du fond.
-	for _, dx in { -8, 8 } do
-		LowPoly.cliff(cliffs, CFrame.new(FALL_X + dx, 0, -38) * CFrame.Angles(0, dx * 0.03, 0), 7, 17, 9, 300 + dx)
+	-- Gorge de la cascade : mur plat du fond (la cascade s'y adosse) et deux flancs en paliers.
+	LowPoly.cliffWall(cliffs, CFrame.new(FALL_X, 0, -40.7), 16, 17, 6, 320)
+	for _, dx in { -9.5, 9.5 } do
+		LowPoly.cliff(cliffs, CFrame.new(FALL_X + dx, 0, -39) * CFrame.Angles(0, math.pi + dx * 0.02, 0), 8, 17, 8, 300 + dx)
 	end
-	LowPoly.cliff(cliffs, CFrame.new(FALL_X, 0, -40.5), 12, 17, 6, 320)
 end
 
--- Cascade : nappe d'eau (trois filets qui scintillent), mare au pied, brume, ruisseau vers le lac et petit pont.
+-- Cascade : trois chutes décalées avec écume, bassin et brume (LowPoly.waterfall), ruisseau vers le lac, petit pont.
 local function buildWaterfall(model: Model)
 	local fall = folder(model, "Waterfall")
-	local wallZ = -37.7
-	part(fall, { Name = "Sheet", Size = Vector3.new(5, 15.5, 0.5), Position = Vector3.new(FALL_X, GROUND + 7.8, wallZ), Color = P.waterFall, Transparency = 0.2, CanCollide = false, CastShadow = false })
-	for i, dx in { -1.4, 0, 1.4 } do
-		local streak = part(fall, { Name = "Streak", Size = Vector3.new(0.7, 14.5, 0.2), Position = Vector3.new(FALL_X + dx, GROUND + 7.8, wallZ + 0.35), Color = P.foam, Transparency = 0.2 + i * 0.1, CanCollide = false, CastShadow = false })
-		TweenService:Create(streak, TweenInfo.new(0.9 + i * 0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.75 }):Play()
-	end
-	-- Haut de la chute : filet d'eau sur la corniche.
-	part(fall, { Name = "Source", Size = Vector3.new(5, 0.3, 5), Position = Vector3.new(FALL_X, 17.2, wallZ - 1.8), Color = P.waterFall, Transparency = 0.15, CanCollide = false, CastShadow = false })
-	-- Mare au pied, écume, brume.
-	LowPoly.disc(fall, "Pool", FALL_X, -33, 5.5, GROUND + 0.1, 0.2, P.water[3], nil, false)
-	LowPoly.disc(fall, "PoolLight", FALL_X, -34.5, 3.6, GROUND + 0.13, 0.2, P.water[1], nil, false)
-	LowPoly.disc(fall, "FoamRing", FALL_X, -35.6, 2.4, GROUND + 0.16, 0.2, P.foam, nil, false).Transparency = 0.25
-	local mist = part(fall, { Name = "Mist", Size = Vector3.new(4, 1, 1), Position = Vector3.new(FALL_X, GROUND + 1.5, -35), Transparency = 1, CanCollide = false, CanQuery = false })
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	emitter.Color = ColorSequence.new(P.foam)
-	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.65), NumberSequenceKeypoint.new(1, 1) })
-	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 7) })
-	emitter.Lifetime = NumberRange.new(1.5, 2.5)
-	emitter.Speed = NumberRange.new(1, 3)
-	emitter.Rate = 10
-	emitter.SpreadAngle = Vector2.new(40, 40)
-	emitter.EmissionDirection = Enum.NormalId.Top
-	emitter.Parent = mist
+	local foot = CFrame.new(FALL_X, GROUND, -37.7) * CFrame.Angles(0, math.pi, 0)
+	LowPoly.waterfall(fall, foot, 11, 15.2, 8, 5.5)
 	-- Ruisseau jusqu'au lac, et passerelle de planches là où il croise le chemin.
-	LowPoly.strip(fall, "Stream", Vector3.new(FALL_X, 0, -29), Vector3.new(FALL_X, 0, LAKE_Z - LAKE_R + 0.5), 3, GROUND + 0.18, P.water[2], nil, false)
+	LowPoly.strip(fall, "Stream", Vector3.new(FALL_X, 0, -26.5), Vector3.new(FALL_X, 0, LAKE_Z - LAKE_R + 0.5), 3, GROUND + 0.12, P.water[2], nil, false)
 	part(fall, { Name = "Bridge", Size = Vector3.new(4.6, 0.3, 5), Position = Vector3.new(FALL_X, GROUND + 0.5, -11.7), Color = P.woodLight, Material = Enum.Material.WoodPlanks })
 	for _, dx in { -2.1, 2.1 } do
 		part(fall, { Name = "BridgeRail", Size = Vector3.new(0.3, 1, 5), Position = Vector3.new(FALL_X + dx, GROUND + 1.1, -11.7), Color = P.woodDark, Material = Enum.Material.Wood, CanCollide = false })
@@ -425,6 +422,42 @@ local function buildDecor(model: Model)
 		end
 	end
 
+	-- Petits détails : fleurs dans l'herbe, pierres au bord du chemin et de la plage.
+	local flowers = 0
+	tries = 0
+	while flowers < 16 and tries < 500 do
+		tries += 1
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(23, 40)
+		local x, z = math.cos(a) * r, math.sin(a) * r
+		local ok = z > -27 and not blocked(x, z, 0) and (Vector2.new(x - LAKE_X, z - LAKE_Z)).Magnitude > 24
+		for _, other in placed do
+			if ok and (Vector3.new(x, 0, z) - other).Magnitude < 3 then
+				ok = false
+			end
+		end
+		if ok then
+			flowers += 1
+			table.insert(placed, Vector3.new(x, 0, z))
+			LowPoly.flowers(decor, Vector3.new(x, GROUND, z), 300 + flowers)
+		end
+	end
+	for k = 0, 11 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(18.5, 24)
+		local x, z = LAKE_X + math.cos(a) * r, LAKE_Z + math.sin(a) * r
+		local clear = not (x > 7 and x < 32 and z > -17 and z < 14) -- restaurant
+			and not (x > -14 and x < -4 and z > 8 and z < 36) -- ponton
+			and (Vector2.new(x + 35, z + 7)).Magnitude > 12 -- maison
+			and (Vector2.new(x - 2, z + 21)).Magnitude > 9 -- statue
+			and (Vector2.new(x - 14, z + 17)).Magnitude > 10 -- stand
+			and (Vector2.new(x + 9, z + 13)).Magnitude > 4 -- pont du ruisseau
+			and Vector2.new(x, z).Magnitude < 40
+		if clear then
+			LowPoly.pebbles(decor, Vector3.new(x, GROUND + 0.06, z), 400 + k)
+		end
+	end
+
 	-- Rochers du rivage : tout autour, sauf la falaise nord, le ponton, le point « Embarquer » et la sirène.
 	local shore = folder(decor, "ShoreRocks")
 	for k = 0, 29 do
@@ -461,6 +494,17 @@ local function buildModel(): Model
 	spawn.Parent = model
 
 	buildDecor(model)
+
+	local pieces = 0
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			pieces += 1
+		end
+	end
+	print(`[StarterBay] {pieces} pièces`)
+	if pieces > 1300 then
+		warn(`[StarterBay] {pieces} pièces : au-delà du budget (1300), alléger arbres, buissons, fleurs ou rochers`)
+	end
 
 	model.Parent = Workspace
 	return model

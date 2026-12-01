@@ -257,8 +257,8 @@ function IslandArt.palm(parent: Instance, base: Vector3, height: number, yaw: nu
 	return m
 end
 
--- Arbre : "Round" et "Pine" (5 pièces) viennent de LowPoly.tree ; "RoundLite" (3 pièces : tronc, grosse touffe, petite touffe)
--- et "PineLite" (3 pièces : tronc, deux étages) servent au gros de la forêt.
+-- Arbre : "Round" et "Pine" viennent de LowPoly.tree ; "RoundLite" (5 pièces : tronc, trois cubes décalés, une touffe claire au sommet)
+-- et "PineLite" (4 pièces : tronc, trois étages) servent au gros de la forêt.
 function IslandArt.tree(parent: Instance, base: Vector3, kind: string, scale: number, color: Color3?): Model
 	if kind == "Round" or kind == "Pine" then
 		return LowPoly.tree(parent, base, kind, scale, color)
@@ -268,17 +268,20 @@ function IslandArt.tree(parent: Instance, base: Vector3, kind: string, scale: nu
 	local rng = Random.new(math.floor(base.X * 29 + base.Z * 13))
 	if kind == "PineLite" then
 		block(m, "Trunk", CFrame.new(base + Vector3.new(0, 1.1 * s, 0)), Vector3.new(0.9 * s, 2.2 * s, 0.9 * s), P.woodDark, Enum.Material.Wood, true, true)
-		column(m, "Tier", base + Vector3.new(0, 3.4 * s, 0), 2.6 * s, 7 * s, P.pine[1], nil, false)
-		column(m, "Tier", base + Vector3.new(0, 5.6 * s, 0), 2.6 * s, 4.4 * s, P.pine[2], nil, false)
+		column(m, "Tier", base + Vector3.new(0, 3 * s, 0), 2.4 * s, 7 * s, P.pine[1], nil, false)
+		column(m, "Tier", base + Vector3.new(0, 5 * s, 0), 2.4 * s, 5 * s, P.pine[2], nil, false)
+		column(m, "Tier", base + Vector3.new(0, 7 * s, 0), 2.2 * s, 2.8 * s, P.pine[3], nil, false)
 		return m
 	end
 	local leaf = color or P.leaf[rng:NextInteger(1, #P.leaf)]
-	block(m, "Trunk", CFrame.new(base + Vector3.new(0, 1.7 * s, 0)), Vector3.new(1 * s, 3.4 * s, 1 * s), P.woodDark, Enum.Material.Wood, true, true)
+	block(m, "Trunk", CFrame.new(base + Vector3.new(0, 1.8 * s, 0)), Vector3.new(1 * s, 3.6 * s, 1 * s), P.woodDark, Enum.Material.Wood, true, true)
 	local function tilt(): CFrame
-		return CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3))
+		return CFrame.Angles(rng:NextNumber(-0.35, 0.35), rng:NextNumber(0, math.pi), rng:NextNumber(-0.35, 0.35))
 	end
-	block(m, "Canopy", CFrame.new(base + Vector3.new(0, 5.4 * s, 0)) * tilt(), Vector3.one * 5.6 * s, leaf, nil, false)
-	block(m, "Canopy", CFrame.new(base + Vector3.new(0.6 * s, 8.4 * s, 0.2 * s)) * tilt(), Vector3.one * 3.4 * s, leaf:Lerp(Color3.new(1, 1, 1), 0.14), nil, false)
+	block(m, "Canopy", CFrame.new(base + Vector3.new(0, 5.2 * s, 0)) * tilt(), Vector3.one * 5.2 * s, leaf:Lerp(Color3.new(0, 0, 0), 0.08), nil, false)
+	block(m, "Canopy", CFrame.new(base + Vector3.new(1.9 * s, 6.6 * s, 0.7 * s)) * tilt(), Vector3.one * 3.8 * s, leaf, nil, false)
+	block(m, "Canopy", CFrame.new(base + Vector3.new(-1.6 * s, 6.2 * s, -0.8 * s)) * tilt(), Vector3.one * 3.6 * s, leaf, nil, false)
+	block(m, "Canopy", CFrame.new(base + Vector3.new(0.3 * s, 8.4 * s, 0.1 * s)) * tilt(), Vector3.one * 3 * s, leaf:Lerp(Color3.new(1, 1, 1), 0.16), nil, false)
 	return m
 end
 
@@ -293,54 +296,57 @@ function IslandArt.bush(parent: Instance, base: Vector3, scale: number, seed: nu
 	return m
 end
 
--- Décor du fond du lac. Les couleurs sont sombres : l'eau par-dessus les éclaircit et les bleuit.
+-- Décor du fond du lac. Les couleurs sont CLAIRES (l'eau par-dessus les assombrit et les bleuit) et les pièces grosses :
+-- on doit les reconnaître depuis un ponton ou du dessus.
 
 -- Épave de bateau (8 pièces), proue vers -Z du CFrame. `scale` : 1 = environ 6 x 13 studs.
 function IslandArt.wreck(parent: Instance, cf: CFrame, scale: number): Model
 	local m = model(parent, "Wreck")
 	local s = scale
-	local dark = Color3.fromRGB(98, 66, 44)
-	local plank = Color3.fromRGB(128, 88, 56)
+	local dark = Color3.fromRGB(150, 104, 66)
+	local plank = Color3.fromRGB(190, 140, 92)
 	block(m, "Keel", cf * CFrame.new(0, 1.2 * s, 0), Vector3.new(5 * s, 2.4 * s, 11 * s), dark, Enum.Material.WoodPlanks, false, true)
 	wedge(m, "Bow", cf * CFrame.new(0, 1.2 * s, -7 * s) * CFrame.Angles(0, math.pi, 0), Vector3.new(5 * s, 2.4 * s, 3.4 * s), dark)
 	for _, side in { -1, 1 } do
 		block(m, "Side", cf * CFrame.new(side * 2.7 * s, 2.3 * s, 0.5 * s) * CFrame.Angles(0, 0, side * -0.3), Vector3.new(0.5 * s, 2.4 * s, 9 * s), plank, Enum.Material.WoodPlanks, false, true)
 	end
-	block(m, "Mast", cf * CFrame.new(0.4 * s, 6 * s, -0.5 * s) * CFrame.Angles(0.12, 0, 0.3), Vector3.new(0.6 * s, 10 * s, 0.6 * s), P.woodDark, Enum.Material.Wood, false, true)
-	block(m, "Sail", cf * CFrame.new(1.4 * s, 7 * s, -0.4 * s) * CFrame.Angles(0.12, 0, 0.3), Vector3.new(0.12 * s, 4.4 * s, 3.8 * s), Color3.fromRGB(214, 206, 184), Enum.Material.Fabric, false, true)
+	block(m, "Mast", cf * CFrame.new(0.4 * s, 6 * s, -0.5 * s) * CFrame.Angles(0.12, 0, 0.3), Vector3.new(0.6 * s, 10 * s, 0.6 * s), Color3.fromRGB(128, 88, 56), Enum.Material.Wood, false, true)
+	block(m, "Sail", cf * CFrame.new(1.4 * s, 7 * s, -0.4 * s) * CFrame.Angles(0.12, 0, 0.3), Vector3.new(0.12 * s, 4.4 * s, 3.8 * s), Color3.fromRGB(250, 244, 226), Enum.Material.Fabric, false, true)
 	block(m, "Plank", cf * CFrame.new(-3 * s, 0.4 * s, 4.6 * s) * CFrame.Angles(0, 0.7, 0.1), Vector3.new(0.5 * s, 0.4 * s, 4 * s), plank, Enum.Material.WoodPlanks, false, true)
 	return m
 end
 
--- Coffre au trésor (3 pièces) : le fermoir en néon doré se voit de loin sous l'eau.
-function IslandArt.chest(parent: Instance, base: Vector3, yaw: number): Model
+-- Coffre au trésor (3 pièces) : le fermoir en néon doré se voit de loin sous l'eau. `scale` : 1 = 2,6 studs de large.
+function IslandArt.chest(parent: Instance, base: Vector3, yaw: number, scale: number?): Model
 	local m = model(parent, "Chest")
+	local s = scale or 1
 	local cf = CFrame.new(base) * CFrame.Angles(0, yaw, 0)
-	block(m, "Body", cf * CFrame.new(0, 0.75, 0), Vector3.new(2.6, 1.5, 1.8), Color3.fromRGB(126, 84, 50), Enum.Material.WoodPlanks, false, true)
-	block(m, "Lid", cf * CFrame.new(0, 1.8, 0), Vector3.new(2.6, 0.7, 1.8), Color3.fromRGB(98, 64, 40), Enum.Material.WoodPlanks, false, true)
-	block(m, "Lock", cf * CFrame.new(0, 1.35, -0.95), Vector3.new(0.6, 0.9, 0.2), GOLD, Enum.Material.Neon, false, true)
+	block(m, "Body", cf * CFrame.new(0, 0.75 * s, 0), Vector3.new(2.6, 1.5, 1.8) * s, Color3.fromRGB(190, 128, 76), Enum.Material.WoodPlanks, false, true)
+	block(m, "Lid", cf * CFrame.new(0, 1.8 * s, 0), Vector3.new(2.6, 0.7, 1.8) * s, Color3.fromRGB(150, 98, 58), Enum.Material.WoodPlanks, false, true)
+	block(m, "Lock", cf * CFrame.new(0, 1.35 * s, -0.95 * s), Vector3.new(0.6, 0.9, 0.2) * s, GOLD, Enum.Material.Neon, false, true)
 	return m
 end
 
--- Touffe d'algues (3 pièces).
+-- Touffe d'algues (3 pièces), vert vif.
 function IslandArt.seaweed(parent: Instance, base: Vector3, height: number, seed: number): Model
 	local m = model(parent, "Seaweed")
 	local rng = Random.new(seed)
-	local colors = { Color3.fromRGB(58, 176, 96), Color3.fromRGB(40, 146, 104), Color3.fromRGB(96, 200, 84) }
+	local colors = { Color3.fromRGB(88, 220, 120), Color3.fromRGB(60, 200, 140), Color3.fromRGB(140, 236, 100) }
 	for i = 1, 3 do
 		local hh = height * rng:NextNumber(0.7, 1.1)
-		block(m, "Blade", CFrame.new(base + Vector3.new((i - 2) * 0.9, hh / 2, rng:NextNumber(-0.5, 0.5))) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, math.pi), rng:NextNumber(-0.2, 0.2)), Vector3.new(0.7, hh, 0.35), colors[i], nil, false, true)
+		block(m, "Blade", CFrame.new(base + Vector3.new((i - 2) * 1.2, hh / 2, rng:NextNumber(-0.5, 0.5))) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, math.pi), rng:NextNumber(-0.2, 0.2)), Vector3.new(1, hh, 0.45), colors[i], nil, false, true)
 	end
 	return m
 end
 
--- Corail (3 pièces) : trois cubes penchés de la même famille de couleurs.
-function IslandArt.coral(parent: Instance, base: Vector3, color: Color3, seed: number): Model
+-- Corail (4 pièces) : quatre branches penchées de la même famille de couleurs. `scale` : 1 = environ 3 studs de haut.
+function IslandArt.coral(parent: Instance, base: Vector3, color: Color3, seed: number, scale: number?): Model
 	local m = model(parent, "Coral")
 	local rng = Random.new(seed)
-	for i = 1, 3 do
-		local size = rng:NextNumber(1.1, 2.1)
-		block(m, "Coral", CFrame.new(base + Vector3.new((i - 2) * 1.2, size * 0.5, rng:NextNumber(-0.6, 0.6))) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3)), Vector3.new(size * 0.8, size * 1.4, size * 0.8), color:Lerp(Color3.new(1, 1, 1), (i - 1) * 0.1), nil, false, true)
+	local k = scale or 1
+	for i = 1, 4 do
+		local size = rng:NextNumber(1.2, 2.2) * k
+		block(m, "Coral", CFrame.new(base + Vector3.new((i - 2.5) * 1.1 * k, size * 0.6, rng:NextNumber(-0.7, 0.7) * k)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3)), Vector3.new(size * 0.8, size * 1.5, size * 0.8), color:Lerp(Color3.new(1, 1, 1), (i - 1) * 0.1), nil, false, true)
 	end
 	return m
 end
@@ -354,14 +360,15 @@ function IslandArt.crystal(parent: Instance, base: Vector3, scale: number): Mode
 end
 
 -- Ruines englouties (4 pièces) : deux colonnes debout, une couchée, un bloc de pierre.
-function IslandArt.ruins(parent: Instance, base: Vector3, yaw: number): Model
+function IslandArt.ruins(parent: Instance, base: Vector3, yaw: number, scale: number?): Model
 	local m = model(parent, "Ruins")
+	local k = scale or 1
 	local cf = CFrame.new(base) * CFrame.Angles(0, yaw, 0)
-	local stone = Color3.fromRGB(122, 130, 150)
-	column(m, "Column", (cf * CFrame.new(-2.2, 2.4, 0)).Position, 4.8, 1.5, stone, Enum.Material.Slate)
-	column(m, "Column", (cf * CFrame.new(2.2, 1.6, 0)).Position, 3.2, 1.5, stone, Enum.Material.Slate)
-	block(m, "FallenColumn", cf * CFrame.new(0, 0.75, 3.4) * CFrame.Angles(0, 0.4, math.rad(90)), Vector3.new(1.5, 4.5, 1.5), stone, Enum.Material.Slate, false, true)
-	block(m, "Block", cf * CFrame.new(-3.6, 0.7, 3) * CFrame.Angles(0.1, 0.5, 0.15), Vector3.new(2, 1.4, 2), stone:Lerp(Color3.new(0, 0, 0), 0.12), Enum.Material.Slate, false, true)
+	local stone = Color3.fromRGB(176, 184, 200)
+	column(m, "Column", (cf * CFrame.new(-2.2 * k, 2.4 * k, 0)).Position, 4.8 * k, 1.5 * k, stone, Enum.Material.Slate)
+	column(m, "Column", (cf * CFrame.new(2.2 * k, 1.6 * k, 0)).Position, 3.2 * k, 1.5 * k, stone, Enum.Material.Slate)
+	block(m, "FallenColumn", cf * CFrame.new(0, 0.75 * k, 3.4 * k) * CFrame.Angles(0, 0.4, math.rad(90)), Vector3.new(1.5, 4.5, 1.5) * k, stone, Enum.Material.Slate, false, true)
+	block(m, "Block", cf * CFrame.new(-3.6 * k, 0.7 * k, 3 * k) * CFrame.Angles(0.1, 0.5, 0.15), Vector3.new(2, 1.4, 2) * k, stone:Lerp(Color3.new(0, 0, 0), 0.1), Enum.Material.Slate, false, true)
 	return m
 end
 
