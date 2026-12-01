@@ -52,7 +52,8 @@ local shownLevel = 0
 local pill: Frame
 local fishLabel: TextLabel
 local COIN_SIZE = 36
-local BUTTON_STROKE_SIZE = 2.5
+local BUTTON_STROKE = Color3.fromRGB(38, 22, 14) -- brun très sombre autour du carré des boutons de menu
+local BUTTON_STROKE_SIZE = 4
 
 local rareRevealToken = 0
 
@@ -284,10 +285,10 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 		BackgroundColor3 = base,
 		Text = "",
 	}, onClick)
-	-- Fond unicolore, sans contour, dégradé ni reflet : le plus net et le plus léger possible.
-	-- Le contour (invisible) reste là seulement pour le clignotement du tutoriel.
+	-- Fond carré uni, cerné d'un brun très sombre (maquette d'Arthur) ; ni dégradé ni reflet.
 	local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
-	stroke.Transparency = 1
+	stroke.Color = BUTTON_STROKE
+	stroke.Transparency = 0
 	stroke.Thickness = BUTTON_STROKE_SIZE
 	b.BackgroundColor3 = accent
 	local gradient = b:FindFirstChildOfClass("UIGradient")
@@ -308,34 +309,20 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 	b.MouseLeave:Connect(function()
 		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -34, 0, 6), Rotation = 0 }):Play()
 	end)
-	-- Libellé sous le bouton, sur une petite planche de bois.
-	local plank = Kit.wood(b, {
-		Name = "LabelPlank",
-		Position = UDim2.fromOffset(-4, 84),
-		Size = UDim2.new(1, 8, 0, 20),
-	}, true)
-	Kit.corner(plank, 6)
-	local plankStroke = plank:FindFirstChildOfClass("UIStroke") :: UIStroke
-	plankStroke.Thickness = 2.5
-	for _, grain in plank:GetChildren() do
-		if grain.Name == "Grain" then
-			grain:Destroy()
-		end
-	end
-	Kit.nail(plank, Vector2.new(0, 0.5), UDim2.new(0, 3, 0.5, 0), 4)
-	Kit.nail(plank, Vector2.new(1, 0.5), UDim2.new(1, -3, 0.5, 0), 4)
-	Kit.text(plank, {
-		Size = UDim2.fromScale(1, 1),
+	-- Libellé blanc ombré sous le bouton, sans planche.
+	Kit.text(b, {
+		Name = "Label",
+		Position = UDim2.fromOffset(-8, 84),
+		Size = UDim2.new(1, 16, 0, 20),
 		Text = label,
-		TextSize = 14,
+		TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		Font = Kit.fonts.title,
 		TextColor3 = c.text,
 		TextWrapped = false,
-		TextStrokeColor3 = Color3.fromRGB(50, 28, 12),
+		TextStrokeColor3 = Color3.fromRGB(30, 16, 10),
 		TextStrokeTransparency = 0,
-		ZIndex = 5,
 	})
 	if hotkey then
 		local chip = Kit.frame(b, {
@@ -391,7 +378,8 @@ end
 -- Fait clignoter le contour d'un bouton de menu (tutoriel). nil : arrête.
 function Hud.setHighlight(id: string?)
 	if highlightStroke then
-		highlightStroke.Transparency = 1
+		highlightStroke.Color = BUTTON_STROKE
+		highlightStroke.Transparency = 0
 		highlightStroke.Thickness = BUTTON_STROKE_SIZE
 		highlightStroke = nil
 	end
