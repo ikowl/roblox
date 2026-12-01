@@ -10,7 +10,8 @@
         "$path": {
           "optional": "Packages"
         }
-      }
+      },
+      "$ignoreUnknownInstances": true
     },
     "ServerScriptService": {
       "Server": {
