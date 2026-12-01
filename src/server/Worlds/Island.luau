@@ -349,7 +349,7 @@ local function buildLake(model: Model)
 		return V(x, Plots.lakeBedTop(dist), z)
 	end
 	local deco = folder(lake, "Seabed")
-	-- Décor agrandi (x1,8 environ) et plus saturé : on le reconnaît depuis un ponton.
+	-- Décor agrandi, opaque, saturé et plus sombre que le sable : on le reconnaît depuis un ponton.
 	IslandArt.wreck(deco, CFrame.lookAt(at(48, 22.5), at(48, 22.5) + Vector3.new(0.6, 0, 1)), 2.6)
 	IslandArt.wreck(deco, CFrame.lookAt(at(32, 202.5), at(32, 202.5) + Vector3.new(1, 0, -0.4)), 2.2)
 	IslandArt.ruins(deco, at(33, 67.5), 0.5, 2.7)
@@ -360,8 +360,8 @@ local function buildLake(model: Model)
 	IslandArt.crystal(deco, at(10, 40), 3.2)
 	IslandArt.crystal(deco, at(14, 200), 2.7)
 	local corals = {
-		{ 66, 22.5, Color3.fromRGB(255, 60, 140) }, { 62, 112.5, Color3.fromRGB(255, 130, 20) }, { 68, -22.5, Color3.fromRGB(170, 80, 255) }, { 64, 157.5, Color3.fromRGB(255, 60, 140) },
-		{ 50, 112.5, Color3.fromRGB(255, 210, 20) }, { 46, -112.5, Color3.fromRGB(40, 235, 190) }, { 36, 22.5, Color3.fromRGB(170, 80, 255) }, { 52, 202.5, Color3.fromRGB(255, 130, 20) },
+		{ 66, 22.5, Color3.fromRGB(190, 20, 90) }, { 62, 112.5, Color3.fromRGB(200, 80, 0) }, { 68, -22.5, Color3.fromRGB(110, 40, 190) }, { 64, 157.5, Color3.fromRGB(190, 20, 90) },
+		{ 50, 112.5, Color3.fromRGB(200, 150, 0) }, { 46, -112.5, Color3.fromRGB(0, 150, 130) }, { 36, 22.5, Color3.fromRGB(110, 40, 190) }, { 52, 202.5, Color3.fromRGB(200, 80, 0) },
 	}
 	for i, c in corals do
 		IslandArt.coral(deco, at(c[1] :: number, c[2] :: number), c[3] :: Color3, 60 + i, 3.3)
@@ -715,6 +715,17 @@ local function buildTravelPoint()
 	})
 	local base = Vector3.new(24, 2, 24)
 	part(anchor, { Name = "Landing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 7, 7), CFrame = CFrame.new(base + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = P.woodLight, Material = Enum.Material.WoodPlanks, CanCollide = false, CastShadow = false })
+	-- Petit ponton de planches vers le sud (4 planches), une barque amarrée sur le côté (3 pièces) et deux bouées.
+	for k = 0, 3 do
+		part(anchor, { Name = "PierPlank", Size = Vector3.new(3.6, 0.3, 1.9), Position = base + Vector3.new(0, 0.15, 4.2 + k * 2.1), Color = if k % 2 == 0 then P.woodLight else P.wood, Material = Enum.Material.WoodPlanks, CanCollide = false, CastShadow = false })
+	end
+	local boat = base + Vector3.new(4.2, 0.1, 9)
+	part(anchor, { Name = "BoatHull", Size = Vector3.new(2.6, 0.9, 5), Position = boat + Vector3.new(0, 0.3, 0), Color = P.roofBlue, Material = Enum.Material.WoodPlanks, CanCollide = false })
+	part(anchor, { Name = "BoatRim", Size = Vector3.new(2.9, 0.2, 5.3), Position = boat + Vector3.new(0, 0.8, 0), Color = P.woodLight, Material = Enum.Material.Wood, CanCollide = false, CastShadow = false })
+	part(anchor, { Name = "BoatSeat", Size = Vector3.new(2.2, 0.2, 0.7), Position = boat + Vector3.new(0, 0.7, 0.4), Color = P.woodDark, Material = Enum.Material.Wood, CanCollide = false, CastShadow = false })
+	for _, def in { { -2.8, 11.5 }, { 8, 13.5 } } do
+		part(anchor, { Name = "Buoy", Size = Vector3.new(0.9, 1.1, 0.9), Position = base + Vector3.new(def[1], 0.3, def[2]), Color = Color3.fromRGB(235, 60, 50), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false })
+	end
 	part(anchor, { Name = "Post", Size = Vector3.new(0.5, 6.4, 0.5), Position = base + Vector3.new(0, 3.3, 0), Color = P.woodDark, Material = Enum.Material.Wood, CanCollide = false })
 	part(anchor, { Name = "Sign", Size = Vector3.new(4.4, 1.4, 0.3), Position = base + Vector3.new(0, 4.4, 0), Color = P.roofBlue, Material = Enum.Material.WoodPlanks, CanCollide = false })
 	part(anchor, { Name = "Flag", Size = Vector3.new(1.4, 0.9, 0.15), Position = base + Vector3.new(1, 6.2, 0), Color = Color3.fromRGB(80, 220, 255), Material = Enum.Material.Neon, CanCollide = false, CastShadow = false })
@@ -743,11 +754,13 @@ local function buildTravelPoint()
 	prompt.HoldDuration = 0.5
 	prompt.MaxActivationDistance = 8
 	prompt.Parent = anchor
-	local destination = V(PLAZA.x, GROUND + 4, PLAZA.z + 3)
+	-- Arrivée à 23 studs devant la façade du hall (z -151), au bord sud du parvis, face au lac : la caméra par défaut
+	-- (derrière et au-dessus) reste à > 10 studs de la façade, donc loin de tout toit ou auvent.
+	local destination = V(PLAZA.x, GROUND + 4, PLAZA.z + 12)
 	prompt.Triggered:Connect(function(player)
 		local character = player.Character
 		if character then
-			character:PivotTo(CFrame.new(destination))
+			character:PivotTo(CFrame.lookAt(destination, destination + Vector3.new(0, 0, 1)))
 		end
 	end)
 	CollectionService:AddTag(anchor, "BoardingPoint")

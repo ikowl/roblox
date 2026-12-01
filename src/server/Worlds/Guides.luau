@@ -128,6 +128,13 @@ local function setup(npc: Npcs.Npc, model: Model)
 		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	end
 	root.Anchored = true
+	-- Corps sans collision : on ne peut ni monter sur le PNJ ni rester coincé dedans (le prompt et les tags suffisent).
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanTouch = false
+		end
+	end
 
 	local head = model:FindFirstChild("Head")
 	nameTag(npc, if head and head:IsA("BasePart") then head else root)
