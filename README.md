@@ -24,3 +24,5 @@ Sans l'étape 2, le jeu démarre quand même mais ne sauvegarde rien (un avertis
 | `docs/` | Vault Obsidian : conception, notes par monde et par prise, résumés de tâches |
 
 Ouvrir `docs/` comme vault dans Obsidian. Les règles pour les agents Claude sont dans `CLAUDE.md`.
+
+Pour reprendre le travail : `CURRENT_TASK.md`, puis `GAME_DOCUMENTATION.md` (carte du code) et `CHANGELOG.md`.
