@@ -86,12 +86,16 @@ local function buildBody(npc: Npcs.Npc): Model
 	return model
 end
 
+local tagCount = 0
+
 local function nameTag(npc: Npcs.Npc, adornee: BasePart)
+	tagCount += 1
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NameTag"
-	tag.Size = UDim2.new(0, 200, 0, 50)
-	tag.StudsOffsetWorldSpace = Vector3.new(0, 2.2, 0)
-	tag.MaxDistance = 60
+	tag.Size = UDim2.new(0, 170, 0, 46)
+	-- Hauteur alternée d'un PNJ à l'autre (et portée plus courte) : deux PNJ voisins ne superposent pas leurs étiquettes.
+	tag.StudsOffsetWorldSpace = Vector3.new(0, 2.2 + (tagCount % 3) * 1.7, 0)
+	tag.MaxDistance = 38
 	tag.AlwaysOnTop = false
 	tag.Adornee = adornee
 	tag.Parent = adornee
@@ -124,6 +128,13 @@ local function setup(npc: Npcs.Npc, model: Model)
 		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	end
 	root.Anchored = true
+	-- Corps sans collision : on ne peut ni monter sur le PNJ ni rester coincé dedans (le prompt et les tags suffisent).
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanTouch = false
+		end
+	end
 
 	local head = model:FindFirstChild("Head")
 	nameTag(npc, if head and head:IsA("BasePart") then head else root)
