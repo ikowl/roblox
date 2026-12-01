@@ -52,7 +52,6 @@ local shownLevel = 0
 local pill: Frame
 local fishLabel: TextLabel
 local COIN_SIZE = 36
-local BUTTON_STROKE = Color3.fromRGB(16, 22, 44) -- contour sombre fin des boutons de menu (le blanc est autour des icônes)
 local BUTTON_STROKE_SIZE = 2.5
 
 local rareRevealToken = 0
@@ -274,7 +273,7 @@ end
 
 -- Ajoute un bouton de menu à droite de l'écran. `icon` est un nom d'Icons.luau.
 function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: string?, accent: Color3, onClick: () -> ()): TextButton
-	local base = accent:Lerp(Color3.new(1, 1, 1), 0.1)
+	local base = accent
 	-- Chaque bouton est dans une case de la grille : cases espacées, bouton un peu plus petit.
 	local cell = Kit.frame(menuHolder, { Name = `{id}Cell`, BackgroundTransparency = 1, LayoutOrder = #menuHolder:GetChildren() })
 	local b = Kit.button(cell, {
@@ -285,18 +284,21 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 		BackgroundColor3 = base,
 		Text = "",
 	}, onClick)
+	-- Fond unicolore, sans contour, dégradé ni reflet : le plus net et le plus léger possible.
+	-- Le contour (invisible) reste là seulement pour le clignotement du tutoriel.
 	local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
-	-- Cadre : contour de la couleur contrastée du bouton (orange -> bleu, vert -> violet, rouge -> turquoise...).
-	local hue, sat, val = accent:ToHSV()
-	stroke.Color = Color3.fromHSV((hue + 0.5) % 1, math.clamp(sat, 0.55, 0.85), 0.8)
-	stroke.Transparency = 0
-	stroke.Thickness = BUTTON_STROKE_SIZE + 0.5
+	stroke.Transparency = 1
+	stroke.Thickness = BUTTON_STROKE_SIZE
+	b.BackgroundColor3 = accent
+	local gradient = b:FindFirstChildOfClass("UIGradient")
+	if gradient then
+		gradient:Destroy()
+	end
+	local gloss = b:FindFirstChild("Gloss")
+	if gloss and gloss:IsA("GuiObject") then
+		gloss.Visible = false -- masqué plutôt que détruit : Kit.button l'anime au survol
+	end
 	b.TextScaled = false
-	-- Liseré intérieur : version claire de la couleur du bouton.
-	local lighter = Color3.fromHSV(hue, math.clamp(sat * 0.55, 0, 1), math.min(val + 0.12, 1))
-	local rim = Kit.frame(b, { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1 })
-	Kit.corner(rim, 8)
-	Kit.stroke(rim, lighter, 2.5, 0.2)
 	local ico = Icons.create(b, icon, 70, true)
 	ico.Position = UDim2.new(0.5, -35, 0, 3)
 	-- Au survol, l'icône se soulève et pivote.
@@ -389,8 +391,7 @@ end
 -- Fait clignoter le contour d'un bouton de menu (tutoriel). nil : arrête.
 function Hud.setHighlight(id: string?)
 	if highlightStroke then
-		highlightStroke.Color = BUTTON_STROKE
-		highlightStroke.Transparency = 0
+		highlightStroke.Transparency = 1
 		highlightStroke.Thickness = BUTTON_STROKE_SIZE
 		highlightStroke = nil
 	end
