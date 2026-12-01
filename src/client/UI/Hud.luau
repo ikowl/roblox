@@ -286,9 +286,9 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 		Text = "",
 	}, onClick)
 	local stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke
-	-- Cadre : contour foncé de la couleur du bouton (comme la maquette : brun sur orange, vert foncé sur vert).
+	-- Cadre : contour de la couleur contrastée du bouton (orange -> bleu, vert -> violet, rouge -> turquoise...).
 	local hue, sat, val = accent:ToHSV()
-	stroke.Color = Color3.fromHSV(hue, math.clamp(sat + 0.1, 0, 1), val * 0.32)
+	stroke.Color = Color3.fromHSV((hue + 0.5) % 1, math.clamp(sat, 0.55, 0.85), 0.8)
 	stroke.Transparency = 0
 	stroke.Thickness = BUTTON_STROKE_SIZE + 0.5
 	b.TextScaled = false
