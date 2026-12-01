@@ -266,7 +266,8 @@ builders.hourglass = function(root)
 	shape(top, { Position = at(0.5, 0.85), Size = at(0.1, 0.3), BackgroundColor3 = Color3.fromRGB(235, 190, 90) })
 end
 
-function Icons.create(parent: Instance, name: string, size: number?): Frame
+-- sticker = true : contour sombre épais autour de l'illustration (effet autocollant des boutons de menu).
+function Icons.create(parent: Instance, name: string, size: number?, sticker: boolean?): Frame
 	local px = size or 32
 	local root = Kit.new("Frame", {
 		Name = `Icon_{name}`,
@@ -276,13 +277,30 @@ function Icons.create(parent: Instance, name: string, size: number?): Frame
 	}) :: Frame
 	local imageId = IMAGE_IDS[name]
 	if imageId and imageId ~= "" then
-		Kit.new("ImageLabel", {
-			BackgroundTransparency = 1,
-			Image = imageId,
-			ScaleType = Enum.ScaleType.Fit,
-			Size = UDim2.fromScale(1, 1),
-			Parent = root,
-		})
+		local function layer(offset: Vector2, color: Color3?, z: number)
+			local img = Kit.new("ImageLabel", {
+				BackgroundTransparency = 1,
+				Image = imageId,
+				ImageColor3 = color or Color3.new(1, 1, 1),
+				ScaleType = Enum.ScaleType.Fit,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, offset.X, 0.5, offset.Y),
+				Size = UDim2.new(1, if sticker then -10 else 0, 1, if sticker then -10 else 0),
+				ZIndex = z,
+				Parent = root,
+			})
+			return img
+		end
+		if sticker then
+			-- Ombre portée, puis contour : copies sombres décalées dans 8 directions.
+			local dark = Color3.fromRGB(16, 22, 44)
+			layer(Vector2.new(0, 6), Color3.new(0, 0, 0), 1).ImageTransparency = 0.6
+			for i = 0, 7 do
+				local a = i * math.pi / 4
+				layer(Vector2.new(math.cos(a) * 4, math.sin(a) * 4), dark, 2)
+			end
+		end
+		layer(Vector2.zero, nil, 3)
 		return root
 	end
 	local build = builders[name] or builders.star

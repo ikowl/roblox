@@ -289,14 +289,14 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 	local rim = Kit.frame(b, { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1 })
 	Kit.corner(rim, 8)
 	Kit.stroke(rim, Color3.new(1, 1, 1), 2, 0.55)
-	local ico = Icons.create(b, icon, 60)
-	ico.Position = UDim2.new(0.5, -30, 0, 13)
+	local ico = Icons.create(b, icon, 78, true)
+	ico.Position = UDim2.new(0.5, -39, 0, 4)
 	-- Au survol, l'icône se soulève et pivote.
 	b.MouseEnter:Connect(function()
-		TweenService:Create(ico, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -30, 0, 8), Rotation = -6 }):Play()
+		TweenService:Create(ico, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -39, 0, 0), Rotation = -6 }):Play()
 	end)
 	b.MouseLeave:Connect(function()
-		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -30, 0, 13), Rotation = 0 }):Play()
+		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -39, 0, 4), Rotation = 0 }):Play()
 	end)
 	-- Libellé sous le bouton, sur une petite planche de bois.
 	local plank = Kit.wood(b, {
