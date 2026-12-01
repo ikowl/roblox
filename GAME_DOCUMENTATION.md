@@ -13,7 +13,7 @@ Pêche (ligne, mini-jeu) → aquarium → cuisine de sushis (mini-jeu de gestes)
 | `src/shared/Data` | Tous les chiffres et contenus (prises, raretés, mondes, cannes, appâts, classes, crates, recettes, clients, produits, `PlayerTemplate`) | `donnees` |
 | `src/shared/Net/Remotes.luau` | Liste unique des échanges client ↔ serveur | `gameplay` |
 | `src/shared/Util` | Fonctions pures : `WeightedRandom`, `Odds`, `Pricing`, `Aquarium`, `Streak`, `Daily`, `Reputation` | `gameplay` |
-| `src/shared/Art` | Modèles voxel des prises et PNJ, animations, lueurs de rareté, sons | `monde` |
+| `src/shared/Art` | Modèles voxel des prises et PNJ, animations, lueurs de rareté, sons ; décor low-poly (`LowPoly`, `IslandArt`) et kit de modèles 3D (`ModelKit`, généré par `tools/meshgen`) | `monde` |
 | `src/server/Services` | Logique serveur : un service par système | `gameplay` |
 | `src/server/Worlds` | Construction du décor (îles, plots, restaurant, props, ambiance) | `monde` |
 | `src/client/Controllers` | Logique client : pêche, cuisine, restaurant, sirène, effets | `gameplay` |

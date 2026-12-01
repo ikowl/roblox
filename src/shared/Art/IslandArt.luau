@@ -6,6 +6,7 @@
 -- Ces chiffres sont des tailles d'art (pas de gameplay). Coût indiqué en pièces pour chaque élément.
 
 local LowPoly = require(script.Parent.LowPoly)
+local ModelKit = require(script.Parent.ModelKit)
 
 local P = LowPoly.Palette
 local SMOOTH = Enum.Material.SmoothPlastic
@@ -102,38 +103,56 @@ function IslandArt.restaurant(parent: Instance, cf: CFrame, w: number, d: number
 	local m = model(parent, "Restaurant")
 	local h = 6.2
 	local wallTop = 0.8 + h
-	block(m, "Foundation", cf * CFrame.new(0, 0.4, 0), Vector3.new(w + 1, 0.8, d + 1), P.stone, Enum.Material.Cobblestone, true)
-	block(m, "Walls", cf * CFrame.new(0, 0.8 + h / 2, 0), Vector3.new(w, h, d), WALL, Enum.Material.WoodPlanks, true)
-	for _, x in { -w / 2, w / 2 } do
-		for _, z in { -d / 2, d / 2 } do
-			block(m, "Beam", cf * CFrame.new(x, 0.8 + h / 2, z), Vector3.new(0.8, h, 0.8), P.woodDark, Enum.Material.Wood, false, true)
+	-- Version modèle 3D (restaurant standard 24 x 18) : le visuel vient du kit, le rideau prend la couleur `accent` ;
+	-- les collisions restent en code (blocs invisibles). Sinon : version en blocs ci-dessous.
+	local useKit = w == 24 and d == 18 and ModelKit.has("RestaurantShell")
+	if useKit then
+		ModelKit.spawn(m, "RestaurantShell", cf, 1, { name = "Visual", tint = accent })
+		local function solid(name: string, offset: CFrame, size: Vector3)
+			local p = block(m, name, cf * offset, size, WALL, nil, true, true)
+			p.Transparency = 1
+			p.CanQuery = false
 		end
-	end
-	-- Toit sombre qui déborde, cheminée de pierre.
-	local rise, rd = 4.5, d / 2 + 1.6
-	gableX(m, cf, wallTop + rise / 2, w + 3, rise, rd, ROOF, ROOF_RIDGE)
-	block(m, "Chimney", cf * CFrame.new(w / 4, wallTop + 3.2, d / 4), Vector3.new(1.8, 4.5, 1.8), P.stone, Enum.Material.Cobblestone, false, true)
-	block(m, "ChimneyCap", cf * CFrame.new(w / 4, wallTop + 5.6, d / 4), Vector3.new(2.3, 0.4, 2.3), Color3.fromRGB(96, 90, 94), nil, false, true)
-	-- Porte, cadre et rideau d'entrée.
-	block(m, "DoorFrame", cf * CFrame.new(0, 0.8 + 2.1, -d / 2 - 0.05), Vector3.new(3.4, 4.2, 0.2), P.woodDark, Enum.Material.Wood, false, true)
-	block(m, "Door", cf * CFrame.new(0, 0.8 + 1.8, -d / 2 - 0.2), Vector3.new(2.4, 3.6, 0.2), P.wood, Enum.Material.WoodPlanks, false, true)
-	block(m, "Noren", cf * CFrame.new(0, 0.8 + 3.5, -d / 2 - 0.4), Vector3.new(3, 1.3, 0.12), accent, Enum.Material.Fabric, false, true)
-	-- Fenêtres allumées : deux en façade, une sur chaque côté.
-	for _, x in { -7, 7 } do
-		block(m, "WindowFrame", cf * CFrame.new(x, 0.8 + 3.2, -d / 2 - 0.05), Vector3.new(3.6, 2.8, 0.1), P.woodDark, nil, false, true)
-		block(m, "Window", cf * CFrame.new(x, 0.8 + 3.2, -d / 2 - 0.12), Vector3.new(3, 2.2, 0.1), P.warmLight, Enum.Material.Neon, false, true)
-	end
-	for _, side in { -1, 1 } do
-		block(m, "SideWindow", cf * CFrame.new(side * (w / 2 + 0.08), 0.8 + 3.2, 0), Vector3.new(0.12, 2.2, 3), P.warmLight, Enum.Material.Neon, false, true)
+		solid("Foundation", CFrame.new(0, 0.4, 0), Vector3.new(w + 1, 0.8, d + 1))
+		solid("Walls", CFrame.new(0, 0.8 + h / 2, 0), Vector3.new(w, h, d))
+	else
+		block(m, "Foundation", cf * CFrame.new(0, 0.4, 0), Vector3.new(w + 1, 0.8, d + 1), P.stone, Enum.Material.Cobblestone, true)
+		block(m, "Walls", cf * CFrame.new(0, 0.8 + h / 2, 0), Vector3.new(w, h, d), WALL, Enum.Material.WoodPlanks, true)
+		for _, x in { -w / 2, w / 2 } do
+			for _, z in { -d / 2, d / 2 } do
+				block(m, "Beam", cf * CFrame.new(x, 0.8 + h / 2, z), Vector3.new(0.8, h, 0.8), P.woodDark, Enum.Material.Wood, false, true)
+			end
+		end
+		-- Toit sombre qui déborde, cheminée de pierre.
+		local rise, rd = 4.5, d / 2 + 1.6
+		gableX(m, cf, wallTop + rise / 2, w + 3, rise, rd, ROOF, ROOF_RIDGE)
+		block(m, "Chimney", cf * CFrame.new(w / 4, wallTop + 3.2, d / 4), Vector3.new(1.8, 4.5, 1.8), P.stone, Enum.Material.Cobblestone, false, true)
+		block(m, "ChimneyCap", cf * CFrame.new(w / 4, wallTop + 5.6, d / 4), Vector3.new(2.3, 0.4, 2.3), Color3.fromRGB(96, 90, 94), nil, false, true)
+		-- Porte, cadre et rideau d'entrée.
+		block(m, "DoorFrame", cf * CFrame.new(0, 0.8 + 2.1, -d / 2 - 0.05), Vector3.new(3.4, 4.2, 0.2), P.woodDark, Enum.Material.Wood, false, true)
+		block(m, "Door", cf * CFrame.new(0, 0.8 + 1.8, -d / 2 - 0.2), Vector3.new(2.4, 3.6, 0.2), P.wood, Enum.Material.WoodPlanks, false, true)
+		block(m, "Noren", cf * CFrame.new(0, 0.8 + 3.5, -d / 2 - 0.4), Vector3.new(3, 1.3, 0.12), accent, Enum.Material.Fabric, false, true)
+		-- Fenêtres allumées : deux en façade, une sur chaque côté.
+		for _, x in { -7, 7 } do
+			block(m, "WindowFrame", cf * CFrame.new(x, 0.8 + 3.2, -d / 2 - 0.05), Vector3.new(3.6, 2.8, 0.1), P.woodDark, nil, false, true)
+			block(m, "Window", cf * CFrame.new(x, 0.8 + 3.2, -d / 2 - 0.12), Vector3.new(3, 2.2, 0.1), P.warmLight, Enum.Material.Neon, false, true)
+		end
+		for _, side in { -1, 1 } do
+			block(m, "SideWindow", cf * CFrame.new(side * (w / 2 + 0.08), 0.8 + 3.2, 0), Vector3.new(0.12, 2.2, 3), P.warmLight, Enum.Material.Neon, false, true)
+		end
 	end
 	-- Terrasse, marche et porche (deux poteaux, petit auvent, deux lanternes de papier).
 	block(m, "Terrace", cf * CFrame.new(0, 0.25, -d / 2 - 4.5), Vector3.new(16, 0.5, 8), P.woodLight, Enum.Material.WoodPlanks, true)
 	block(m, "Step", cf * CFrame.new(0, 0.15, -d / 2 - 9), Vector3.new(4, 0.3, 1.2), P.wood, Enum.Material.WoodPlanks, true)
 	for _, x in { -5.5, 5.5 } do
-		block(m, "PorchPost", cf * CFrame.new(x, 0.5 + 2.1, -d / 2 - 3.4), Vector3.new(0.4, 4.2, 0.4), P.woodDark, Enum.Material.Wood, false, true)
+		if not useKit then
+			block(m, "PorchPost", cf * CFrame.new(x, 0.5 + 2.1, -d / 2 - 3.4), Vector3.new(0.4, 4.2, 0.4), P.woodDark, Enum.Material.Wood, false, true)
+		end
 		block(m, "PaperLantern", cf * CFrame.new(x * 0.62, 0.5 + 3.3, -d / 2 - 3.4), Vector3.new(0.9, 1.1, 0.9), PAPER, Enum.Material.Neon, false, true)
 	end
-	wedge(m, "PorchRoof", cf * CFrame.new(0, 5.05, -d / 2 - 2.2), Vector3.new(13, 1.3, 4.6), ROOF)
+	if not useKit then
+		wedge(m, "PorchRoof", cf * CFrame.new(0, 5.05, -d / 2 - 2.2), Vector3.new(13, 1.3, 4.6), ROOF)
+	end
 	-- Enseigne sur le mur, au-dessus de l'auvent.
 	local sign = block(m, "Sign", cf * CFrame.new(0, 0.8 + 5.6, -d / 2 - 0.2), Vector3.new(6.4, 1.2, 0.3), Color3.fromRGB(248, 242, 226), Enum.Material.WoodPlanks, false, true)
 	signText(sign, "SUSHI", P.roofBlueDark)
@@ -241,6 +260,14 @@ end
 
 -- Palmier (7 pièces) : tronc en deux segments penchés vers `yaw` (radians), cinq palmes qui retombent, une touffe au sommet.
 function IslandArt.palm(parent: Instance, base: Vector3, height: number, yaw: number, seed: number): Model
+	-- Modèle 3D : le palmier du kit penche vers +X et mesure 9 studs.
+	local kitPalm = ModelKit.spawn(parent, "TreePalm", CFrame.new(base) * CFrame.Angles(0, -yaw, 0), height / 9, {
+		name = "Palm",
+		colliders = { { size = Vector3.new(1.1, height * 0.5, 1.1), y = height * 0.25 } },
+	})
+	if kitPalm then
+		return kitPalm
+	end
 	local m = model(parent, "Palm")
 	local rng = Random.new(seed)
 	local lean = Vector3.new(math.cos(yaw), 0, math.sin(yaw)) * (height * 0.2)
@@ -263,9 +290,17 @@ function IslandArt.tree(parent: Instance, base: Vector3, kind: string, scale: nu
 	if kind == "Round" or kind == "Pine" then
 		return LowPoly.tree(parent, base, kind, scale, color)
 	end
-	local m = model(parent, "Tree")
 	local s = scale
 	local rng = Random.new(math.floor(base.X * 29 + base.Z * 13))
+	local kitTree = ModelKit.spawn(parent, if kind == "PineLite" then "TreePine" else "TreeRound", CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), s, {
+		name = "Tree",
+		tint = color or P.leaf[rng:NextInteger(1, #P.leaf)],
+		colliders = { { size = Vector3.new(1 * s, 3.6 * s, 1 * s), y = 1.8 * s } },
+	})
+	if kitTree then
+		return kitTree
+	end
+	local m = model(parent, "Tree")
 	if kind == "PineLite" then
 		block(m, "Trunk", CFrame.new(base + Vector3.new(0, 1.1 * s, 0)), Vector3.new(0.9 * s, 2.2 * s, 0.9 * s), P.woodDark, Enum.Material.Wood, true, true)
 		column(m, "Tier", base + Vector3.new(0, 3 * s, 0), 2.4 * s, 7 * s, P.pine[1], nil, false)
@@ -287,10 +322,14 @@ end
 
 -- Buisson léger (2 pièces) : une touffe et une fleur.
 function IslandArt.bush(parent: Instance, base: Vector3, scale: number, seed: number): Model
-	local m = model(parent, "Bush")
 	local rng = Random.new(seed)
 	local s = scale
 	local green = P.leaf[rng:NextInteger(1, #P.leaf)]
+	local kitBush = ModelKit.spawn(parent, "Bush", CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), s * 1.1, { name = "Bush", tint = green, castShadow = false })
+	if kitBush then
+		return kitBush
+	end
+	local m = model(parent, "Bush")
 	block(m, "Leaves", CFrame.new(base + Vector3.new(0, 0.9 * s, 0)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3)), Vector3.new(2.8, 2.2, 2.8) * s, green, nil, false, true)
 	block(m, "Flower", CFrame.new(base + Vector3.new(rng:NextNumber(-0.6, 0.6) * s, 2.1 * s, rng:NextNumber(-0.6, 0.6) * s)), Vector3.one * 0.8 * s, P.flowers[rng:NextInteger(1, #P.flowers)], nil, false, true)
 	return m
@@ -329,8 +368,12 @@ end
 
 -- Touffe d'algues (3 pièces), vert vif.
 function IslandArt.seaweed(parent: Instance, base: Vector3, height: number, seed: number): Model
-	local m = model(parent, "Seaweed")
 	local rng = Random.new(seed)
+	local kitWeed = ModelKit.spawn(parent, "Seaweed", CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), height / 4, { name = "Seaweed", castShadow = false })
+	if kitWeed then
+		return kitWeed
+	end
+	local m = model(parent, "Seaweed")
 	local colors = { Color3.fromRGB(10, 150, 60), Color3.fromRGB(0, 130, 110), Color3.fromRGB(90, 150, 10) }
 	for i = 1, 3 do
 		local hh = height * rng:NextNumber(0.7, 1.1)
@@ -341,9 +384,13 @@ end
 
 -- Corail (4 pièces) : quatre branches penchées de la même famille de couleurs. `scale` : 1 = environ 3 studs de haut.
 function IslandArt.coral(parent: Instance, base: Vector3, color: Color3, seed: number, scale: number?): Model
-	local m = model(parent, "Coral")
 	local rng = Random.new(seed)
 	local k = scale or 1
+	local kitCoral = ModelKit.spawn(parent, "Coral" .. (seed % 2 + 1), CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), k * 1.2, { name = "Coral", castShadow = false })
+	if kitCoral then
+		return kitCoral
+	end
+	local m = model(parent, "Coral")
 	for i = 1, 4 do
 		local size = rng:NextNumber(1.2, 2.2) * k
 		block(m, "Coral", CFrame.new(base + Vector3.new((i - 2.5) * 1.1 * k, size * 0.6, rng:NextNumber(-0.7, 0.7) * k)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3)), Vector3.new(size * 0.8, size * 1.5, size * 0.8), color:Lerp(Color3.new(0, 0, 0), (i - 1) * 0.06), nil, false, true)
@@ -353,6 +400,10 @@ end
 
 -- Cristal lumineux du fond (2 pièces, néon : se voit même tout au fond).
 function IslandArt.crystal(parent: Instance, base: Vector3, scale: number): Model
+	local kitCrystal = ModelKit.spawn(parent, "Crystal", CFrame.new(base), scale * 0.8, { name = "Crystal", castShadow = false })
+	if kitCrystal then
+		return kitCrystal
+	end
 	local m = model(parent, "Crystal")
 	block(m, "Crystal", CFrame.new(base + Vector3.new(0, 1.6 * scale, 0)) * CFrame.Angles(0.15, 0.4, 0.1), Vector3.new(1.2, 3.2, 1.2) * scale, Color3.fromRGB(120, 230, 255), Enum.Material.Neon, false, true)
 	block(m, "Crystal", CFrame.new(base + Vector3.new(1.1 * scale, 1 * scale, 0.3)) * CFrame.Angles(0, 0.9, -0.5), Vector3.new(0.9, 2, 0.9) * scale, Color3.fromRGB(176, 150, 255), Enum.Material.Neon, false, true)

@@ -51,6 +51,8 @@ LowPoly.Palette = {
 
 local TweenService = game:GetService("TweenService")
 
+local ModelKit = require(script.Parent.ModelKit)
+
 local P = LowPoly.Palette
 local SMOOTH = Enum.Material.SmoothPlastic
 
@@ -107,6 +109,14 @@ end
 
 -- Rocher facetté : trois blocs penchés et deux cales, sommet plus clair (5 pièces). `base` = point au sol.
 function LowPoly.rock(parent: Instance, base: Vector3, size: number, seed: number, solid: boolean?): Model
+	local kitRng = Random.new(seed)
+	local kitRock = ModelKit.spawn(parent, "Rock" .. kitRng:NextInteger(1, 3), CFrame.new(base) * CFrame.Angles(0, kitRng:NextNumber(0, math.pi * 2), 0), size, {
+		name = "Rock",
+		colliders = if solid then { { size = Vector3.new(size * 2.2, size * 1.2, size * 2), y = size * 0.6 } } else nil,
+	})
+	if kitRock then
+		return kitRock
+	end
 	local m = model(parent, "Rock")
 	local rng = Random.new(seed)
 	local function tilt(): CFrame
@@ -178,10 +188,18 @@ end
 -- Arbre. kind : "Round" (feuillu : tronc, empattement, cinq cubes et une cale en couronne, 8 pièces) ou "Pine" (sapin en trois étages).
 -- `color` : couleur du feuillage des feuillus (vert, rose, orange, rouge...).
 function LowPoly.tree(parent: Instance, base: Vector3, kind: string, scale: number, color: Color3?): Model
-	local m = model(parent, "Tree")
 	local s = scale
 	local seed = math.floor(base.X * 31 + base.Z * 17)
 	local rng = Random.new(seed)
+	local kitTree = ModelKit.spawn(parent, if kind == "Pine" then "TreePine" else "TreeRound", CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), s, {
+		name = "Tree",
+		tint = color or P.leaf[rng:NextInteger(1, #P.leaf)],
+		colliders = { { size = Vector3.new(1.1 * s, 4 * s, 1.1 * s), y = 2 * s } },
+	})
+	if kitTree then
+		return kitTree
+	end
+	local m = model(parent, "Tree")
 	if kind == "Pine" then
 		block(m, "Trunk", CFrame.new(base + Vector3.new(0, 1.2 * s, 0)), Vector3.new(0.9 * s, 2.4 * s, 0.9 * s), P.woodDark, Enum.Material.Wood, true)
 		local tiers = { { 3.6, 2.6 }, { 2.8, 4.6 }, { 1.9, 6.4 } }
@@ -217,6 +235,10 @@ end
 
 -- Touffe de fleurs (4 pièces) : quatre fleurs de couleurs différentes, au ras de l'herbe.
 function LowPoly.flowers(parent: Instance, base: Vector3, seed: number): Model
+	local kitFlowers = ModelKit.spawn(parent, "Flowers", CFrame.new(base) * CFrame.Angles(0, seed * 1.7, 0), 1, { name = "Flowers", castShadow = false })
+	if kitFlowers then
+		return kitFlowers
+	end
 	local m = model(parent, "Flowers")
 	local rng = Random.new(seed)
 	for i = 1, 4 do
@@ -308,10 +330,14 @@ end
 
 -- Buisson fleuri : deux cubes verts et trois fleurs.
 function LowPoly.bush(parent: Instance, base: Vector3, scale: number, seed: number): Model
-	local m = model(parent, "Bush")
 	local rng = Random.new(seed)
 	local s = scale
 	local green = P.leaf[rng:NextInteger(1, #P.leaf)]
+	local kitBush = ModelKit.spawn(parent, "Bush", CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), s * 1.1, { name = "Bush", tint = green, castShadow = false })
+	if kitBush then
+		return kitBush
+	end
+	local m = model(parent, "Bush")
 	local function cube(offset: Vector3, size: number, c: Color3)
 		local p = block(m, "Leaves", CFrame.new(base + offset * s) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3)), Vector3.new(size, size * 0.8, size) * s, c, nil, false)
 		p.CastShadow = false
@@ -395,11 +421,57 @@ function LowPoly.lilyPad(parent: Instance, x: number, topY: number, z: number, r
 	return pad
 end
 
+-- Fumée de cheminée au-dessus de `cap`.
+local function addSmoke(cap: BasePart)
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	smoke.Color = ColorSequence.new(Color3.fromRGB(235, 235, 240))
+	smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+	smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.2) })
+	smoke.Lifetime = NumberRange.new(3, 4.5)
+	smoke.Speed = NumberRange.new(2, 3)
+	smoke.Rate = 3
+	smoke.SpreadAngle = Vector2.new(12, 12)
+	smoke.Acceleration = Vector3.new(1, 0, 0)
+	smoke.EmissionDirection = Enum.NormalId.Top
+	smoke.Parent = cap
+end
+
 -- Cabane en bois, toit bleu à deux pentes, cheminée qui fume, fenêtres allumées et petit porche.
 -- `cf` = centre au sol, porte vers -Z. Empreinte : 12 x 9 (porche : 3 de plus devant).
 function LowPoly.house(parent: Instance, cf: CFrame): Model
 	local m = model(parent, "House")
 	local w, d, h = 12, 9, 5.2
+	if ModelKit.has("Cabin") then
+		-- Version modèle 3D : le décor vient du kit, les collisions, les lumières et la fumée restent en code (invisibles).
+		ModelKit.spawn(m, "Cabin", cf, 1, { name = "Visual" })
+		local function solid(name: string, offset: CFrame, size: Vector3)
+			local p = block(m, name, cf * offset, size, P.wood, nil, true)
+			p.Transparency = 1
+			p.CanQuery = false
+			p.CastShadow = false
+		end
+		solid("Foundation", CFrame.new(0, 0.5, 0), Vector3.new(w + 0.8, 1, d + 0.8))
+		solid("Walls", CFrame.new(0, 1 + h / 2, 0), Vector3.new(w, h, d))
+		solid("Porch", CFrame.new(0, 0.8, -d / 2 - 1.8), Vector3.new(6, 0.4, 3.2))
+		solid("Step", CFrame.new(0, 0.4, -d / 2 - 3.7), Vector3.new(2.6, 0.8, 1))
+		local cap = block(m, "ChimneyCap", cf * CFrame.new(3.6, 1 + h + 6.1, 1.6), Vector3.new(0.4, 0.4, 0.4), P.stone, nil, false)
+		cap.Transparency = 1
+		cap.CanQuery = false
+		addSmoke(cap)
+		for _, x in { -3.8, 3.8 } do
+			local lamp = block(m, "WindowLight", cf * CFrame.new(x, 1 + 2.9, -d / 2 - 0.6), Vector3.new(0.4, 0.4, 0.4), P.warmLight, nil, false)
+			lamp.Transparency = 1
+			lamp.CanQuery = false
+			local light = Instance.new("PointLight")
+			light.Color = P.warmLight
+			light.Range = 12
+			light.Brightness = 0.7
+			light.Shadows = false
+			light.Parent = lamp
+		end
+		return m
+	end
 	block(m, "Foundation", cf * CFrame.new(0, 0.5, 0), Vector3.new(w + 0.8, 1, d + 0.8), P.stone, Enum.Material.Cobblestone, true)
 	block(m, "Walls", cf * CFrame.new(0, 1 + h / 2, 0), Vector3.new(w, h, d), P.wood, Enum.Material.WoodPlanks, true)
 	for _, x in { -w / 2, w / 2 } do
@@ -415,18 +487,7 @@ function LowPoly.house(parent: Instance, cf: CFrame): Model
 	-- Cheminée de pierre et sa fumée.
 	block(m, "Chimney", cf * CFrame.new(3.6, 1 + h + 3, 1.6), Vector3.new(1.8, 6, 1.8), P.stone, Enum.Material.Cobblestone, false)
 	local cap = block(m, "ChimneyCap", cf * CFrame.new(3.6, 1 + h + 6.1, 1.6), Vector3.new(2.3, 0.4, 2.3), Color3.fromRGB(110, 102, 98), nil, false)
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	smoke.Color = ColorSequence.new(Color3.fromRGB(235, 235, 240))
-	smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
-	smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.2) })
-	smoke.Lifetime = NumberRange.new(3, 4.5)
-	smoke.Speed = NumberRange.new(2, 3)
-	smoke.Rate = 3
-	smoke.SpreadAngle = Vector2.new(12, 12)
-	smoke.Acceleration = Vector3.new(1, 0, 0)
-	smoke.EmissionDirection = Enum.NormalId.Top
-	smoke.Parent = cap
+	addSmoke(cap)
 	-- Porte, porche et marche.
 	block(m, "Door", cf * CFrame.new(0, 1 + 1.75, -d / 2 - 0.1), Vector3.new(2, 3.5, 0.3), P.woodDark, Enum.Material.WoodPlanks, false)
 	block(m, "Porch", cf * CFrame.new(0, 0.8, -d / 2 - 1.8), Vector3.new(6, 0.4, 3.2), P.woodLight, Enum.Material.WoodPlanks, true)
