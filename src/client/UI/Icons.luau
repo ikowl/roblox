@@ -14,15 +14,15 @@ local Icons = {}
 -- puis coller ici son id « rbxassetid://... ». Tant qu'un id est vide, l'icône dessinée en code sert de secours.
 local IMAGE_IDS: { [string]: string } = {
 	coin = "",
-	fish = "",
+	fish = "rbxassetid://92231663043693",
 	rod = "",
-	shop = "",
-	book = "",
-	captain = "",
-	gift = "",
-	crate = "",
-	crown = "",
-	star = "",
+	shop = "rbxassetid://120266248117058",
+	book = "rbxassetid://82733939839376",
+	captain = "rbxassetid://93479985035557",
+	gift = "rbxassetid://107472458459190",
+	crate = "rbxassetid://125366626269740",
+	crown = "rbxassetid://116801969618688",
+	star = "rbxassetid://95298827467363",
 }
 
 local OUTLINE = Color3.fromRGB(14, 22, 38)
