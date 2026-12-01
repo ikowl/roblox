@@ -310,11 +310,12 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -34, 0, 6), Rotation = 0 }):Play()
 	end)
 	-- Libellé blanc ombré sous le bouton, sans planche.
-	Kit.text(b, {
+	local labelText = Kit.text(b, {
 		Name = "Label",
 		Position = UDim2.fromOffset(-8, 84),
 		Size = UDim2.new(1, 16, 0, 20),
 		Text = label,
+		TextScaled = true, -- les noms longs (« Livre de pêche ») rétrécissent au lieu de déborder
 		TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
@@ -324,6 +325,7 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 		TextStrokeColor3 = Color3.fromRGB(30, 16, 10),
 		TextStrokeTransparency = 0,
 	})
+	Kit.new("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 9, Parent = labelText })
 	if hotkey then
 		local chip = Kit.frame(b, {
 			Position = UDim2.new(0, 3, 0, 3),
