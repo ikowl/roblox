@@ -299,14 +299,14 @@ function Hud.addMenuButton(id: string, icon: string, label: string, hotkey: stri
 		gloss.Visible = false -- masqué plutôt que détruit : Kit.button l'anime au survol
 	end
 	b.TextScaled = false
-	local ico = Icons.create(b, icon, 70, true)
-	ico.Position = UDim2.new(0.5, -35, 0, 3)
+	local ico = Icons.create(b, icon, 68)
+	ico.Position = UDim2.new(0.5, -34, 0, 6)
 	-- Au survol, l'icône se soulève et pivote.
 	b.MouseEnter:Connect(function()
-		TweenService:Create(ico, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -35, 0, -1), Rotation = -6 }):Play()
+		TweenService:Create(ico, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -34, 0, 1), Rotation = -6 }):Play()
 	end)
 	b.MouseLeave:Connect(function()
-		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -35, 0, 3), Rotation = 0 }):Play()
+		TweenService:Create(ico, TweenInfo.new(0.15), { Position = UDim2.new(0.5, -34, 0, 6), Rotation = 0 }):Play()
 	end)
 	-- Libellé sous le bouton, sur une petite planche de bois.
 	local plank = Kit.wood(b, {
