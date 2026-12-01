@@ -279,6 +279,10 @@ end
 
 -- Petites pierres (3 pièces) : à poser au bord des chemins et sur la plage.
 function LowPoly.pebbles(parent: Instance, base: Vector3, seed: number): Model
+	local kitPebbles = ModelKit.spawn(parent, "Pebbles", CFrame.new(base) * CFrame.Angles(0, seed * 1.3, 0), 1, { name = "Pebbles", castShadow = false })
+	if kitPebbles then
+		return kitPebbles
+	end
 	local m = model(parent, "Pebbles")
 	local rng = Random.new(seed)
 	for i = 1, 3 do

@@ -70,6 +70,57 @@ local Manifest: { [string]: { Slot } } = {
 		{ name = "pad", center = Vector3.new(-0.087, 0.100, -0.000), size = Vector3.new(1.706, 0.010, 1.970), color = Color3.fromRGB(70, 180, 100), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 7 },
 		{ name = "flower", center = Vector3.new(0.200, 0.325, 0.100), size = Vector3.new(0.700, 0.450, 0.606), color = Color3.fromRGB(255, 130, 190), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 30 },
 	},
+	Fountain = {
+		{ name = "stone", center = Vector3.new(0.000, 3.450, 0.000), size = Vector3.new(14.132, 6.900, 14.132), color = Color3.fromRGB(150, 156, 170), material = Enum.Material.Rock, tint = nil, triangles = 498 },
+		{ name = "water", center = Vector3.new(0.000, 4.000, 0.000), size = Vector3.new(11.600, 5.500, 11.600), color = Color3.fromRGB(80, 190, 240), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 84 },
+		{ name = "spray", center = Vector3.new(0.028, 6.400, 0.000), size = Vector3.new(12.765, 5.800, 12.791), color = Color3.fromRGB(190, 235, 255), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 675 },
+		{ name = "gold", center = Vector3.new(0.000, 7.400, 0.000), size = Vector3.new(1.000, 1.200, 0.866), color = Color3.fromRGB(255, 170, 40), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 36 },
+	},
+	Cliff1 = {
+		{ name = "rock", center = Vector3.new(0.199, 5.048, 0.876), size = Vector3.new(14.681, 7.456, 8.902), color = Color3.fromRGB(126, 112, 150), material = Enum.Material.Rock, tint = nil, triangles = 320 },
+		{ name = "rockLight", center = Vector3.new(2.293, 1.608, -0.555), size = Vector3.new(9.789, 1.536, 5.805), color = Color3.fromRGB(146, 132, 170), material = Enum.Material.Rock, tint = nil, triangles = 80 },
+		{ name = "grassCap", center = Vector3.new(0.292, 5.602, 0.519), size = Vector3.new(12.369, 5.148, 8.192), color = Color3.fromRGB(84, 184, 70), material = Enum.Material.Grass, tint = "base", triangles = 320 },
+	},
+	Cliff2 = {
+		{ name = "rock", center = Vector3.new(0.184, 5.928, -0.672), size = Vector3.new(10.978, 9.657, 8.376), color = Color3.fromRGB(126, 112, 150), material = Enum.Material.Rock, tint = nil, triangles = 320 },
+		{ name = "rockLight", center = Vector3.new(1.905, 1.503, -2.095), size = Vector3.new(7.702, 1.465, 5.331), color = Color3.fromRGB(146, 132, 170), material = Enum.Material.Rock, tint = nil, triangles = 80 },
+		{ name = "grassCap", center = Vector3.new(0.244, 6.236, -0.487), size = Vector3.new(9.934, 7.507, 7.919), color = Color3.fromRGB(84, 184, 70), material = Enum.Material.Grass, tint = "base", triangles = 320 },
+	},
+	Pebbles = {
+		{ name = "pebbles", center = Vector3.new(0.037, 0.287, -0.151), size = Vector3.new(2.533, 0.418, 2.087), color = Color3.fromRGB(150, 156, 170), material = Enum.Material.Rock, tint = nil, triangles = 100 },
+	},
+	GrassTuft = {
+		{ name = "blades", center = Vector3.new(0.113, 0.839, -0.200), size = Vector3.new(1.172, 1.677, 0.881), color = Color3.fromRGB(122, 206, 78), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 10 },
+		{ name = "blades2", center = Vector3.new(-0.004, 0.742, -0.108), size = Vector3.new(1.330, 1.483, 0.801), color = Color3.fromRGB(84, 184, 70), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 12 },
+	},
+	Fern = {
+		{ name = "fronds", center = Vector3.new(-0.324, -0.699, 0.203), size = Vector3.new(5.684, 2.581, 5.764), color = Color3.fromRGB(58, 156, 66), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 128 },
+	},
+	Mushrooms = {
+		{ name = "stems", center = Vector3.new(0.122, 0.650, 0.264), size = Vector3.new(2.440, 1.300, 1.214), color = Color3.fromRGB(240, 226, 200), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 72 },
+		{ name = "caps", center = Vector3.new(0.157, 1.968, 0.126), size = Vector3.new(3.015, 1.445, 2.016), color = Color3.fromRGB(230, 70, 60), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 240 },
+		{ name = "spots", center = Vector3.new(0.179, 1.301, 0.234), size = Vector3.new(2.469, 1.005, 1.389), color = Color3.fromRGB(255, 245, 250), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 180 },
+	},
+	LogStump = {
+		{ name = "wood", center = Vector3.new(1.813, 0.650, 0.114), size = Vector3.new(5.575, 1.300, 2.211), color = Color3.fromRGB(108, 72, 44), material = Enum.Material.Wood, tint = nil, triangles = 104 },
+		{ name = "cut", center = Vector3.new(0.470, 0.715, 0.290), size = Vector3.new(1.980, 1.190, 1.620), color = Color3.fromRGB(214, 160, 100), material = Enum.Material.Wood, tint = nil, triangles = 48 },
+	},
+	Reeds = {
+		{ name = "reeds", center = Vector3.new(0.082, 2.078, -0.139), size = Vector3.new(1.574, 4.155, 1.393), color = Color3.fromRGB(58, 156, 66), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 162 },
+		{ name = "heads", center = Vector3.new(-0.184, 3.767, -0.318), size = Vector3.new(1.100, 1.937, 1.219), color = Color3.fromRGB(108, 72, 44), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 75 },
+	},
+	Starfish = {
+		{ name = "star", center = Vector3.new(0.000, 0.090, 0.086), size = Vector3.new(1.712, 0.180, 1.628), color = Color3.fromRGB(255, 130, 150), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 20 },
+	},
+	Shell = {
+		{ name = "shell", center = Vector3.new(-0.000, 0.335, 0.000), size = Vector3.new(0.996, 0.570, 0.996), color = Color3.fromRGB(255, 220, 200), material = Enum.Material.SmoothPlastic, tint = nil, triangles = 64 },
+	},
+	TreeRoundTall = {
+		{ name = "trunk", center = Vector3.new(0.004, 3.600, -0.024), size = Vector3.new(2.414, 7.200, 2.115), color = Color3.fromRGB(108, 72, 44), material = Enum.Material.Wood, tint = nil, triangles = 48 },
+		{ name = "canopyDark", center = Vector3.new(0.074, 7.136, 0.054), size = Vector3.new(6.955, 3.557, 5.114), color = Color3.fromRGB(58, 156, 66), material = Enum.Material.SmoothPlastic, tint = "dark", triangles = 240 },
+		{ name = "canopy", center = Vector3.new(-0.059, 8.883, -0.058), size = Vector3.new(5.387, 3.543, 4.844), color = Color3.fromRGB(84, 184, 70), material = Enum.Material.SmoothPlastic, tint = "base", triangles = 240 },
+		{ name = "canopyLight", center = Vector3.new(0.151, 10.454, 0.037), size = Vector3.new(3.644, 2.736, 3.472), color = Color3.fromRGB(122, 206, 78), material = Enum.Material.SmoothPlastic, tint = "light", triangles = 160 },
+	},
 	Lantern = {
 		{ name = "post", center = Vector3.new(0.950, 3.000, -0.009), size = Vector3.new(2.739, 6.000, 0.971), color = Color3.fromRGB(108, 72, 44), material = Enum.Material.Wood, tint = nil, triangles = 86 },
 		{ name = "rope", center = Vector3.new(1.900, 5.960, 0.000), size = Vector3.new(0.600, 0.220, 0.520), color = Color3.fromRGB(196, 160, 98), material = Enum.Material.Fabric, tint = nil, triangles = 48 },

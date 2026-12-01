@@ -8,7 +8,7 @@ fichiers: tools/meshgen/, assets/models/, src/shared/Art/ModelKit.luau, src/shar
 
 ## Décision d'Arthur (01/12)
 
-Sol et nature : nouveau style (kit 3D, herbe vert vif, chemins beige avec dalles de pierre). Bâtiments, pontons et caisses : on garde l'ancien style en blocs. Les modèles de bâtiments existent dans `models.py` mais sont archivés (`ARCHIVED`, non exportés ; `MESHGEN_ALL=1` pour les réexporter). Le kit exporté compte donc 17 modèles de nature et d'éclairage (5 451 triangles).
+Sol et nature : nouveau style (kit 3D, herbe vert vif, chemins beige avec dalles de pierre). Bâtiments, pontons et caisses : on garde l'ancien style en blocs. Les modèles de bâtiments existent dans `models.py` mais sont archivés (`ARCHIVED`, non exportés ; `MESHGEN_ALL=1` pour les réexporter). Le kit exporté compte donc 29 modèles de nature et d'éclairage (10 087 triangles) : arbres, rochers, falaises, fontaine, coraux, cristaux, galets, herbes, fougère, champignons, souche, roseaux, étoile de mer, coquillage, lampadaire, guirlande.
 
 ## Résultat attendu
 
@@ -20,7 +20,7 @@ Sol et nature : nouveau style (kit 3D, herbe vert vif, chemins beige avec dalles
 - `python3 tools/meshgen/export.py` écrit `assets/models/AbyssesKit.obj` (tout le kit, objets nommés `Modele__piece`, modèles espacés de 40 studs) + un OBJ par modèle + `src/shared/Data/ModelKit.luau` (centre, taille, couleur, matériau de chaque pièce). Ne pas modifier ce manifeste à la main.
 - Une pièce par couleur : la couleur et le matériau sont posés en Luau (palette commune, teinte du feuillage au choix), pas de texture.
 - `Art/ModelKit.spawn(parent, modele, cf, echelle, options)` clone les MeshParts du kit (`ReplicatedStorage.ModelKit`), les place d'après le manifeste (la position et l'échelle d'import n'ont pas d'importance), ajoute des collisions invisibles. Renvoie nil si le kit manque.
-- Branchés dans le code : arbres, rochers, buissons, fleurs, lampadaires, palmier, algues, coraux, cristaux, cabane du tuto, restaurant. Pas encore branchés (à poser quand on refera les lieux) : `DockSection`, `DockEnd`, `SignBoard`, `Crates`, `FishShack`, `PaperLanterns`, `CrystalPurple`, `CrystalBlue`.
+- Branchés dans le code : arbres, rochers, buissons, fleurs, lampadaires, palmier, algues, coraux, cristaux, cabane du tuto, restaurant. Pas encore posés dans les îles (prêts à l'emploi, à placer à la main ou lors d'un prochain lot) : `Fountain` (la place d'arrivée de la grande île sert de point d'apparition, à décaler), `Cliff1/2`, `GrassTuft`, `Fern`, `Mushrooms`, `LogStump`, `Reeds`, `Starfish`, `Shell`, `TreeRoundTall`, `PaperLanterns`, `CrystalPurple`, `CrystalBlue`, `LilyPad`.
 - `LowPoly` et `IslandArt` essaient le kit d'abord, sinon utilisent leurs blocs. Les gabarits de gameplay (comptoir, terrasse, enseigne, lumières, fumée, FishingSpot) restent en code.
 
 ## Import dans Studio (une fois)

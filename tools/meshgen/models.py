@@ -660,6 +660,163 @@ def crates_props():
     return {"crates": (cr, C["crate"], "Wood", None), "barrels": (ba, C["barrel"], "Wood", None)}
 
 
+# --- Compléments : fontaine, falaises, petits éléments de sol ------------------
+def fountain():
+    r = rng_of("Fountain")
+    stone, water, spray = [], [], []
+    # grand bassin : mur annulaire (anneau extérieur + intérieur) et dalle d'eau
+    ring_o = g.loft([((0, 0, 0), 7.0), ((0, 1.6, 0), 6.8)], sides=16, cap_bottom=True, cap_top=False)
+    ring_top = g.loft([((0, 1.6, 0), 6.8), ((0, 1.6, 0), 5.7)], sides=16, cap_bottom=False, cap_top=False)
+    stone += [ring_o, ring_top]
+    # moellons sur le bord
+    for k in range(16):
+        a = 2 * math.pi * (k + 0.5) / 16
+        stone.append(g.box((math.cos(a) * 6.3, 1.75, math.sin(a) * 6.3), (1.6, 0.35, 1.05), g.rot_y(-a)))
+    water.append(g.loft([((0, 1.25, 0), 5.8), ((0, 1.25, 0), 0.0)], sides=16, cap_bottom=False, cap_top=False))
+    # piliers et vasques
+    stone.append(g.loft([((0, 1.2, 0), 1.6), ((0, 2.4, 0), 0.9), ((0, 3.4, 0), 1.0)], sides=8))
+    stone.append(g.loft([((0, 3.4, 0), 1.0), ((0, 3.6, 0), 3.4), ((0, 4.3, 0), 3.7)], sides=14, cap_top=False))
+    water.append(g.loft([((0, 4.15, 0), 3.3), ((0, 4.15, 0), 0.0)], sides=14, cap_bottom=False, cap_top=False))
+    stone.append(g.loft([((0, 4.1, 0), 0.8), ((0, 5.4, 0), 0.5), ((0, 6.2, 0), 0.6)], sides=8))
+    stone.append(g.loft([((0, 6.2, 0), 0.6), ((0, 6.35, 0), 1.9), ((0, 6.9, 0), 2.1)], sides=12, cap_top=False))
+    water.append(g.loft([((0, 6.75, 0), 1.8), ((0, 6.75, 0), 0.0)], sides=12, cap_bottom=False, cap_top=False))
+    gold = g.loft([((0, 6.8, 0), 0.5), ((0, 7.6, 0), 0.35), ((0, 8.0, 0), 0.5)], sides=6)
+    top = g.loft([((0, 8.0, 0), 0.45), ((0, 9.3, 0), 0.0)], sides=5, twist=0.3)
+    # jets en arc
+    def jets(n, y0, rad, h, spread):
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            pts = []
+            for u in (0, 0.25, 0.5, 0.75, 1.0):
+                rr = rad + spread * u
+                pts.append(((math.cos(a) * rr, y0 + h * 4 * u * (1 - u) - 0.7 * u * u, math.sin(a) * rr), 0.11))
+            spray.append(g.loft(pts, sides=3))
+    jets(10, 6.8, 0.7, 1.8, 3.2)
+    jets(12, 4.2, 1.8, 1.3, 4.5)
+    return {
+        "stone": (np.concatenate(stone), C["rockGrey"], "Rock", None),
+        "water": (np.concatenate(water), (80, 190, 240), "SmoothPlastic", None),
+        "spray": (np.concatenate(spray + [top]), (190, 235, 255), "SmoothPlastic", None),
+        "gold": (gold, (255, 170, 40), "SmoothPlastic", None),
+    }
+
+
+def cliff(variant):
+    r = rng_of("Cliff", variant)
+    big, mid, cap = [], [], []
+    if variant == 0:
+        spec = [(0, 0, 0, 3.6, (1.3, 1.5, 1.1)), (3.8, 0, 0.4, 3.0, (1.1, 1.4, 1.0)), (-3.6, 0, 0.2, 2.8, (1.2, 1.2, 1.0)), (0.6, 0, 2.6, 2.4, (1, 1.1, 1))]
+    else:
+        spec = [(0, 0, 0, 3.4, (1.1, 2.0, 1.1)), (2.8, 0, 1.0, 2.6, (1, 1.6, 1)), (-2.6, 0, -0.6, 2.4, (1, 1.3, 1)), (0.4, 0, -2.6, 2.2, (1.1, 1.0, 1))]
+    for (x, y, z, rad, sq) in spec:
+        b = g.blob(r, rad, sq, 0.16, 1, (x, rad * sq[1] * 0.5, z), flat_bottom=0.0)
+        big.append(b)
+        top_y = rad * sq[1] * 0.5 + rad * sq[1] * 0.85
+        cap.append(g.blob(r, rad * 0.8, (1.1, 0.28, 1.1), 0.14, 1, (x, top_y, z)))
+        mid.append(g.blob(r, rad * 0.45, (1, 0.7, 1), 0.2, 0, (x + rad * 0.7, rad * 0.35, z - rad * 0.55), flat_bottom=0.0))
+    return {
+        "rock": (np.concatenate(big), C["rock1"], "Rock", None),
+        "rockLight": (np.concatenate(mid), C["rock2"], "Rock", None),
+        "grassCap": (np.concatenate(cap), C["leaf1"], "Grass", "base"),
+    }
+
+
+def pebbles():
+    r = rng_of("Pebbles")
+    a = [g.blob(r, rr, (1.2, 0.6, 1), 0.2, 0, (x, rr * 0.3, z), flat_bottom=0.0) for (x, z, rr) in [(0, 0, 0.55), (0.9, 0.4, 0.38), (-0.8, 0.5, 0.42), (0.3, -0.9, 0.3), (-0.4, -0.7, 0.26)]]
+    return {"pebbles": (np.concatenate(a), C["rockGrey"], "Rock", None)}
+
+
+def grass_tuft():
+    r = rng_of("GrassTuft")
+    a, b = [], []
+    for k in range(11):
+        ang = r.uniform(0, 2 * math.pi)
+        d = r.uniform(0, 0.4)
+        h = r.uniform(0.9, 1.7)
+        x, z = math.cos(ang) * d, math.sin(ang) * d
+        lean = r.uniform(0.15, 0.5)
+        tri = np.array([[[x - 0.1, 0, z], [x + 0.1, 0, z], [x + math.cos(ang) * lean, h, z + math.sin(ang) * lean]],
+                        [[x + 0.1, 0, z], [x - 0.1, 0, z], [x + math.cos(ang) * lean, h, z + math.sin(ang) * lean]]], float)
+        (a if k % 2 else b).append(tri)
+    return {"blades": (np.concatenate(a), C["leaf3"], "SmoothPlastic", None), "blades2": (np.concatenate(b), C["leaf1"], "SmoothPlastic", None)}
+
+
+def fern():
+    r = rng_of("Fern")
+    fr = [g.strip_blade(2.8 + r.uniform(-0.3, 0.4), 0.9, 1.4 + r.uniform(0, 0.5), 4, (0, 0.15, 0), 2 * math.pi * k / 8 + r.uniform(-0.2, 0.2)) for k in range(8)]
+    return {"fronds": (np.concatenate(fr), C["leaf2"], "SmoothPlastic", None)}
+
+
+def mushrooms():
+    r = rng_of("Mushrooms")
+    stems, caps, spots = [], [], []
+    for (x, z, h, rad) in [(0, 0, 1.3, 0.9), (1.1, 0.5, 0.8, 0.55), (-0.9, 0.7, 0.6, 0.45)]:
+        stems.append(g.loft([((x, 0, z), 0.22 * rad / 0.5), ((x, h, z), 0.17 * rad / 0.5)], sides=6))
+        caps.append(g.blob(r, rad, (1, 0.55, 1), 0.05, 1, (x, h + rad * 0.1, z), flat_bottom=h))
+        for k in range(3):
+            a = k * 2.1
+            spots.append(g.blob(r, rad * 0.14, (1, 0.5, 1), 0.0, 0, (x + math.cos(a) * rad * 0.45, h + rad * 0.5, z + math.sin(a) * rad * 0.45)))
+    return {"stems": (np.concatenate(stems), (240, 226, 200), "SmoothPlastic", None),
+            "caps": (np.concatenate(caps), (230, 70, 60), "SmoothPlastic", None),
+            "spots": (np.concatenate(spots), C["white"], "SmoothPlastic", None)}
+
+
+def log_stump():
+    r = rng_of("LogStump")
+    stump = g.loft([((0, 0, 0), 1.0), ((0, 0.3, 0), 0.75), ((0, 1.2, 0), 0.7), ((0, 1.3, 0), 0.0)], sides=8, rng=r, jitter=0.05)
+    rings = g.loft([((0, 1.28, 0), 0.52), ((0, 1.31, 0), 0.0)], sides=8)
+    log = g.rotate(g.loft([((0, -1.6, 0), 0.0), ((0, -1.55, 0), 0.62), ((0, 1.55, 0), 0.62), ((0, 1.6, 0), 0.0)], sides=8, rng=r, jitter=0.04), g.rot_z(math.pi / 2))
+    log = g.translate(log, (3.0, 0.62, 0.6))
+    log_end = g.rotate(g.loft([((0, 1.54, 0), 0.5), ((0, 1.58, 0), 0.0)], sides=8), g.rot_z(math.pi / 2))
+    log_end = g.translate(log_end, (3.0, 0.62, 0.6))
+    return {"wood": (np.concatenate([stump, log]), C["woodDark"], "Wood", None),
+            "cut": (np.concatenate([rings, log_end]), C["woodLight"], "Wood", None)}
+
+
+def reeds():
+    r = rng_of("Reeds")
+    bl, heads = [], []
+    for k in range(9):
+        x, z = r.uniform(-0.8, 0.8), r.uniform(-0.8, 0.8)
+        h = r.uniform(2.6, 4.2)
+        lean = r.uniform(-0.4, 0.4)
+        bl.append(g.loft([((x, 0, z), 0.08), ((x + lean * 0.5, h * 0.6, z), 0.06), ((x + lean, h, z), 0.04)], sides=3))
+        if k % 3 == 0:
+            heads.append(g.loft([((x + lean, h - 0.2, z), 0.17), ((x + lean, h + 0.5, z), 0.17), ((x + lean, h + 0.7, z), 0.0)], sides=5))
+    return {"reeds": (np.concatenate(bl), C["leaf2"], "SmoothPlastic", None), "heads": (np.concatenate(heads), C["woodDark"], "SmoothPlastic", None)}
+
+
+def starfish():
+    pts = []
+    for k in range(10):
+        a = math.pi / 2 + k * math.pi / 5
+        rr = 0.9 if k % 2 == 0 else 0.38
+        pts.append(np.array([math.cos(a) * rr, 0.0, math.sin(a) * rr]))
+    top, tris = np.array([0, 0.18, 0.0]), []
+    for k in range(10):
+        a, b = pts[k], pts[(k + 1) % 10]
+        tris += [[top, b, a], [np.array([0, 0.0, 0]), a, b]]
+    return {"star": (np.array(tris), (255, 130, 150), "SmoothPlastic", None)}
+
+
+def shell():
+    r = rng_of("Shell")
+    rings = [((0, 0.05, 0), 0.0), ((0, 0.2, 0), 0.45), ((0, 0.4, 0), 0.5), ((0, 0.55, 0), 0.25), ((0, 0.62, 0), 0.0)]
+    body = g.loft([(p, rad) for p, rad in rings], sides=8, twist=0.35, cap_bottom=False, cap_top=False)
+    return {"shell": (body, (255, 220, 200), "SmoothPlastic", None)}
+
+
+def tree_round_tall():
+    r = rng_of("TreeRoundTall")
+    trunk = g.loft([((0, 0, 0), 1.2), ((0, 0.7, 0), 0.7), ((0, 5.0, 0), 0.5), ((0.15, 7.2, 0), 0.4)], sides=6, rng=r, jitter=0.05)
+    cl = [(0.0, 7.2, 0.0, 2.2, "dark"), (1.7, 6.6, 0.5, 1.6, "dark"), (-1.6, 6.8, -0.4, 1.6, "dark"), (0.2, 9.0, 0.2, 2.0, "base"), (1.2, 8.2, -0.9, 1.4, "base"),
+          (-1.1, 8.4, 0.9, 1.4, "base"), (0.0, 10.6, 0.0, 1.5, "light"), (0.9, 9.9, 0.7, 1.0, "light")]
+    cs = clouds(r, cl, 1, None, 0.09)
+    return {"trunk": (trunk, C["woodDark"], "Wood", None), "canopyDark": (cs["dark"], C["leaf2"], "SmoothPlastic", "dark"),
+            "canopy": (cs["base"], C["leaf1"], "SmoothPlastic", "base"), "canopyLight": (cs["light"], C["leaf3"], "SmoothPlastic", "light")}
+
+
 # Modèles gardés en archive (non exportés) : décision d'Arthur du 01/12, bâtiments et pontons restent en blocs (ancien style).
 # Mettre MESHGEN_ALL=1 pour les exporter quand même.
 ARCHIVED = {"Cabin", "RestaurantShell", "DockSection", "DockEnd", "FishShack", "SignBoard", "Crates"}
@@ -679,6 +836,18 @@ def build_all():
     reg("Coral2", "Corail branchu orange", **coral(1))
     reg("Seaweed", "Algues ondulées", **seaweed())
     reg("LilyPad", "Nénuphar et sa fleur", **lily_pad())
+    reg("Fountain", "Fontaine à trois vasques", **fountain())
+    reg("Cliff1", "Falaise en gros blocs, bonnet d'herbe", **cliff(0))
+    reg("Cliff2", "Falaise haute en piliers", **cliff(1))
+    reg("Pebbles", "Galets", **pebbles())
+    reg("GrassTuft", "Touffe d'herbe", **grass_tuft())
+    reg("Fern", "Fougère", **fern())
+    reg("Mushrooms", "Champignons", **mushrooms())
+    reg("LogStump", "Souche et tronc couché", **log_stump())
+    reg("Reeds", "Roseaux", **reeds())
+    reg("Starfish", "Étoile de mer", **starfish())
+    reg("Shell", "Coquillage", **shell())
+    reg("TreeRoundTall", "Feuillu haut et fin", **tree_round_tall())
     reg("Lantern", "Lampadaire en bois tordu, lanterne de métal", **lantern())
     reg("PaperLanterns", "Guirlande de lanternes de papier colorées", **paper_lanterns())
     reg("CrystalPurple", "Cristaux violets sur roche", **crystal_cluster("CrystalPurple", (160, 90, 255), (120, 70, 220), 1))
