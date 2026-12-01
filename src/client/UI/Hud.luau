@@ -52,7 +52,7 @@ local shownLevel = 0
 local pill: Frame
 local fishLabel: TextLabel
 local COIN_SIZE = 36
-local BUTTON_STROKE = Color3.new(1, 1, 1) -- contour blanc fin des boutons de menu
+local BUTTON_STROKE = Color3.fromRGB(16, 22, 44) -- contour sombre fin des boutons de menu (le blanc est autour des icônes)
 local BUTTON_STROKE_SIZE = 2.5
 
 local rareRevealToken = 0
