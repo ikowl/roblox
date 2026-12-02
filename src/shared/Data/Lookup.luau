@@ -16,6 +16,7 @@ end
 local Lookup = {
 	Catches = byId(require(Data.Catches)),
 	Worlds = byId(require(Data.Worlds)),
+	Bosses = byId(require(Data.Bosses)),
 	Rods = byId(require(Data.Rods)),
 	Baits = byId(require(Data.Baits)),
 	Classes = byId(require(Data.Classes)),
@@ -35,6 +36,21 @@ for id, catch in Lookup.Catches do
 	assert(Rarities[catch.rarity], `prise {id} : rareté inconnue {catch.rarity}`)
 	assert(Lookup.Worlds[catch.world], `prise {id} : monde inconnu {catch.world}`)
 	assert(catch.weightKg.min <= catch.weightKg.max, `prise {id} : poids min > max`)
+end
+for id, world in Lookup.Worlds do
+	if world.bossId then
+		assert(Lookup.Bosses[world.bossId], `palier {id} : boss inconnu {world.bossId}`)
+	end
+end
+for id, boss in Lookup.Bosses do
+	assert(Lookup.Worlds[boss.worldId], `boss {id} : palier inconnu {boss.worldId}`)
+	assert(Lookup.Catches[boss.catchId], `boss {id} : prise inconnue {boss.catchId}`)
+	local total = 0
+	for _, phase in boss.phases do
+		total += phase.hp
+		assert(phase.specialHp <= phase.hp, `boss {id} : coup spécial plus gros que la phase`)
+	end
+	assert(total == 100, `boss {id} : les phases doivent faire 100 de vie (total {total})`)
 end
 for id, crate in Lookup.Crates do
 	for _, reward in crate.rewards do

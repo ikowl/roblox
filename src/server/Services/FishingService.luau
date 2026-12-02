@@ -75,8 +75,20 @@ local sessions: { [Player]: Session } = {}
 -- Début du maintien du lancer en jauge (heure serveur) : le serveur calcule lui-même la zone au relâché.
 local charging: { [Player]: { spot: BasePart, at: number } } = {}
 local lastCast: { [Player]: number } = {}
+-- Joueur occupé ailleurs (duel de boss) : pas de lancer.
+local busy: { [Player]: boolean } = {}
 local nextSessionId = 0
 local rng = Random.new()
+
+-- Duel de boss en cours : le joueur ne peut pas lancer.
+function FishingService.setBusy(player: Player, value: boolean)
+	busy[player] = if value then true else nil
+end
+
+-- Vrai si le joueur a une ligne à l'eau.
+function FishingService.isFishing(player: Player): boolean
+	return sessions[player] ~= nil
+end
 
 local function send(player: Player, state: string, payload: any?)
 	Remotes.event("FishingState"):FireClient(player, state, payload)
@@ -244,7 +256,7 @@ end
 
 local function onCast(player: Player, spot: BasePart, held: number?)
 	local data = DataService.get(player)
-	if not data or sessions[player] then
+	if not data or sessions[player] or busy[player] then
 		return
 	end
 	if os.clock() - (lastCast[player] or 0) < FishingConfig.castCooldown then
@@ -261,7 +273,13 @@ local function onCast(player: Player, spot: BasePart, held: number?)
 	end
 	local worldId = spot:GetAttribute("World") :: string?
 	if not worldId or not data.unlockedWorlds[worldId] then
-		send(player, "Message", "Tu n'as pas encore débloqué ce monde.")
+		send(player, "Message", "Tu n'as pas encore débloqué ce palier : bats le boss du palier précédent.")
+		return
+	end
+	local depth = Lookup.Worlds[worldId]
+	local equipped = Lookup.Rods[data.equippedRodId] or Lookup.Rods.Starter
+	if depth and equipped.tier < depth.requiredRodTier then
+		send(player, "Message", "Ta canne est trop faible pour ce palier : améliore-la.")
 		return
 	end
 	lastCast[player] = os.clock()
@@ -589,6 +607,7 @@ function FishingService.start()
 		endSession(player)
 		charging[player] = nil
 		lastCast[player] = nil
+		busy[player] = nil
 		streaks[player] = nil
 	end)
 end

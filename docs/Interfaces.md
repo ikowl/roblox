@@ -24,6 +24,9 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `ServiceEvent` | serveur → client | `(kind, payload)` : `Started` (`endsAt`, `duration`, `level`), `Arrive` (`id`, `typeId`, `recipeId`, `seat`, `readyAt`, `patience`), `Leave` (`id`, `reason` = served / angry / closing), `Ended` (bilan) |
 | `ToggleService` | client → serveur | `() -> (state, message)` ; ouvre ou ferme le service |
 | `ServeCustomer` | client → serveur | `(customerId) -> (ok, message, {pay, tip}?)` |
+| `StartBoss` | client → serveur | `(spot: BasePart) -> (ok, message, info?)` ; `info = {name, recommendedRodTier, rodTier, resumePhase, phases}` ; refusé si boss vaincu, canne sous le tier du palier, ligne à l'eau ou trop loin |
+| `BossState` | serveur → client | `(state, payload)` : `Phase` (`boss, phase, count, attack, announce, hpFrom, hpTo, fails, ease, reel` = réglages de `ReelMinigame`), `Special` (`window, hpFrom, hpTo`), `PhaseDone` (`phase, hp, last`), `Failed` (`phase, fails, kind, ease, retryIn`), `Victory` (`name, coins, xp, nextWorld, nextWorldEnabled, nextRodTier`), `Ended` (message?) |
+| `BossAction` | client → serveur | `("Reel", success: boolean)` fin du combat de phase ; `("Special")` appui du coup spécial ; `("Quit")` abandon. Refusé si trop rapide ou hors fenêtre |
 | `ReelResult` | client → serveur | `(success: boolean)` ; refusé si moins de `minReelSeconds` après la touche ou après `biteWindow + reelTimeout` |
 | `CastCharge` | client → serveur | `(spot: BasePart)` : début du maintien du lancer en jauge ; le serveur note l'heure |
 | `CastRequest` | client → serveur | `(spot: BasePart)` : relâche du bouton « Lancer » ; le serveur calcule la zone (`Util/CastGauge`) d'après le temps de maintien et applique le multiplicateur de chance ; le serveur vérifie le tag `FishingSpot` et la distance (`castButtonDistance`) |
@@ -41,6 +44,14 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - `FishingService.sellAll(player) -> number` : vend tout le sac, renvoie les pièces gagnées.
 - Lancer : prompt « Pêcher » d'une partie taguée `FishingSpot` (attributs `World`, `BobberPosition`). Pendant une session, le serveur pose l'attribut `Occupant` (UserId) sur le spot et grise son prompt (« Occupé ») : un seul pêcheur par spot.
 - Vente : prompt d'une partie taguée `Merchant`.
+
+## BossService (serveur) et paliers de profondeur
+
+- `Data/Worlds` = les 10 paliers (`depth`, `requiredRodTier`, `bossId?`, `enabled`) ; l'id du palier 1 reste `StarterBay`. `Data/Rods.tier` : niveau de la canne. Pêcher dans un palier : `unlockedWorlds[id]` ET `rod.tier >= requiredRodTier` (vérifié par `FishingService`).
+- `Data/Bosses` (phases, vie sur 100, récompenses), `Data/BossConfig` (durées, aide après échecs) ; `Lookup.Bosses[id]`. Nouvelle clé sauvegardée : `defeatedBosses`.
+- `BossService.isActive(player) -> boolean`. Vaincre un boss : `defeatedBosses[id] = true`, palier suivant ajouté à `unlockedWorlds`, pièces et XP.
+- `FishingService.setBusy(player, boolean)` bloque le lancer pendant un duel ; `FishingService.isFishing(player) -> boolean`.
+- Client : `Controllers/BossController` (bouton « Défier » près d'un `FishingSpot` gardé, attribut joueur `InBossDuel`) et `UI/BossDuel`.
 
 ## ShopService, CrateService, TutorialService (serveur)
 

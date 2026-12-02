@@ -58,6 +58,7 @@ export type PlayerData = {
 	receipts: { [string]: boolean }, -- achats Robux déjà traités (ProcessReceipt)
 	reputation: number, -- points de réputation du restaurant
 	blessings: { [string]: Blessing }, -- bénédictions de la sirène en cours
+	defeatedBosses: { [string]: boolean }, -- boss de palier déjà vaincus (Data/Bosses)
 }
 
 local PlayerTemplate: PlayerData = {
@@ -89,6 +90,7 @@ local PlayerTemplate: PlayerData = {
 	receipts = {},
 	reputation = 0,
 	blessings = {},
+	defeatedBosses = {},
 }
 
 return PlayerTemplate

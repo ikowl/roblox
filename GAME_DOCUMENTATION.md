@@ -34,6 +34,7 @@ Points d'entrée : `src/server/init.server.luau`, `src/client/init.client.luau`.
 | Boutique et Robux | `ShopService`, `ProductService` | `Menus/ShopMenu`, `PremiumMenu` | `ShopConfig`, `Products` |
 | Sirène | `SirenService` | `SirenController`, `UI/SirenPanel`, `BlessingHud` | `SirenConfig`, `Blessings` |
 | Journalier, séries | `DailyService` | `Menus/DailyMenu`, `UI/StreakBar` | `DailyRewards` |
+| Paliers et boss | `BossService` (+ `FishingService.setBusy`) | `BossController`, `UI/BossDuel`, `UI/ReelMinigame` | `Worlds`, `Bosses`, `BossConfig`, `Rods` |
 | Tutoriel, PNJ | `TutorialService`, `Worlds/Guides` | `UI/TutorialController`, `Dialog` | `Tutorial`, `Npcs` |
 | Classements | `LeaderboardService`, `Worlds/Leaderboards` | `Hud` | n/a |
 | Décor | `Worlds/Island`, `StarterBay`, `Plot`, `Props`, `Restaurant`, `Ambience`, `ArtGallery` | `EffectsController` | n/a |

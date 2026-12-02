@@ -17,6 +17,8 @@ local EVENTS = {
 	"StreakChanged", -- serveur -> client : (count: number, multiplier: number, broke: boolean) série de prises
 	"OpenKitchen", -- serveur -> client : () le joueur a utilisé le plan de travail
 	"SirenEvent", -- serveur -> client : (kind: "Offer", payload: { ids: { string }, timeout: number })
+	"BossState", -- serveur -> client : (state: "Phase" | "Special" | "PhaseDone" | "Failed" | "Victory" | "Ended", payload) duel de boss (BossService)
+	"BossAction", -- client -> serveur : (kind: "Reel" | "Special" | "Quit", success: boolean?) résultat du combat de phase, coup spécial, abandon
 	"ServiceEvent", -- serveur -> client : (kind: "Started" | "Arrive" | "Leave" | "Ended", payload)
 }
 
@@ -37,6 +39,7 @@ local FUNCTIONS = {
 	"FinishCooking", -- client -> serveur : (scores: { number }) -> (dish | nil, message: string?)
 	"ToggleService", -- client -> serveur : () -> (state: "started" | "ended" | "none", message: string)
 	"ChooseBlessing", -- client -> serveur : (blessingId) -> (ok: boolean, message: string)
+	"StartBoss", -- client -> serveur : (spot: BasePart) -> (ok: boolean, message: string, info: { name, recommendedRodTier, rodTier, resumePhase, phases }?)
 	"ServeCustomer", -- client -> serveur : (customerId: number) -> (ok: boolean, message: string, result: { pay, tip }?)
 }
 

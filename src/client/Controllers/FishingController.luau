@@ -236,6 +236,7 @@ local function buildCastButton(gui: ScreenGui)
 	}, nil)
 	assistButton.Activated:Connect(function()
 		assistOn = not assistOn
+		player:SetAttribute("FishingAssist", assistOn) -- lu par BossController
 		assistButton.Text = if assistOn then "Aide : oui" else "Aide : non"
 		assistButton.BackgroundColor3 = if assistOn then Kit.colors.good else Kit.colors.sea
 	end)
@@ -246,7 +247,7 @@ local function buildCastButton(gui: ScreenGui)
 			nearest = nil
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if root and root:IsA("BasePart") and not active then
+			if root and root:IsA("BasePart") and not active and not player:GetAttribute("InBossDuel") then
 				local best = FishingConfig.castButtonDistance
 				for _, spot in CollectionService:GetTagged("FishingSpot") do
 					if spot:IsA("BasePart") then
