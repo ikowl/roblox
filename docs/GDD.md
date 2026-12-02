@@ -53,6 +53,56 @@ Le combat garde un seul geste (maintenir = ramener), mais devient plus fluide et
 - **La canne règle le lancer** : largeur de la zone parfaite, vitesse de la jauge et multiplicateur maximal varient selon la canne. Une meilleure canne = timing plus facile et bonus plus fort.
 - La force du lancer donne aussi la distance, qui compte pour le classement « plus long lancer ».
 
+## Raretés (12) et intention des modèles 3D
+
+### Échelle des raretés
+
+Les 10 raretés du code (`Data/Rarities.luau`) sont gardées, avec les mêmes ids, et 2 raretés ultimes sont ajoutées au sommet. Les noms des 2 nouvelles sont provisoires.
+
+| # | Rareté | Chance indicative |
+| --- | --- | --- |
+| 1 | Commun | très fréquent |
+| 2 | Peu commun | fréquent |
+| 3 | Rare | ~1/10 |
+| 4 | Épique | ~1/25 |
+| 5 | Légendaire | ~1/100 |
+| 6 | Mythique | ~1/1 000 |
+| 7 | Divin | ~1/1 M |
+| 8 | Cosmique | ~1/10 M |
+| 9 | Secrète | ~1/100 M |
+| 10 | Abyssal | ~1/1 milliard |
+| 11 | Primordial (nouveau) | encore plus rare |
+| 12 | Originel (nouveau) | la prise ultime du jeu |
+
+- Les catégories thématiques du FishDex (insolites, préhistoriques, humoristiques) deviennent des familles, réparties sur plusieurs raretés : ce ne sont pas des raretés.
+- Plus on descend dans le lac, plus les hautes raretés sont accessibles.
+
+### Intention des modèles 3D : la rareté se voit
+
+Low-poly coloré, cohérent avec la DA. Un modèle réellement distinct par créature, jamais un modèle recoloré. La rareté se lit d'abord à la silhouette et à la taille, avant la couleur.
+
+- Commun, Peu commun : vrais poissons simplifiés, petits, couleurs naturelles, nage simple. Ils doivent être reconnaissables du premier coup d'œil.
+- Rare, Épique : formes plus marquées (longues nageoires, motifs, couleurs vives), légère lueur.
+- Légendaire, Mythique : grande taille, silhouette iconique, lueur et particules, animation propre à chaque créature.
+- Divin à Abyssal : créatures fantastiques (cristal, néon, étoiles, matières impossibles), aura et traînée lumineuse, annonce à tout le serveur.
+- Primordial et Originel, réellement grandioses :
+  - taille colossale, plus grands que le ponton ;
+  - la prise déclenche une petite cinématique (la caméra recule, l'eau se soulève, le ciel change), avec une musique dédiée ;
+  - tout le serveur voit la créature surgir ;
+  - un trophée géant peut être exposé dans le restaurant ;
+  - combat de pêche spécial, plus spectaculaire mais toujours accessible.
+
+### Créatures géantes dans l'aquarium
+
+On réduit le poisson, mais pas sa présence : les géants doivent donner envie aux nouveaux joueurs.
+
+- Vitrine d'honneur : Divin à Originel vont dans un bassin spécial, plus grand et éclairé, au centre du restaurant ou du terrain (pas dans l'aquarium normal).
+- Le modèle est miniaturisé, mais l'aura, les particules et la lumière gardent leur taille réelle et débordent du bassin.
+- Réveil périodique : un saut ou un éclat, puis une silhouette fantôme grandeur nature apparaît quelques secondes au-dessus du bassin.
+- Plaque : nom, taille et poids réels, date, nom du pêcheur.
+- Mur des légendes sur l'île principale : les plus grosses prises du serveur et de la semaine, en statue grandeur nature avec le nom du joueur.
+- Titre au-dessus de la tête du joueur (ex. « Pêcheur d'Originel »).
+
 ## Tutoriel léger sur l'île de départ
 
 Il doit être ultra facile et intuitif pour tous les âges : on apprend en jouant, pas en lisant.
@@ -128,3 +178,4 @@ Pour que **tout le monde soit récompensé** : des paliers de participation chaq
 - 2026-11-29 (v1) : boucle pêche → aquarium → sushis → vente ; remplacée par la v2.
 - 2026-12-02 (v2) : grind de pêche par paliers, boss en pêchant, événements communs, compétitions sans PvP, restaurant en bonus personnalisable.
 - 2026-12-02 : 10 paliers au lancement (extensible), anciens noms de mondes abandonnés, multiplicateur de chance au lancer selon le timing et la canne, boss rendu plus accessible, tutoriel léger et intuitif sur l'île de départ. Design des poissons : à discuter plus tard.
+- 2026-12-02 : 12 raretés (2 ultimes ajoutées) et intention des modèles 3D.
