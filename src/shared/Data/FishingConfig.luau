@@ -44,6 +44,24 @@ local FishingConfig = {
 		startDistance = 0.1,
 		-- Grâce après le début d'un tir : relâcher dans ce délai ne coûte rien.
 		reactionGrace = 0.25,
+		-- Pas de casse brutale : tension pleine = « glissade » (distance perdue, tension ramenée),
+		-- la ligne ne casse qu'après `maxSlips` glissades.
+		maxSlips = 4,
+		slipDistance = 0.12,
+		slipTension = 0.5,
+		-- Aide optionnelle (réglage « Aide » du joueur) : remontée automatique lente, tension plus douce.
+		assistAutoReel = 0.06, -- distance gagnée par seconde sans rien faire (hors tir)
+		assistTensionFactor = 0.6,
+	},
+
+	-- Lancer en jauge : maintenir fait osciller la jauge (0..1), relâcher lance.
+	-- Zone parfaite centrée sur `center` ; sa largeur, la vitesse et le bonus viennent de la canne (Rods.luau).
+	-- Le multiplicateur de chance s'applique à la prise (jamais en dessous de `correct` : aucun échec possible).
+	cast = {
+		center = 0.8,
+		goodExtra = 0.12, -- largeur ajoutée de chaque côté de la zone parfaite pour la zone « bien »
+		maxHold = 6, -- au-delà, le lancer part tout seul
+		multipliers = { perfect = 1.5, good = 1.2, correct = 1 },
 	},
 
 	-- Révélation d'une prise rare : à partir de « 1 chance sur N ».

@@ -7,11 +7,15 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local HapticService = game:GetService("HapticService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Net.Remotes)
 local FishingConfig = require(Shared.Data.FishingConfig)
 local Sounds = require(Shared.Art.Sounds)
+local Lookup = require(Shared.Data.Lookup)
+local CastGauge = require(Shared.Util.CastGauge)
 
 local Client = script.Parent.Parent
 local Dialog = require(Client.UI.Dialog)
@@ -28,6 +32,9 @@ local FishingController = {}
 
 local player = Players.LocalPlayer
 local active = false -- vrai de « Waiting » à « Result » / « Escaped »
+local assistOn = false -- réglage « Aide » : remontée automatique lente (aucun effet sur la chance)
+
+local ZONE_TEXT = { perfect = "Lancer parfait !", good = "Beau lancer !", correct = "Lancer" }
 
 -- Point d'exclamation au-dessus de la tête quand ça mord.
 local function showBang()
@@ -100,10 +107,113 @@ local function buildCastButton(gui: ScreenGui)
 	pulse:Play()
 
 	local nearest: BasePart? = nil
-	button.Activated:Connect(function()
-		if nearest and not active then
-			Remotes.event("CastRequest"):FireServer(nearest)
+
+	-- Jauge de lancer : maintenir le bouton la fait osciller, relâcher lance. Le serveur mesure le temps
+	-- de maintien et calcule la zone (la jauge ici n'est qu'un affichage).
+	local gaugeFrame = Kit.frame(gui, {
+		Name = "CastGauge",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -150),
+		Size = UDim2.fromOffset(280, 26),
+		BackgroundColor3 = Kit.colors.night,
+		ZIndex = 100,
+		Visible = false,
+	})
+	Kit.corner(gaugeFrame, 13)
+	Kit.stroke(gaugeFrame, Color3.new(1, 1, 1), 2, 0.2)
+	local goodZone = Kit.frame(gaugeFrame, { BackgroundColor3 = Kit.colors.gold, ZIndex = 101, BorderSizePixel = 0 })
+	local perfectZone = Kit.frame(gaugeFrame, { BackgroundColor3 = Kit.colors.good, ZIndex = 102, BorderSizePixel = 0 })
+	local marker = Kit.frame(gaugeFrame, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.new(0, 6, 1, 8),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 103,
+		BorderSizePixel = 0,
+	})
+	local gaugeHint = Kit.text(gaugeFrame, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, -4),
+		Size = UDim2.new(1, 0, 0, 22),
+		Text = "Relâche dans la zone verte !",
+		TextSize = 16,
+		Font = Kit.fonts.bold,
+		TextColor3 = Kit.colors.sand,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextStrokeTransparency = 0.3,
+		TextWrapped = false,
+		ZIndex = 104,
+	})
+	gaugeHint.Name = "Hint"
+
+	local charging: BasePart? = nil
+	local function stopCharge(release: boolean)
+		local spot = charging
+		charging = nil
+		gaugeFrame.Visible = false
+		if spot and release and not active then
+			Remotes.event("CastRequest"):FireServer(spot)
 		end
+	end
+	local function startCharge()
+		if not nearest or active or charging then
+			return
+		end
+		local spot = nearest
+		local data = DataController.get()
+		local rod = Lookup.Rods[(data and data.equippedRodId) or "Starter"] or Lookup.Rods.Starter
+		local cfg = FishingConfig.cast
+		local half = rod.castWidth / 2
+		perfectZone.Position = UDim2.fromScale(cfg.center - half, 0)
+		perfectZone.Size = UDim2.fromScale(rod.castWidth, 1)
+		goodZone.Position = UDim2.fromScale(cfg.center - half - cfg.goodExtra, 0)
+		goodZone.Size = UDim2.fromScale(rod.castWidth + 2 * cfg.goodExtra, 1)
+		charging = spot
+		gaugeFrame.Visible = true
+		Remotes.event("CastCharge"):FireServer(spot)
+		local startedAt = os.clock()
+		task.spawn(function()
+			while charging == spot do
+				local held = os.clock() - startedAt
+				if held >= cfg.maxHold then
+					stopCharge(true)
+					break
+				end
+				marker.Position = UDim2.fromScale(CastGauge.position(held, rod), 0.5)
+				task.wait()
+			end
+		end)
+	end
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			startCharge()
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			stopCharge(true)
+		end
+	end)
+	button.Text = "LANCER\n(maintiens)"
+	button.TextSize = 18
+	button.TextWrapped = true
+
+	-- Réglage « Aide » : remontée automatique lente (jeunes joueurs, mobile).
+	local assistButton = Kit.button(gui, {
+		Name = "AssistToggle",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 110, 1, -16),
+		Size = UDim2.fromOffset(90, 34),
+		ZIndex = 100,
+		TextWrapped = false,
+		BackgroundColor3 = Kit.colors.sea,
+		Text = "Aide : non",
+		TextSize = 16,
+		Visible = false,
+	}, nil)
+	assistButton.Activated:Connect(function()
+		assistOn = not assistOn
+		assistButton.Text = if assistOn then "Aide : oui" else "Aide : non"
+		assistButton.BackgroundColor3 = if assistOn then Kit.colors.good else Kit.colors.sea
 	end)
 
 	task.spawn(function()

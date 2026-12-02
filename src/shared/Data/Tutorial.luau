@@ -23,6 +23,8 @@ export type Step = {
 local Tutorial = {
 	-- Valeur de PlayerData.tutorialStep une fois le tutoriel fini ou passé.
 	doneId = "Done",
+	-- Étapes retirées : le joueur qui y était reprend à l'étape indiquée (sinon retour au début).
+	movedSteps = { Bag = "Sell", Codex = "Reward", Classes = "Reward" } :: { [string]: string },
 	-- Récompense de fin (pas donnée si le joueur passe le tutoriel).
 	reward = { coins = 150, baits = { Shrimp = 5 } :: { [string]: number } },
 
@@ -34,9 +36,8 @@ local Tutorial = {
 			complete = "talk",
 			target = "npc:Captain",
 			lines = {
-				"Ahoy, matelot ! Bienvenue dans la Baie des débuts.",
-				"Ici, on pêche, on remplit son aquarium, et on vend sa pêche pour s'équiper.",
-				"Je vais te montrer. Tu pourras passer le tutoriel quand tu veux.",
+				"Ahoy, matelot ! Ici, on pêche et on vend sa pêche pour s'équiper.",
+				"Je te montre en 2 minutes. Tu peux passer le tutoriel quand tu veux.",
 			},
 		},
 		{
@@ -46,21 +47,9 @@ local Tutorial = {
 			complete = "catch",
 			target = "tag:FishingSpot",
 			lines = {
-				"Va au bout du ponton et approche-toi d'un cercle bleu : c'est un point de pêche.",
-				"Appuie sur la touche affichée pour lancer, puis attends que ça morde.",
-				"Quand ça mord, maintiens le clic (ou l'écran) pour garder le poisson dans la zone verte !",
-			},
-		},
-		{
-			id = "Bag",
-			npc = "Captain",
-			objective = "Ouvre ton aquarium",
-			complete = "ui",
-			menu = "Inventory",
-			target = "menu:Inventory",
-			lines = {
-				"Belle prise ! Tout ce que tu pêches va dans ton aquarium.",
-				"Ouvre-le avec le bouton Aquarium, à droite de l'écran.",
+				"Va au bout du ponton, près d'un cercle bleu.",
+				"Maintiens le gros bouton LANCER, puis relâche dans la zone verte. Pas de panique : tu ne peux pas rater !",
+				"Quand le « ! » apparaît, appuie vite, puis maintiens pour ramener. Relâche quand il tire.",
 			},
 		},
 		{
@@ -86,30 +75,6 @@ local Tutorial = {
 			},
 		},
 		{
-			id = "Codex",
-			npc = "Captain",
-			objective = "Ouvre le codex",
-			complete = "ui",
-			menu = "Codex",
-			target = "menu:Codex",
-			lines = {
-				"Chaque nouvelle espèce s'inscrit dans ton codex, avec ton record de poids.",
-				"Ouvre-le pour voir ce qui se cache encore dans la baie...",
-			},
-		},
-		{
-			id = "Classes",
-			npc = "Captain",
-			objective = "Découvre les classes",
-			complete = "ui",
-			menu = "Classes",
-			target = "menu:Classes",
-			lines = {
-				"Dernière chose : ta classe. Elle change ta façon de pêcher.",
-				"Tu commences Pêcheur. D'autres classes s'ouvrent quand tu montes de niveau.",
-			},
-		},
-		{
 			id = "Reward",
 			npc = "Captain",
 			objective = "Retourne voir le Capitaine Mérou",
@@ -117,8 +82,7 @@ local Tutorial = {
 			target = "npc:Captain",
 			lines = {
 				"Tu as tout compris, matelot ! Voici de quoi bien démarrer.",
-				"Au restaurant, à l'est du village, tu peux cuisiner tes prises en sushis : ils valent bien plus cher !",
-				"Quand tu seras prêt, vise les crates d'Hector... et le Vieux Brochet. Bonne pêche !",
+				"Cuisine tes prises en sushis au restaurant : ils valent bien plus cher. Bonne pêche !",
 			},
 		},
 	} :: { Step },

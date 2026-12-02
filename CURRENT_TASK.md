@@ -9,6 +9,7 @@ Mettre à jour au début et à la fin de chaque tâche (agent `archiviste`). Une
 | Optimisation du contexte et de la doc de dev (ce fichier, `GAME_DOCUMENTATION.md`, `CHANGELOG.md`, `CLAUDE.md`) | `claude/project-thread-f85gw2` | PR ouverte, non fusionnée |
 | Refonte des îles en low-poly coloré (nouvelle direction artistique, grande île avec 8 pontons, île tuto) | autre fil, PR à venir | en cours : ne pas toucher à `src/server/Worlds` ni `src/shared/Art` depuis une autre tâche |
 | Interface en planches de bois (maquette d'Arthur) : HUD, fenêtres, Index, dialogue | `claude/project-thread-lnafuo` | PR ouverte, non testée dans Studio |
+| Pêche simplifiée + lancer en jauge + tutoriel léger | `claude/project-thread-cgs3nd` | PR ouverte, non testée dans Studio |
 | GDD v2 (`docs/GDD.md`, à valider par Arthur) | `claude/project-thread-ps7yxd` | PR ouverte, non fusionnée |
 
 **Prochaine tâche (feuille de route du GDD v2) : design des poissons** (à discuter avec Arthur), puis premier lot de 10 communs en low-poly 3D.
@@ -24,7 +25,8 @@ Mettre à jour au début et à la fin de chaque tâche (agent `archiviste`). Une
 
 - Créer les ids Robux sur le Creator Hub puis les coller dans `Data/Products.luau`.
 - Valeur du Dompteur (3 pièces/min par prise) jugée trop faible : à revoir par le fil game design.
-- Tutoriel : 3 défauts restants signalés.
+- Tutoriel allégé codé mais à tester dans Studio ; les « 3 défauts connus » n'étaient listés nulle part : Arthur doit dire s'il en reste.
+- Distance du lancer (classement « plus long lancer ») : la position de la jauge est calculée, mais pas encore la distance du bouchon.
 - Poissons : environ 30 créatures sur ~100 visées (liste de 140 d'Arthur), chacune avec une animation propre.
 
 ## Reprise dans une nouvelle conversation

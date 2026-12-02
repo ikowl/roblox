@@ -4,12 +4,14 @@
 -- 1. Touche : « Ça mord ! » et le bouton devient « RAMENER ! » pendant `biteWindow` secondes.
 -- 2. Combat : maintenir = ramener le poisson (la distance monte, la tension aussi).
 --    Quand le poisson tire (la jauge rougit, « RELÂCHE ! »), relâcher fait baisser la tension ;
---    maintenir la fait grimper et la ligne casse. Distance pleine = prise.
+--    maintenir la fait grimper : tension pleine = « glissade » (distance perdue, tension ramenée),
+--    et la ligne ne casse qu'après plusieurs glissades. Distance pleine = prise.
+--    Aide (params.assistOn) : remontée automatique lente et tension plus douce.
 --    Première prise (`assisted`) : le poisson ne tire pas.
 --
 -- ReelMinigame.run(gui, params, callbacks?) -> boolean   (bloque jusqu'à la fin)
 -- callbacks (tous facultatifs, pour les sons et la canne) : onHook(), onWarn(), onPull(), onCalm(),
--- onTension(tension: number, holding: boolean) à chaque image, onEnd(result: "caught" | "snap" | "lost" | "late").
+-- onSlip(slips, maxSlips) quand la tension est pleine, onTension(tension: number, holding: boolean) à chaque image, onEnd(result: "caught" | "snap" | "lost" | "late").
 
 local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
@@ -29,6 +31,7 @@ export type Callbacks = {
 	onTension: ((tension: number, holding: boolean) -> ())?,
 	-- À chaque image : distance 0..1 (1 = pris), tension 0..1, phase "calm" | "warn" | "pull". Pour un affichage alternatif (jauge verticale).
 	onFrame: ((distance: number, tension: number, phase: string) -> ())?,
+	onSlip: ((slips: number, maxSlips: number) -> ())?,
 	onEnd: ((result: string) -> ())?,
 }
 
@@ -203,6 +206,8 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 	local phase = "calm"
 	local phaseLeft: number = rng:NextNumber(params.calmDuration[1], params.calmDuration[2])
 	local sincePull = 0
+	local slips = 0
+	local assistOn: boolean = params.assistOn == true
 	local elapsed = 0
 	local result: string? = nil
 
@@ -265,12 +270,14 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 				end
 			else
 				distance += params.reelPerSecond * dt
-				tension += params.tensionRise * dt * (if assisted then 0.3 else 1)
+				tension += params.tensionRise * dt * (if assisted then 0.3 elseif assistOn then params.assistTensionFactor else 1)
 			end
 		else
 			tension -= params.tensionFall * dt
 			if phase == "pull" then
 				distance -= params.pullSlip * dt
+			elseif assistOn then
+				distance += params.assistAutoReel * dt
 			end
 		end
 		if assisted then
@@ -292,10 +299,23 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 			cb.onFrame(distance, math.min(tension, 1), phase)
 		end
 
-		if distance >= 1 then
+		if tension >= 1 and distance < 1 then
+			-- Pas de casse brutale : le poisson gagne du terrain, la tension retombe.
+			slips += 1
+			if slips >= params.maxSlips then
+				result = "snap"
+			else
+				distance = math.max(0, distance - params.slipDistance)
+				tension = params.slipTension
+				if cb.onSlip then
+					cb.onSlip(slips, params.maxSlips)
+				end
+			end
+		end
+		if result ~= nil then
+			-- déjà décidé (casse)
+		elseif distance >= 1 then
 			result = "caught"
-		elseif tension >= 1 then
-			result = "snap"
 		elseif distance <= 0 or elapsed >= params.duration then
 			result = "lost"
 		end
