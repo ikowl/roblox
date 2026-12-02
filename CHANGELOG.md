@@ -2,6 +2,7 @@
 
 Une ligne par PR fusionnée, la plus récente en haut. Détail : `docs/Taches/`. PR 13, 14 et 16 : non listées comme fusionnées sur GitHub (regroupées dans d'autres PR).
 
+- Paliers de profondeur et boss : 10 paliers (`Data/Worlds`), accès par canne (`Rods.tier`) + boss vaincu, duel du Vieux Brochet en 3 phases avec barre de vie, coup spécial et aide après échecs.
 - Pêche simplifiée : lancer en jauge (multiplicateur de chance réglé par la canne), combat « garde le curseur dans la zone verte » (sans casse), jauge de lancer verticale, aide optionnelle, tutoriel allégé en 5 étapes.
 - GDD v2 : nouvelle conception (pêche à grind, 10 paliers de profondeur, boss pêchés, quêtes) dans `docs/GDD.md`, remplace la v1.
 - Interface (interface en planches de bois) : HUD, fenêtres, Index des captures et dialogues habillés en bois cloutés (maquette d'Arthur).

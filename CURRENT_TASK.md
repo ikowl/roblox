@@ -10,9 +10,10 @@ Mettre à jour au début et à la fin de chaque tâche (agent `archiviste`). Une
 | Refonte des îles en low-poly coloré (nouvelle direction artistique, grande île avec 8 pontons, île tuto) | autre fil, PR à venir | en cours : ne pas toucher à `src/server/Worlds` ni `src/shared/Art` depuis une autre tâche |
 | Interface en planches de bois (maquette d'Arthur) : HUD, fenêtres, Index, dialogue | `claude/project-thread-lnafuo` | PR ouverte, non testée dans Studio |
 | Pêche simplifiée + lancer en jauge + tutoriel léger | `claude/project-thread-cgs3nd` | PR ouverte, non testée dans Studio |
+| Paliers de profondeur et boss Vieux Brochet | `claude/project-thread-vjpmjb` | PR ouverte, non testée dans Studio |
 | GDD v2 (`docs/GDD.md`, à valider par Arthur) | `claude/project-thread-ps7yxd` | PR ouverte, non fusionnée |
 
-**Prochaine tâche (feuille de route du GDD v2) : design des poissons** (à discuter avec Arthur), puis premier lot de 10 communs en low-poly 3D.
+**Feuille de route du GDD v2** : poissons (fil en pause), puis quêtes et classements, boss de serveur, restaurant, décors des paliers.
 
 ## Décisions à garder
 
