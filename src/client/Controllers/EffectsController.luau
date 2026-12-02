@@ -32,6 +32,11 @@ local WATER_Y = -1
 
 local lastBobber: Vector3? = nil
 
+-- Les lacs des îles ne sont pas au même niveau que la mer : on suit le bouchon.
+local function waterY(): number
+	return if lastBobber then lastBobber.Y - 0.2 else WATER_Y
+end
+
 local function findBobber(): Vector3?
 	local bobber = Workspace:FindFirstChild(`Bobber_{player.Name}`)
 	if bobber and bobber:IsA("BasePart") then
@@ -57,7 +62,7 @@ local function anchorAt(position: Vector3, lifetime: number): Part
 end
 
 local function splash(position: Vector3, amount: number, big: boolean)
-	local p = anchorAt(Vector3.new(position.X, WATER_Y + 0.2, position.Z), 4)
+	local p = anchorAt(Vector3.new(position.X, waterY() + 0.2, position.Z), 4)
 	local e = Instance.new("ParticleEmitter")
 	e.Color = ColorSequence.new(Color3.fromRGB(230, 250, 255))
 	e.LightEmission = 0.4
@@ -114,7 +119,7 @@ local function showcase(result: any)
 	local length = catchLength(item.weightKg) * RarityFx.sizeMultiplier(catch.rarity, item.mutation)
 	local big = rarity.order >= 4
 	local origin = lastBobber or (root.Position + root.CFrame.LookVector * 12)
-	origin = Vector3.new(origin.X, WATER_Y - 1, origin.Z)
+	origin = Vector3.new(origin.X, waterY() - 1, origin.Z)
 	local towardPlayer = (Vector3.new(root.Position.X, origin.Y, root.Position.Z) - origin)
 	local peak = origin + towardPlayer * 0.45 + Vector3.new(0, 5 + length * 0.5, 0)
 	local faceDir = if towardPlayer.Magnitude > 0.1 then towardPlayer.Unit else Vector3.zAxis
