@@ -177,9 +177,11 @@ function TutorialService.start()
 	local function onReady(player: Player, data: any)
 		-- Étape inconnue (étape retirée dans une mise à jour) : on reprend au début.
 		if data.tutorialStep ~= Tutorial.doneId and not stepIndex[data.tutorialStep] then
+			local target = Tutorial.movedSteps[data.tutorialStep]
 			DataService.update(player, "tutorialStep", function()
-				return Tutorial.steps[1].id
+				return if target and stepIndex[target] then target else Tutorial.steps[1].id
 			end)
+			data = DataService.get(player) or data
 		end
 		baselines[player] = snapshot(data)
 	end

@@ -25,6 +25,7 @@ local Pricing = require(Shared.Util.Pricing)
 local Aquarium = require(Shared.Util.Aquarium)
 local Odds = require(Shared.Util.Odds)
 local Streak = require(Shared.Util.Streak)
+local CastGauge = require(Shared.Util.CastGauge)
 local Remotes = require(Shared.Net.Remotes)
 
 local DataService = require(script.Parent.DataService)
@@ -71,6 +72,8 @@ type Session = {
 }
 
 local sessions: { [Player]: Session } = {}
+-- Début du maintien du lancer en jauge (heure serveur) : le serveur calcule lui-même la zone au relâché.
+local charging: { [Player]: { spot: BasePart, at: number } } = {}
 local lastCast: { [Player]: number } = {}
 local nextSessionId = 0
 local rng = Random.new()
@@ -239,8 +242,7 @@ local function rollMutation(goldenMultiplier: number): string?
 	return nil
 end
 
-local function onCast(player: Player, spot: BasePart)
-
+local function onCast(player: Player, spot: BasePart, held: number?)
 	local data = DataService.get(player)
 	if not data or sessions[player] then
 		return
@@ -268,6 +270,17 @@ local function onCast(player: Player, spot: BasePart)
 	local class = classOf(data)
 	local luck = rod.luck * (class.passive.luckMultiplier or 1) * ProductService.multiplier(player, "luck") * AbilityService.multiplier(player, "luckMultiplier") * CompanionService.multiplier(player, "luckMultiplier") * SirenService.multiplier(player, "luckMultiplier")
 	local lureSpeed = rod.lureSpeed
+
+	-- Lancer en jauge : zone atteinte au relâché (sans jauge, ex. prompt : zone « correct », ×1).
+	local zone = "correct"
+	if held then
+		zone = CastGauge.zone(CastGauge.position(math.min(held, FishingConfig.cast.maxHold), rod), rod)
+	end
+	-- Première prise : jamais d'échec, au moins « bien ».
+	if next(data.codex) == nil and zone == "correct" then
+		zone = "good"
+	end
+	luck *= CastGauge.multiplier(zone, rod)
 
 	-- Utilise un appât s'il en reste (le premier disponible dans l'ordre de la table).
 	for baitId, count in data.baits do
@@ -306,7 +319,7 @@ local function onCast(player: Player, spot: BasePart)
 	}
 	sessions[player] = session
 	setOccupant(spot, player)
-	send(player, "Waiting")
+	send(player, "Waiting", { zone = zone })
 
 	task.delay(delay, function()
 		if sessions[player] ~= session then
@@ -331,16 +344,19 @@ local function onCast(player: Player, spot: BasePart)
 			duration = FishingConfig.reelTimeout,
 			biteWindow = FishingConfig.biteWindow,
 			assisted = assisted,
-			reelPerSecond = cfg.reelPerSecond,
-			tensionRise = cfg.tensionRise / math.clamp(control, 0.5, 3),
-			tensionFall = cfg.tensionFall,
-			pullRise = cfg.pullRise,
-			pullSlip = cfg.pullSlip,
-			warnTime = cfg.warnTime,
-			pullDuration = { cfg.pullDuration.min, cfg.pullDuration.max },
-			calmDuration = { cfg.calmDuration.min / difficulty, cfg.calmDuration.max / difficulty },
-			startDistance = cfg.startDistance,
-			reactionGrace = cfg.reactionGrace,
+			-- Plus de contrôle (canne, classe, talents) = zone verte plus grande.
+			zoneSize = cfg.zoneSize * math.clamp(control, 0.5, 3),
+			zoneSpeed = cfg.zoneSpeed * difficulty,
+			pauseMin = cfg.pauseMin,
+			pauseMax = cfg.pauseMax,
+			cursorRise = cfg.cursorRise,
+			cursorFall = cfg.cursorFall,
+			fillRate = cfg.fillRate,
+			drainRate = cfg.drainRate,
+			startProgress = cfg.startProgress,
+			assistZoneFactor = cfg.assistZoneFactor,
+			assistDrainFactor = cfg.assistDrainFactor,
+			assistedZoneFactor = cfg.assistedZoneFactor,
 		}
 		session.bobber.Position -= Vector3.new(0, 0.4, 0)
 		send(player, "Bite", session.reelParams)
@@ -515,6 +531,12 @@ local function bindMerchant(counter: Instance)
 end
 
 -- Lancer depuis le bouton « Lancer » du client : le serveur vérifie le spot et la distance.
+local function onCastCharge(player: Player, spot: unknown)
+	if typeof(spot) == "Instance" and spot:IsA("BasePart") and CollectionService:HasTag(spot, "FishingSpot") then
+		charging[player] = { spot = spot, at = os.clock() }
+	end
+end
+
 local function onCastRequest(player: Player, spot: unknown)
 	if typeof(spot) ~= "Instance" or not spot:IsA("BasePart") or not CollectionService:HasTag(spot, "FishingSpot") then
 		return
@@ -524,7 +546,11 @@ local function onCastRequest(player: Player, spot: unknown)
 	if not root or (root.Position - spot.Position).Magnitude > FishingConfig.castButtonDistance + 4 then
 		return
 	end
-	onCast(player, spot)
+	-- Temps de maintien mesuré par le serveur (nil si pas de maintien : zone « correct »).
+	local charge = charging[player]
+	charging[player] = nil
+	local held = if charge and charge.spot == spot then os.clock() - charge.at else nil
+	onCast(player, spot, held)
 end
 
 function FishingService.start()
@@ -556,10 +582,12 @@ function FishingService.start()
 	CollectionService:GetInstanceAddedSignal("Merchant"):Connect(bindMerchant)
 
 	Remotes.event("ReelResult").OnServerEvent:Connect(onReelResult)
+	Remotes.event("CastCharge").OnServerEvent:Connect(onCastCharge)
 	Remotes.event("CastRequest").OnServerEvent:Connect(onCastRequest)
 
 	Players.PlayerRemoving:Connect(function(player)
 		endSession(player)
+		charging[player] = nil
 		lastCast[player] = nil
 		streaks[player] = nil
 	end)

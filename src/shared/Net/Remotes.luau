@@ -12,7 +12,8 @@ local EVENTS = {
 	"Announce", -- serveur -> clients : (message: string, color: Color3?)
 	"FishingState", -- serveur -> client : (state: "Waiting" | "Bite" | "Result" | "Escaped" | "Message", payload: any?)
 	"ReelResult", -- client -> serveur : (success: boolean) à la fin du combat
-	"CastRequest", -- client -> serveur : (spot: BasePart) lancer depuis le bouton « Lancer » (le serveur vérifie le tag et la distance)
+	"CastCharge", -- client -> serveur : (spot: BasePart) début du maintien du lancer en jauge (le serveur note l'heure)
+	"CastRequest", -- client -> serveur : (spot: BasePart) relâche = lancer ; le serveur calcule la zone d'après le temps de maintien (CastCharge)
 	"StreakChanged", -- serveur -> client : (count: number, multiplier: number, broke: boolean) série de prises
 	"OpenKitchen", -- serveur -> client : () le joueur a utilisé le plan de travail
 	"SirenEvent", -- serveur -> client : (kind: "Offer", payload: { ids: { string }, timeout: number })

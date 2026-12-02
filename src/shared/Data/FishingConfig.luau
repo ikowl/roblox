@@ -29,21 +29,35 @@ local FishingConfig = {
 	-- Une ligne cassée ou un poisson perdu remet la série à zéro (la série n'est pas sauvegardée).
 	streak = { perCatch = 0.02, cap = 1.5 },
 
-	-- Combat « maintenir pour ramener, relâcher quand le poisson tire ».
-	-- Ramener : la distance monte (0 = loin, 1 = au bord). Maintenir fait monter la tension ;
-	-- elle redescend quand on relâche. Tension pleine = la ligne casse.
+	-- Combat « garde le curseur dans la zone verte » (voir UI/ReelMinigame.luau).
+	-- Une barre verticale : maintenir fait monter le curseur, relâcher le fait descendre.
+	-- Dans la zone verte, la prise se remplit ; en dehors, elle se vide lentement. Prise pleine = gagné.
+	-- Positions de 0 (bas) à 1 (haut). Pas de casse, pas de tir à éviter.
 	fight = {
-		reelPerSecond = 0.2, -- distance gagnée par seconde en maintenant (5 s sans tirs)
-		tensionRise = 0.22, -- tension gagnée par seconde en maintenant, hors tir (divisée par control)
-		tensionFall = 0.7, -- tension perdue par seconde en relâchant
-		pullRise = 1.2, -- tension gagnée par seconde en maintenant pendant un tir
-		pullSlip = 0.06, -- distance perdue par seconde pendant un tir (même en relâchant)
-		warnTime = 0.5, -- avertissement avant un tir (la ligne rougit)
-		pullDuration = { min = 0.8, max = 1.3 },
-		calmDuration = { min = 1.3, max = 2.4 }, -- divisée par la difficulté
-		startDistance = 0.1,
-		-- Grâce après le début d'un tir : relâcher dans ce délai ne coûte rien.
-		reactionGrace = 0.25,
+		zoneSize = 0.3, -- taille de la zone verte (multipliée par le contrôle de la canne)
+		zoneSpeed = 0.2, -- déplacement du poisson par seconde (multiplié par la difficulté)
+		pauseMin = 0.3, -- pause de la zone entre deux déplacements
+		pauseMax = 0.9,
+		cursorRise = 0.9, -- montée du curseur par seconde en maintenant
+		cursorFall = 0.8, -- descente du curseur par seconde en relâchant
+		fillRate = 0.22, -- prise gagnée par seconde dans la zone (4 à 5 s pour un combat parfait)
+		drainRate = 0.12, -- prise perdue par seconde hors zone
+		startProgress = 0.3,
+		-- Aide optionnelle (réglage « Aide » du joueur) : zone plus large, la prise se vide moins.
+		assistZoneFactor = 1.35,
+		assistDrainFactor = 0.4,
+		-- Première prise : zone très large et rien ne se vide.
+		assistedZoneFactor = 1.6,
+	},
+
+	-- Lancer en jauge : maintenir fait osciller la jauge (0..1), relâcher lance.
+	-- Zone parfaite centrée sur `center` ; sa largeur, la vitesse et le bonus viennent de la canne (Rods.luau).
+	-- Le multiplicateur de chance s'applique à la prise (jamais en dessous de `correct` : aucun échec possible).
+	cast = {
+		center = 0.92, -- zone parfaite tout en haut de la barre (jauge verticale)
+		goodExtra = 0.12, -- largeur ajoutée de chaque côté de la zone parfaite pour la zone « bien »
+		maxHold = 6, -- au-delà, le lancer part tout seul
+		multipliers = { perfect = 1.5, good = 1.2, correct = 1 },
 	},
 
 	-- Révélation d'une prise rare : à partir de « 1 chance sur N ».

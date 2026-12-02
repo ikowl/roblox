@@ -9,7 +9,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `DataChanged` | serveur → client | `(key, value)` |
 | `Announce` | serveur → tous | `(message, color?)` |
 | `GetData` | client → serveur | `() -> PlayerData` |
-| `FishingState` | serveur → client | `(state, payload?)` : `Waiting`, `Bite` (réglages du combat : `biteWindow`, `assisted`, `reelPerSecond`, `tensionRise`, `pullRise`, `calmDuration`…), `Result` (`{item, isNew, isRecord, xp}`), `Escaped`, `Message` (texte) |
+| `FishingState` | serveur → client | `(state, payload?)` : `Waiting` (`{zone: "perfect"|"good"|"correct"}`), `Bite` (réglages du combat : `biteWindow`, `assisted`, `zoneSize`, `zoneSpeed`, `cursorRise`, `cursorFall`, `fillRate`, `drainRate`, `reelPerSecond`, `tensionRise`, `pullRise`, `calmDuration`…), `Result` (`{item, isNew, isRecord, xp}`), `Escaped`, `Message` (texte) |
 | `NpcTalk` | serveur → client | `(npcId)` : le joueur a utilisé « Parler » sur un PNJ |
 | `ShopBuy` | client → serveur | `(kind: "Rod" \| "Bait", id, amount?) -> (ok, message)` ; lots d'appâts : `ShopConfig.baitPacks` |
 | `EquipRod` | client → serveur | `(rodId) -> (ok, message)` |
@@ -25,7 +25,8 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `ToggleService` | client → serveur | `() -> (state, message)` ; ouvre ou ferme le service |
 | `ServeCustomer` | client → serveur | `(customerId) -> (ok, message, {pay, tip}?)` |
 | `ReelResult` | client → serveur | `(success: boolean)` ; refusé si moins de `minReelSeconds` après la touche ou après `biteWindow + reelTimeout` |
-| `CastRequest` | client → serveur | `(spot: BasePart)` : lancer depuis le bouton « Lancer » ; le serveur vérifie le tag `FishingSpot` et la distance (`castButtonDistance`) |
+| `CastCharge` | client → serveur | `(spot: BasePart)` : début du maintien du lancer en jauge ; le serveur note l'heure |
+| `CastRequest` | client → serveur | `(spot: BasePart)` : relâche du bouton « Lancer » ; le serveur calcule la zone (`Util/CastGauge`) d'après le temps de maintien et applique le multiplicateur de chance ; le serveur vérifie le tag `FishingSpot` et la distance (`castButtonDistance`) |
 
 ## DataService (serveur)
 
@@ -171,3 +172,5 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 - Série : `Util/Streak.multiplier(count)`, réglages `FishingConfig.streak = { perCatch, cap }`. Le serveur compte la série par joueur (en mémoire), remet à zéro quand le combat échoue, et applique le multiplicateur à la **vente** du poisson (`FishingService.sellAll`). `FishingService.streak(player) -> number`. Événement `StreakChanged(count, multiplier, broke)` (serveur → client), affiché par `UI/StreakBar.luau`.
 - Classements : `LeaderboardService.recordCatch(player, weightKg)` ; panneaux `Worlds/Leaderboards.build(parent, placements)` posés sur la place par `Island` (tag `LeaderboardBoard`, attribut `BoardId` : `Catches`, `Heaviest`, `Playtime`). Chiffres de la session du serveur, non sauvegardés. Le niveau s'affiche au-dessus des joueurs (`LevelTag`).
 - `CombatGauge` est branchée sur `onFrame` dans `FishingController`.
+
+- `Util/CastGauge` : `position(held, rod)`, `zone(position, rod)`, `multiplier(zone, rod)` ; chiffres dans `FishingConfig.cast` et `Rods` (`castWidth`, `castSpeed`, `castBonus`).

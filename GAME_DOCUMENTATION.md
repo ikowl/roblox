@@ -26,7 +26,7 @@ Points d'entrée : `src/server/init.server.luau`, `src/client/init.client.luau`.
 | Système | Serveur | Client | Données |
 | --- | --- | --- | --- |
 | Sauvegarde | `DataService` (ProfileStore, seul point d'écriture : `update`) | `DataController` | `PlayerTemplate` |
-| Pêche | `FishingService` | `FishingController`, `UI/ReelMinigame`, `CombatGauge` | `Catches`, `Rarities`, `Rods`, `Baits`, `FishingConfig`, `Worlds`, `Mutations` |
+| Pêche | `FishingService` | `FishingController` (jauge de lancer), `UI/ReelMinigame`, `CombatGauge`, `Util/CastGauge` | `Catches`, `Rarities`, `Rods`, `Baits`, `FishingConfig`, `Worlds`, `Mutations` |
 | Cuisine | `CookingService` | `KitchenController`, `UI/KitchenPanel`, `CookingMinigame` | `Recipes`, `Ingredients`, `CookingConfig` |
 | Restaurant | `RestaurantService`, `PlotService` | `RestaurantController`, `UI/ServiceHud` | `RestaurantConfig`, `Customers`, `Plots` |
 | Classes et talents | `AbilityService` | `AbilityController`, `UI/AbilityGauge` | `Classes` |
