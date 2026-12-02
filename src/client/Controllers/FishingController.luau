@@ -8,7 +8,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local HapticService = game:GetService("HapticService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Net.Remotes)
@@ -23,7 +22,6 @@ local Hud = require(Client.UI.Hud)
 local Kit = require(Client.UI.Kit)
 local Menus = require(Client.UI.Menus)
 local ReelMinigame = require(Client.UI.ReelMinigame)
-local CombatGauge = require(Client.UI.CombatGauge)
 local StreakBar = require(Client.UI.StreakBar)
 local DataController = require(script.Parent.DataController)
 local RodPose = require(script.Parent.RodPose)
@@ -32,7 +30,7 @@ local FishingController = {}
 
 local player = Players.LocalPlayer
 local active = false -- vrai de « Waiting » à « Result » / « Escaped »
-local assistOn = false -- réglage « Aide » : remontée automatique lente (aucun effet sur la chance)
+local assistOn = false -- réglage « Aide » : zone verte plus large, prise qui se vide moins (aucun effet sur la chance)
 
 local ZONE_TEXT = { perfect = "Lancer parfait !", good = "Beau lancer !", correct = "Lancer" }
 
@@ -112,34 +110,57 @@ local function buildCastButton(gui: ScreenGui)
 	-- de maintien et calcule la zone (la jauge ici n'est qu'un affichage).
 	local gaugeFrame = Kit.frame(gui, {
 		Name = "CastGauge",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -150),
-		Size = UDim2.fromOffset(280, 26),
-		BackgroundColor3 = Kit.colors.night,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 170, 0.45, 0),
+		Size = UDim2.fromOffset(64, 300),
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 100,
 		Visible = false,
 	})
-	Kit.corner(gaugeFrame, 13)
-	Kit.stroke(gaugeFrame, Color3.new(1, 1, 1), 2, 0.2)
-	local goodZone = Kit.frame(gaugeFrame, { BackgroundColor3 = Kit.colors.gold, ZIndex = 101, BorderSizePixel = 0 })
-	local perfectZone = Kit.frame(gaugeFrame, { BackgroundColor3 = Kit.colors.good, ZIndex = 102, BorderSizePixel = 0 })
-	local marker = Kit.frame(gaugeFrame, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.new(0, 6, 1, 8),
+	Kit.corner(gaugeFrame, 28)
+	Kit.stroke(gaugeFrame, Color3.fromRGB(10, 15, 25), 6, 0)
+	-- Dégradé rouge (bas) -> vert (haut) : plus c'est haut, meilleur est le lancer.
+	Kit.gradient(gaugeFrame, Color3.fromRGB(90, 230, 80), Color3.fromRGB(235, 70, 60))
+	-- Repère de la zone parfaite (tout en haut) : bande claire cerclée de blanc.
+	local perfectZone = Kit.frame(gaugeFrame, {
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		ZIndex = 103,
+		BackgroundTransparency = 0.6,
+		ZIndex = 101,
 		BorderSizePixel = 0,
 	})
+	Kit.corner(perfectZone, 20)
+	Kit.stroke(perfectZone, Color3.new(1, 1, 1), 3, 0)
+	local marker = Kit.frame(gaugeFrame, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.new(1, 24, 0, 16),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 103,
+	})
+	Kit.corner(marker, 8)
+	Kit.stroke(marker, Color3.fromRGB(10, 15, 25), 3, 0)
+	local multLabel = Kit.text(gaugeFrame, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(1, 24, 0.5, 0),
+		Size = UDim2.fromOffset(90, 40),
+		Text = "",
+		TextSize = 30,
+		Font = Kit.fonts.title,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextStrokeTransparency = 0,
+		TextWrapped = false,
+		ZIndex = 104,
+	})
 	local gaugeHint = Kit.text(gaugeFrame, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0, -4),
-		Size = UDim2.new(1, 0, 0, 22),
-		Text = "Relâche dans la zone verte !",
-		TextSize = 16,
-		Font = Kit.fonts.bold,
-		TextColor3 = Kit.colors.sand,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, 10),
+		Size = UDim2.fromOffset(300, 34),
+		Text = "Relâche tout en haut pour lancer !",
+		TextSize = 22,
+		Font = Kit.fonts.title,
+		TextColor3 = Color3.new(1, 1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		TextStrokeTransparency = 0.3,
+		TextStrokeTransparency = 0,
 		TextWrapped = false,
 		ZIndex = 104,
 	})
@@ -162,11 +183,10 @@ local function buildCastButton(gui: ScreenGui)
 		local data = DataController.get()
 		local rod = Lookup.Rods[(data and data.equippedRodId) or "Starter"] or Lookup.Rods.Starter
 		local cfg = FishingConfig.cast
-		local half = rod.castWidth / 2
-		perfectZone.Position = UDim2.fromScale(cfg.center - half, 0)
-		perfectZone.Size = UDim2.fromScale(rod.castWidth, 1)
-		goodZone.Position = UDim2.fromScale(cfg.center - half - cfg.goodExtra, 0)
-		goodZone.Size = UDim2.fromScale(rod.castWidth + 2 * cfg.goodExtra, 1)
+		-- Position 0 = bas, 1 = haut de la barre ; la zone parfaite est centrée sur cfg.center.
+		local top = math.min(1, cfg.center + rod.castWidth / 2)
+		perfectZone.Position = UDim2.fromScale(0, 1 - top)
+		perfectZone.Size = UDim2.fromScale(1, top - (cfg.center - rod.castWidth / 2))
 		charging = spot
 		gaugeFrame.Visible = true
 		Remotes.event("CastCharge"):FireServer(spot)
@@ -178,7 +198,11 @@ local function buildCastButton(gui: ScreenGui)
 					stopCharge(true)
 					break
 				end
-				marker.Position = UDim2.fromScale(CastGauge.position(held, rod), 0.5)
+				local position = CastGauge.position(held, rod)
+				marker.Position = UDim2.fromScale(0.5, 1 - position)
+				local mult = CastGauge.multiplier(CastGauge.zone(position, rod), rod)
+				multLabel.Text = if mult > 1.001 then `x{string.format("%.1f", mult)}` else ""
+				multLabel.Position = UDim2.new(1, 24, 1 - position, 0)
 				task.wait()
 			end
 		end)
@@ -197,7 +221,7 @@ local function buildCastButton(gui: ScreenGui)
 	button.TextSize = 18
 	button.TextWrapped = true
 
-	-- Réglage « Aide » : remontée automatique lente (jeunes joueurs, mobile).
+	-- Réglage « Aide » : zone verte plus large (jeunes joueurs, mobile).
 	local assistButton = Kit.button(gui, {
 		Name = "AssistToggle",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -266,9 +290,6 @@ function FishingController.start()
 		onHook = function()
 			Sounds.play("Hook")
 		end,
-		onWarn = function()
-			Sounds.play("PullWarn")
-		end,
 		onTension = function(tension: number, holding: boolean)
 			RodPose.fight(tension)
 			if holding and os.clock() - lastClick > 0.22 then
@@ -277,11 +298,8 @@ function FishingController.start()
 			end
 		end,
 		onEnd = function(result: string)
-			if result == "snap" then
-				Sounds.play("Snap")
-				Hud.setStatus("La ligne a cassé ! Relâche quand le poisson tire.", 3)
-			elseif result == "lost" then
-				Hud.setStatus("Le poisson s'est décroché...", 2.5)
+			if result == "lost" then
+				Hud.setStatus("Le poisson s'est échappé... réessaie !", 2.5)
 			elseif result == "late" then
 				Hud.setStatus("Trop lent : il est reparti. Appuie dès que ça mord !", 3)
 			end
@@ -297,24 +315,14 @@ function FishingController.start()
 			end
 			RodPose.cast()
 			faceBobber()
-			Hud.setStatus("Attends que ça morde...")
+			local zoneText = if type(payload) == "table" then ZONE_TEXT[payload.zone] else nil
+			Hud.setStatus(if zoneText and zoneText ~= "Lancer" then `{zoneText} Attends que ça morde...` else "Attends que ça morde...")
 		elseif state == "Bite" then
 			RodPose.bite()
 			showBang()
 			Hud.setStatus("", 0)
-			-- Jauge verticale : habille la distance et la tension du combat. Elle apparaît à la première image du combat.
-			local gauge: CombatGauge.Gauge? = nil
-			callbacks.onFrame = function(distance: number, tension: number, phase: string)
-				if not gauge then
-					gauge = CombatGauge.create(gui, "Poisson mystère")
-				end
-				(gauge :: CombatGauge.Gauge).update(distance, tension, phase)
-			end
+			payload.assistOn = assistOn
 			local success = ReelMinigame.run(gui, payload, callbacks)
-			callbacks.onFrame = nil
-			if gauge then
-				(gauge :: CombatGauge.Gauge).destroy()
-			end
 			Remotes.event("ReelResult"):FireServer(success)
 			if success then
 				RodPose.retrieve()

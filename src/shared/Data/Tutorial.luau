@@ -48,8 +48,8 @@ local Tutorial = {
 			target = "tag:FishingSpot",
 			lines = {
 				"Va au bout du ponton, près d'un cercle bleu.",
-				"Maintiens le gros bouton LANCER, puis relâche dans la zone verte. Pas de panique : tu ne peux pas rater !",
-				"Quand le « ! » apparaît, appuie vite, puis maintiens pour ramener. Relâche quand il tire.",
+				"Maintiens le gros bouton LANCER et relâche quand la barre blanche est tout en haut. Pas de panique : tu ne peux pas rater !",
+				"Quand le « ! » apparaît, appuie vite, puis maintiens ou relâche pour garder le curseur dans la zone verte.",
 			},
 		},
 		{

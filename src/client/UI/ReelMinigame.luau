@@ -1,17 +1,16 @@
 --!strict
--- Ferrage et combat, en un seul bouton (clic, toucher, espace, A ou le gros bouton à l'écran).
+-- Ferrage et combat, en un seul geste : clic, toucher, espace, A ou le gros bouton à l'écran.
 --
 -- 1. Touche : « Ça mord ! » et le bouton devient « RAMENER ! » pendant `biteWindow` secondes.
--- 2. Combat : maintenir = ramener le poisson (la distance monte, la tension aussi).
---    Quand le poisson tire (la jauge rougit, « RELÂCHE ! »), relâcher fait baisser la tension ;
---    maintenir la fait grimper : tension pleine = « glissade » (distance perdue, tension ramenée),
---    et la ligne ne casse qu'après plusieurs glissades. Distance pleine = prise.
---    Aide (params.assistOn) : remontée automatique lente et tension plus douce.
---    Première prise (`assisted`) : le poisson ne tire pas.
+-- 2. Combat : une barre verticale avec une zone verte qui bouge (le poisson).
+--    Maintenir fait monter le curseur, relâcher le fait descendre : garde-le dans le vert.
+--    Dans le vert, la prise se remplit ; hors du vert, elle se vide lentement. Prise pleine = gagné.
+--    Aucune règle cachée : pas de tir à éviter, pas de casse. Première prise (`assisted`) : zone très large, rien ne se vide.
 --
 -- ReelMinigame.run(gui, params, callbacks?) -> boolean   (bloque jusqu'à la fin)
--- callbacks (tous facultatifs, pour les sons et la canne) : onHook(), onWarn(), onPull(), onCalm(),
--- onSlip(slips, maxSlips) quand la tension est pleine, onTension(tension: number, holding: boolean) à chaque image, onEnd(result: "caught" | "snap" | "lost" | "late").
+-- callbacks (tous facultatifs, pour les sons et la canne) : onHook(),
+-- onTension(tension: number, holding: boolean) à chaque image (0,3 dans le vert, 0,8 en dehors, pour la pose de la canne),
+-- onFrame(progress: number, inZone: boolean) à chaque image, onEnd(result: "caught" | "lost" | "late").
 
 local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
@@ -25,71 +24,89 @@ local ReelMinigame = {}
 
 export type Callbacks = {
 	onHook: (() -> ())?,
-	onWarn: (() -> ())?,
-	onPull: (() -> ())?,
-	onCalm: (() -> ())?,
 	onTension: ((tension: number, holding: boolean) -> ())?,
-	-- À chaque image : distance 0..1 (1 = pris), tension 0..1, phase "calm" | "warn" | "pull". Pour un affichage alternatif (jauge verticale).
-	onFrame: ((distance: number, tension: number, phase: string) -> ())?,
-	onSlip: ((slips: number, maxSlips: number) -> ())?,
+	onFrame: ((progress: number, inZone: boolean) -> ())?,
 	onEnd: ((result: string) -> ())?,
 }
 
-local function lerpColor(t: number): Color3
-	if t < 0.5 then
-		return c.good:Lerp(c.gold, t * 2)
-	end
-	return c.gold:Lerp(c.bad, (t - 0.5) * 2)
-end
+local BAR_HEIGHT = 300
 
 function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: Callbacks?): boolean
 	local cb: Callbacks = callbacks or {}
 	local rng = Random.new()
 
-	-- Panneau du bas : indication, distance, tension.
-	local root = Kit.frame(gui, {
-		Name = "ReelMinigame",
+	-- Indication au-dessus de la barre.
+	local hint = Kit.text(gui, {
+		Name = "ReelHint",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -200),
-		Size = UDim2.new(0.5, 0, 0, 110),
-		BackgroundTransparency = 1,
-	})
-	Kit.new("UISizeConstraint", { MinSize = Vector2.new(260, 0), MaxSize = Vector2.new(560, 200), Parent = root })
-
-	local hint = Kit.text(root, {
-		Name = "Hint",
-		Size = UDim2.new(1, 0, 0, 40),
+		Size = UDim2.fromOffset(420, 40),
 		Font = Kit.fonts.title,
 		TextSize = 30,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextStrokeTransparency = 0.3,
 		Text = "Ça mord !",
 		TextColor3 = c.gold,
+		ZIndex = 10,
 	})
 	local hintScale = Kit.new("UIScale", { Parent = hint }) :: UIScale
 
-	local barsHolder = Kit.frame(root, {
-		Name = "Bars",
-		Position = UDim2.fromOffset(0, 46),
-		Size = UDim2.new(1, 0, 0, 60),
+	-- Barre verticale (cachée tant que la touche n'est pas ferrée).
+	local barRoot = Kit.frame(gui, {
+		Name = "ReelBar",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 170, 0.45, 0),
+		Size = UDim2.fromOffset(120, BAR_HEIGHT),
 		BackgroundTransparency = 1,
+		ZIndex = 10,
 		Visible = false,
 	})
-	Kit.text(barsHolder, { Size = UDim2.fromOffset(70, 22), Text = "Distance", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.sand })
-	local distTrack, _ = Kit.bar(barsHolder, {
-		Position = UDim2.fromOffset(74, 3),
-		Size = UDim2.new(1, -74, 0, 16),
-	}, c.foam)
-	local distFill = distTrack:FindFirstChild("Fill") :: Frame
-	Kit.text(barsHolder, { Position = UDim2.fromOffset(0, 32), Size = UDim2.fromOffset(70, 22), Text = "Tension", TextSize = 14, Font = Kit.fonts.bold, TextColor3 = c.sand })
-	local tensionTrack, _ = Kit.bar(barsHolder, {
-		Position = UDim2.fromOffset(74, 35),
-		Size = UDim2.new(1, -74, 0, 16),
-	}, c.good)
-	local tensionFill = tensionTrack:FindFirstChild("Fill") :: Frame
-	local tensionStroke = Kit.stroke(tensionTrack, c.bad, 0, 1)
+	local track = Kit.frame(barRoot, {
+		Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.new(0, 60, 1, 0),
+		BackgroundColor3 = Color3.fromRGB(30, 60, 90),
+		ZIndex = 10,
+	})
+	Kit.corner(track, 24)
+	Kit.stroke(track, Color3.fromRGB(10, 15, 25), 5, 0)
+	track.ClipsDescendants = true
+	local zone = Kit.frame(track, {
+		Size = UDim2.fromScale(1, 0.3),
+		BackgroundColor3 = c.good,
+		BorderSizePixel = 0,
+		ZIndex = 11,
+	})
+	Kit.gradient(zone, Color3.fromRGB(150, 255, 110), Color3.fromRGB(40, 190, 70))
+	local zoneStroke = Kit.stroke(zone, Color3.new(1, 1, 1), 3, 0.1)
+	local cursor = Kit.frame(barRoot, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Size = UDim2.fromOffset(78, 16),
+		Position = UDim2.fromScale(0, 0.9),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 13,
+	})
+	Kit.corner(cursor, 8)
+	Kit.stroke(cursor, Color3.fromRGB(10, 15, 25), 3, 0)
+	-- Prise : barre fine à droite, se remplit de bas en haut.
+	local catchTrack = Kit.frame(barRoot, {
+		Position = UDim2.fromOffset(88, 20),
+		Size = UDim2.new(0, 18, 1, -40),
+		BackgroundColor3 = Color3.fromRGB(30, 60, 90),
+		ZIndex = 10,
+	})
+	Kit.corner(catchTrack, 9)
+	Kit.stroke(catchTrack, Color3.fromRGB(10, 15, 25), 3, 0)
+	catchTrack.ClipsDescendants = true
+	local catchFill = Kit.frame(catchTrack, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 0.3),
+		BackgroundColor3 = c.gold,
+		BorderSizePixel = 0,
+		ZIndex = 11,
+	})
 
-	-- Gros bouton, en bas à droite : tenu pour ramener.
+	-- Gros bouton : tenu pour faire monter le curseur.
 	local button = Kit.button(gui, {
 		Name = "ReelButton",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -175,7 +192,8 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 		ContextActionService:UnbindAction("ReelHold")
 		pulse:Cancel()
 		button:Destroy()
-		root:Destroy()
+		hint:Destroy()
+		barRoot:Destroy()
 		if cb.onEnd then
 			cb.onEnd(result)
 		end
@@ -186,14 +204,13 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 		return false
 	end
 
-	-- Phase 2 : combat.
+	-- Phase 2 : garder le curseur dans la zone verte.
 	pulse:Cancel()
 	button.Size = UDim2.fromOffset(120, 120)
 	button.Text = "MAINTIENS"
 	button.TextSize = 18
-	-- Avec une jauge verticale branchée (onFrame), les barres horizontales sont masquées.
-	barsHolder.Visible = cb.onFrame == nil
-	hint.Text = "Maintiens pour ramener"
+	barRoot.Visible = true
+	hint.Text = "Reste dans le vert !"
 	hint.TextColor3 = c.sand
 	pop()
 	if cb.onHook then
@@ -201,122 +218,72 @@ function ReelMinigame.run(gui: ScreenGui, params: { [string]: any }, callbacks: 
 	end
 
 	local assisted: boolean = params.assisted == true
-	local distance: number = params.startDistance or 0.1
-	local tension = 0
-	local phase = "calm"
-	local phaseLeft: number = rng:NextNumber(params.calmDuration[1], params.calmDuration[2])
-	local sincePull = 0
-	local slips = 0
 	local assistOn: boolean = params.assistOn == true
+	local size: number = math.clamp(params.zoneSize * (if assisted then params.assistedZoneFactor elseif assistOn then params.assistZoneFactor else 1), 0.1, 0.8)
+	local zoneSpeed: number = params.zoneSpeed * (if assisted then 0.6 else 1)
+	local drain: number = if assisted then 0 else params.drainRate * (if assistOn then params.assistDrainFactor else 1)
+	zone.Size = UDim2.fromScale(1, size)
+
+	local cursorPos = 0.15 -- 0 = bas, 1 = haut
+	local cursorVel = 0
+	local zoneCenter = 0.5
+	local zoneTarget = rng:NextNumber(size / 2, 1 - size / 2)
+	local zonePause = 0
+	local progress: number = params.startProgress
 	local elapsed = 0
 	local result: string? = nil
 
-	local function setPhase(name: string)
-		phase = name
-		if name == "calm" then
-			phaseLeft = rng:NextNumber(params.calmDuration[1], params.calmDuration[2])
-			hint.Text = "Maintiens pour ramener"
-			hint.TextColor3 = c.sand
-			button.BackgroundColor3 = c.coral
-			if cb.onCalm then
-				cb.onCalm()
-			end
-		elseif name == "warn" then
-			phaseLeft = params.warnTime
-			hint.Text = "Il va tirer !"
-			hint.TextColor3 = c.gold
-			pop()
-			if cb.onWarn then
-				cb.onWarn()
-			end
-		else
-			phaseLeft = rng:NextNumber(params.pullDuration[1], params.pullDuration[2])
-			sincePull = 0
-			hint.Text = "RELÂCHE !"
-			hint.TextColor3 = c.bad
-			button.BackgroundColor3 = c.bad
-			pop()
-			if cb.onPull then
-				cb.onPull()
-			end
-		end
-	end
+	zone.Position = UDim2.fromScale(0, 1 - (zoneCenter + size / 2))
 
 	local conn = RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
-		phaseLeft -= dt
-		if phase == "pull" then
-			sincePull += dt
-		end
-		if phaseLeft <= 0 then
-			if phase == "calm" and not assisted then
-				setPhase("warn")
-			elseif phase == "warn" then
-				setPhase("pull")
-			elseif phase == "pull" then
-				setPhase("calm")
-			else
-				phaseLeft = 1
-			end
-		end
 
-		if holding then
-			if phase == "pull" then
-				distance -= params.pullSlip * dt
-				if sincePull > params.reactionGrace then
-					tension += params.pullRise * dt
-				else
-					tension += params.tensionRise * dt
-				end
-			else
-				distance += params.reelPerSecond * dt
-				tension += params.tensionRise * dt * (if assisted then 0.3 elseif assistOn then params.assistTensionFactor else 1)
-			end
+		-- Le poisson : la zone glisse vers une cible, fait une pause, repart.
+		if zonePause > 0 then
+			zonePause -= dt
 		else
-			tension -= params.tensionFall * dt
-			if phase == "pull" then
-				distance -= params.pullSlip * dt
-			elseif assistOn then
-				distance += params.assistAutoReel * dt
+			local diff = zoneTarget - zoneCenter
+			local step = zoneSpeed * dt
+			if math.abs(diff) <= step then
+				zoneCenter = zoneTarget
+				zoneTarget = rng:NextNumber(size / 2, 1 - size / 2)
+				zonePause = rng:NextNumber(params.pauseMin, params.pauseMax)
+			else
+				zoneCenter += math.sign(diff) * step
 			end
 		end
-		if assisted then
-			tension = math.min(tension, 0.8)
-		end
-		tension = math.clamp(tension, 0, 1.05)
-		distance = math.clamp(distance, 0, 1)
 
-		distFill.Size = UDim2.new(distance, 0, 1, 0)
-		tensionFill.Size = UDim2.new(math.min(tension, 1), 0, 1, 0)
-		tensionFill.BackgroundColor3 = lerpColor(tension)
-		-- Pendant un tir, le contour de la jauge clignote.
-		tensionStroke.Thickness = if phase == "pull" then 3 else 0
-		tensionStroke.Transparency = if phase == "pull" then 0.5 + 0.5 * math.sin(elapsed * 20) else 1
+		-- Le curseur : monte en maintenant, descend en relâchant (avec un peu d'inertie).
+		local targetVel = if holding then params.cursorRise else -params.cursorFall
+		cursorVel += (targetVel - cursorVel) * math.min(1, 10 * dt)
+		cursorPos = math.clamp(cursorPos + cursorVel * dt, 0, 1)
+
+		local inZone = math.abs(cursorPos - zoneCenter) <= size / 2
+		if inZone then
+			progress += params.fillRate * dt
+		else
+			progress -= drain * dt
+		end
+		progress = math.clamp(progress, 0, 1)
+
+		zone.Position = UDim2.fromScale(0, 1 - (zoneCenter + size / 2))
+		cursor.Position = UDim2.fromScale(0, 1 - cursorPos)
+		catchFill.Size = UDim2.fromScale(1, progress)
+		catchFill.BackgroundColor3 = c.gold:Lerp(c.good, progress)
+		zoneStroke.Thickness = if inZone then 5 else 3
+		hint.Text = if inZone then "Parfait, continue !" else (if cursorPos < zoneCenter then "Maintiens pour monter" else "Relâche pour descendre")
+		hint.TextColor3 = if inZone then c.good else c.sand
+
 		if cb.onTension then
-			cb.onTension(tension, holding)
+			cb.onTension(if inZone then 0.3 else 0.8, holding)
 		end
 		if cb.onFrame then
-			cb.onFrame(distance, math.min(tension, 1), phase)
+			cb.onFrame(progress, inZone)
 		end
 
-		if tension >= 1 and distance < 1 then
-			-- Pas de casse brutale : le poisson gagne du terrain, la tension retombe.
-			slips += 1
-			if slips >= params.maxSlips then
-				result = "snap"
-			else
-				distance = math.max(0, distance - params.slipDistance)
-				tension = params.slipTension
-				if cb.onSlip then
-					cb.onSlip(slips, params.maxSlips)
-				end
-			end
-		end
-		if result ~= nil then
-			-- déjà décidé (casse)
-		elseif distance >= 1 then
+		if progress >= 1 then
 			result = "caught"
-		elseif distance <= 0 or elapsed >= params.duration then
+		elseif elapsed >= params.duration or (progress <= 0 and elapsed > 2) then
 			result = "lost"
 		end
 	end)

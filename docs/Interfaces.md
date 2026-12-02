@@ -9,7 +9,7 @@ Chaque agent ne touche que ses dossiers. Il utilise le code des autres **seuleme
 | `DataChanged` | serveur → client | `(key, value)` |
 | `Announce` | serveur → tous | `(message, color?)` |
 | `GetData` | client → serveur | `() -> PlayerData` |
-| `FishingState` | serveur → client | `(state, payload?)` : `Waiting` (`{zone: "perfect"|"good"|"correct"}`), `Bite` (réglages du combat : `biteWindow`, `assisted`, `maxSlips`, `slipDistance`, `slipTension`, `assistAutoReel`, `reelPerSecond`, `tensionRise`, `pullRise`, `calmDuration`…), `Result` (`{item, isNew, isRecord, xp}`), `Escaped`, `Message` (texte) |
+| `FishingState` | serveur → client | `(state, payload?)` : `Waiting` (`{zone: "perfect"|"good"|"correct"}`), `Bite` (réglages du combat : `biteWindow`, `assisted`, `zoneSize`, `zoneSpeed`, `cursorRise`, `cursorFall`, `fillRate`, `drainRate`, `reelPerSecond`, `tensionRise`, `pullRise`, `calmDuration`…), `Result` (`{item, isNew, isRecord, xp}`), `Escaped`, `Message` (texte) |
 | `NpcTalk` | serveur → client | `(npcId)` : le joueur a utilisé « Parler » sur un PNJ |
 | `ShopBuy` | client → serveur | `(kind: "Rod" \| "Bait", id, amount?) -> (ok, message)` ; lots d'appâts : `ShopConfig.baitPacks` |
 | `EquipRod` | client → serveur | `(rodId) -> (ok, message)` |
