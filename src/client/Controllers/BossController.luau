@@ -5,6 +5,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -12,6 +13,9 @@ local Remotes = require(Shared.Net.Remotes)
 local BossConfig = require(Shared.Data.BossConfig)
 local Lookup = require(Shared.Data.Lookup)
 local Sounds = require(Shared.Art.Sounds)
+local FishArt = require(Shared.Art.FishArt)
+local FishAnim = require(Shared.Art.FishAnim)
+local VoxelModel = require(Shared.Art.VoxelModel)
 
 local Client = script.Parent.Parent
 local BossDuel = require(Client.UI.BossDuel)
@@ -37,6 +41,56 @@ local function bossOf(spot: BasePart): any?
 	return nil
 end
 
+-- Le Vieux Brochet dans l'eau, près du bouchon : silhouette sombre quand on peut le défier,
+-- en couleurs pendant le duel, et il bondit au coup spécial.
+type Pike = { spot: BasePart, model: Model, conn: RBXScriptConnection, leapAt: number? }
+local pike: Pike? = nil
+
+local function clearPike()
+	if pike then
+		pike.conn:Disconnect()
+		pike.model:Destroy()
+		pike = nil
+	end
+end
+
+local function spawnPike(spot: BasePart, boss: any, silhouette: boolean)
+	clearPike()
+	local center = (spot:GetAttribute("BobberPosition") :: Vector3?) or spot.Position
+	local model = FishArt.build(boss.catchId, 10)
+	if silhouette then
+		VoxelModel.silhouette(model, Color3.fromRGB(8, 28, 34), 0.45)
+	end
+	model.Name = "BossPike"
+	model.Parent = workspace
+	local anim = FishAnim.new(model, 0.8)
+	local state: Pike
+	state = {
+		spot = spot,
+		model = model,
+		leapAt = nil,
+		conn = RunService.Heartbeat:Connect(function()
+			local now = os.clock()
+			local angle = now / 9 * math.pi * 2
+			local ahead = Vector3.new(-math.sin(angle), 0, math.cos(angle))
+			local pos = center + Vector3.new(math.cos(angle) * 6, -1.5 + math.sin(angle * 3) * 0.3, math.sin(angle) * 6)
+			local pitch = 0
+			local leapAt = state.leapAt
+			if leapAt then
+				local a = (now - leapAt) / 1.1
+				if a >= 1 then
+					state.leapAt = nil
+				else
+					pos = center + Vector3.new(math.cos(angle) * 3, -1.5 + math.sin(a * math.pi) * 6, math.sin(angle) * 3)
+					pitch = math.rad(60) * (1 - 2 * a)
+				end
+			end
+			anim:pivotTo(CFrame.lookAt(pos, pos + ahead) * CFrame.Angles(pitch, 0, 0), now, "swim")
+		end),
+	}
+	pike = state
+end
+
 function BossController.start()
 	local gui = Kit.new("ScreenGui", {
 		Name = "AbyssesBoss",
@@ -56,6 +110,7 @@ function BossController.start()
 	end
 
 	local function closeUi()
+		clearPike()
 		if ui then
 			ui.destroy()
 			ui = nil
@@ -76,8 +131,8 @@ function BossController.start()
 	-- Bouton « Défier » (près d'un spot gardé).
 	local challenge = Kit.button(gui, {
 		Name = "BossChallenge",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, -120, 1, -16),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -16, 1, -70),
 		Size = UDim2.fromOffset(150, 64),
 		BackgroundColor3 = Kit.colors.coral,
 		Text = "",
@@ -97,6 +152,10 @@ function BossController.start()
 			return
 		end
 		ensureUi()
+		local boss = bossOf(spot)
+		if boss then
+			spawnPike(spot, boss, false)
+		end
 		if info and info.rodTier < info.recommendedRodTier then
 			ui.setNote(`Canne conseillée : tier {info.recommendedRodTier}`)
 		else
@@ -123,8 +182,14 @@ function BossController.start()
 			if boss and not Dialog.isOpen() and Menus.current() == nil then
 				challenge.Text = `Défier\n{boss.name}`
 				challenge.Visible = true
+				if nearestSpot and (not pike or pike.spot ~= nearestSpot) then
+					spawnPike(nearestSpot, boss, true)
+				end
 			else
 				challenge.Visible = false
+				if not inDuel then
+					clearPike()
+				end
 			end
 		end
 	end)
@@ -170,6 +235,9 @@ function BossController.start()
 			runId += 1
 			local myRun = runId
 			screen.setHp(payload.hpFrom, true)
+			if pike then
+				pike.leapAt = os.clock()
+			end
 			screen.special(payload.window, function()
 				if myRun == runId then
 					Sounds.play("Retrieve")

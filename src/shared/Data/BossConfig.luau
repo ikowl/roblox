@@ -17,7 +17,7 @@ local BossConfig = {
 	easeDrain = 0.2, -- prise qui se vide moins par cran
 	easeTime = 0.2, -- annonce et coup spécial plus longs par cran
 	maxDistanceFromSpot = 25, -- au-delà, le duel est abandonné (la progression des phases est gardée)
-	startDistance = 18, -- distance max pour défier le boss
+	startDistance = 8, -- distance max pour défier le boss (bouton « Défier » affiché seulement tout près du point de pêche)
 }
 
 return BossConfig
