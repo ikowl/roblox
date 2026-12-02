@@ -2,6 +2,7 @@
 
 Une ligne par PR fusionnée, la plus récente en haut. Détail : `docs/Taches/`. PR 13, 14 et 16 : non listées comme fusionnées sur GitHub (regroupées dans d'autres PR).
 
+- GDD v2 : nouvelle conception (pêche à grind, 10 paliers de profondeur, boss pêchés, quêtes) dans `docs/GDD.md`, remplace la v1.
 - Interface (interface en planches de bois) : HUD, fenêtres, Index des captures et dialogues habillés en bois cloutés (maquette d'Arthur).
 - PR 20 : sous-agents Claude Code et `CLAUDE.md` allégé.
 - PR 19 : habillage des menus Q, B, V, C et notifications illustrées (UI « Océan doré »).
