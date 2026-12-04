@@ -44,6 +44,7 @@ type Npc = {
 	readyAt: number, -- temps serveur où le client commence à attendre
 	patience: number,
 	serving: boolean,
+	feetOffset: number, -- hauteur du pivot au-dessus des pieds
 }
 
 local WALK_SPEED_BOB = 9
@@ -159,7 +160,10 @@ local function onArrive(info: any)
 
 	-- Chemin : apparition -> porte -> devant la chaise -> chaise (assis : pieds sous le plancher).
 	local look = seat.CFrame.LookVector
-	local floorY = door.Position.Y - 0.1
+	-- Hauteur du plancher : dessus de la pièce « Floor » du restaurant (suit le sol de l'île) ; sinon la porte.
+	local restaurant = Workspace:FindFirstChild("Restaurant")
+	local floorPart = restaurant and restaurant:FindFirstChild("Floor", true)
+	local floorY = if floorPart and floorPart:IsA("BasePart") then floorPart.Position.Y + floorPart.Size.Y / 2 else door.Position.Y - 0.1
 	local seatPos = Vector3.new(seat.Position.X, floorY - 1, seat.Position.Z)
 	local approach = Vector3.new(seat.Position.X, floorY, seat.Position.Z) - look * 1.6
 	local points = {
@@ -170,8 +174,13 @@ local function onArrive(info: any)
 	}
 	local lengths, total = makePath(points)
 
+	-- Le pivot du modèle n'est pas à ses pieds : on mesure l'écart pour poser les pieds sur le chemin.
+	local boxCf, boxSize = model:GetBoundingBox()
+	local feetOffset = model:GetPivot().Position.Y - (boxCf.Position.Y - boxSize.Y / 2)
+
 	local npc: Npc = {
 		id = info.id,
+		feetOffset = feetOffset,
 		model = model,
 		bubble = bubble,
 		prompt = prompt,
@@ -223,7 +232,7 @@ local function moveNpc(npc: Npc, now: number): boolean
 	local pos, dir = along(npc.path, npc.lengths, npc.total, p)
 	local walking = p < 1
 	local bob = if walking then math.abs(math.sin(now * WALK_SPEED_BOB)) * 0.25 else 0
-	local at = pos + Vector3.new(0, bob, 0)
+	local at = pos + Vector3.new(0, bob + npc.feetOffset, 0)
 	npc.model:PivotTo(CFrame.lookAt(at, at + dir))
 	return p >= 1
 end
